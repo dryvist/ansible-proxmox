@@ -26,7 +26,7 @@
   },
   "audiobookshelf": {
    "node": "pve-r540",
-   "vmid": 703050
+   "vmid": 90008
   },
   "authelia": {
    "node": "pve-w1700",
@@ -126,7 +126,7 @@
   },
   "lidarr": {
    "node": "pve-r540",
-   "vmid": 715440
+   "vmid": 90007
   },
   "llamaindex": {
    "node": "pve-r540",
