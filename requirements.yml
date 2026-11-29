@@ -16,7 +16,7 @@ collections:
     version: "2.1.0"
   # Molecule's docker driver; listed here so the Galaxy cache carries it.
   - name: community.docker
-    version: "5.4.0"
+    version: "5.4.1"
 
   # Shared homelab roles (cribl_edge, cribl_packs, inventory_resolve). A
   # collection, not `roles:`
@@ -31,10 +31,10 @@ collections:
   # signals have no approved route into Splunk. Shared with
   # ansible-proxmox-apps (Edge containers) rather than copied.
   # Pin the current v5 release revision; breaking changes ship as v6.
-  # renovate: datasource=github-releases depName=dryvist/homelab-contracts currentValue=v5.79.3 extractVersion=^(?<version>.*)$
+  # renovate: datasource=github-releases depName=dryvist/homelab-contracts currentValue=v5.80.0 extractVersion=^(?<version>.*)$
   - name: https://github.com/dryvist/homelab-contracts.git#/ansible/
     type: git
-    version: 8d1293e15869b36b2d3971fde06dacd4f00fb325
+    version: 32e88179cba17f33abddc98e51c0a4c8f8d74b92
   # renovate: datasource=github-releases depName=jpe-ansible/ansible-nautobot currentValue=v0.2.0 extractVersion=^(?<version>.*)$
   - name: https://github.com/jpe-ansible/ansible-nautobot.git
     type: git

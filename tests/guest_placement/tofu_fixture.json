@@ -28,6 +28,10 @@
    "node": "pve-w1700",
    "vmid": 100050
   },
+  "audiobookshelf": {
+   "node": "pve-r540",
+   "vmid": 703050
+  },
   "clickhouse": {
    "node": "pve-r540",
    "vmid": 406000
@@ -119,6 +123,10 @@
   "langgraph": {
    "node": "pve-w1700",
    "vmid": 505040
+  },
+  "lidarr": {
+   "node": "pve-r540",
+   "vmid": 715440
   },
   "llamaindex": {
    "node": "pve-r540",

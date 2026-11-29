@@ -9,9 +9,10 @@
 # SSH, idempotently.
 #
 # The feature map is keyed by SERVICE NAME (plex, seerr, sonarr, radarr,
-# download-vpn, sortarr) — NOT by raw VMID. Each service's current VMID is resolved at
-# run time from the tofu inventory (containers keyed by hostname, each with
-# a `vmid`), injected onto proxmox hosts by playbooks/load_tofu.yml as
+# lidarr, audiobookshelf, download-vpn, sortarr) — NOT by raw VMID. Each
+# service's current VMID is resolved at run time from the tofu inventory
+# (containers keyed by hostname, each with a `vmid`) and injected onto proxmox
+# hosts by playbooks/load_tofu.yml as
 # `media_lxc_features_service_vmids_from_tofu`. A future VMID renumber needs
 # ZERO changes here: the new vmid flows in through tofu_inventory.json and
 # each service keeps its features automatically. No IPs, no secrets — safe to
@@ -57,6 +58,8 @@
 #   sonarr        /var/lib/sonarr           sonarr.db (series, history, queue,
 #                                            blocklist) + config.xml
 #   radarr        /var/lib/radarr           radarr.db + config.xml
+#   lidarr        /var/lib/lidarr           lidarr.db + config.xml
+#   audiobookshelf /var/lib/audiobookshelf config SQLite database + metadata
 #   download-vpn  /var/lib/prowlarr         prowlarr.db (indexers, private-tracker
 #                                            auth, app-sync links)
 #   seerr         /opt/seerr/config         settings.json + db.sqlite3 (users,
@@ -92,6 +95,20 @@ media_lxc_features_map:
     mounts:
       - { src: /bulk/data, dst: /data }
       - { src: /bulk/appdata/radarr, dst: /var/lib/radarr, owner_user: media }
+    keyctl: false
+    tun: false
+    data_idmap: true
+  lidarr:  # music PVR
+    mounts:
+      - { src: /bulk/data, dst: /data }
+      - { src: /bulk/appdata/lidarr, dst: /var/lib/lidarr, owner_user: media }
+    keyctl: false
+    tun: false
+    data_idmap: true
+  audiobookshelf:  # podcast + audiobook server (native Debian package)
+    mounts:
+      - { src: /bulk/data, dst: /data }
+      - { src: /bulk/appdata/audiobookshelf, dst: /var/lib/audiobookshelf, owner_user: audiobookshelf }
     keyctl: false
     tun: false
     data_idmap: true
@@ -168,7 +185,13 @@ media_lxc_features_data_directories:
   - torrents/tv
   - media
   - media/movies
+  - media/movies-kids
+  - media/movies-4k
   - media/tv
+  - media/tv-kids
+  - media/music
+  - media/audiobooks
+  - media/podcasts
   # *arr recycle bin (soft-delete). MUST share the /data filesystem so
   # deletes are atomic moves; the *arrs validate it exists and is writable
   # by the media user before accepting it, so the skeleton owns creating it.
