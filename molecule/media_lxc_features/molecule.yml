@@ -25,3 +25,5 @@ provisioner:
           radarr: 90004
           download-vpn: 90005
           sortarr: 90006
+          lidarr: 90007
+          audiobookshelf: 90008

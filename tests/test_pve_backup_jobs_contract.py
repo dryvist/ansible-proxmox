@@ -169,7 +169,7 @@ def test_r540_job_backs_up_its_data_guests():
     assert {"sim-eval", "ai-sandbox-01", "s3"} <= excluded
     # Media guests are excluded by tag, so their names are not listed.
     assert job["exclude_tags"] == ["media"]
-    assert not {"plex", "sonarr", "radarr", "seerr", "sortarr", "download-vpn"} & excluded
+    assert not {"plex", "sonarr", "radarr", "lidarr", "audiobookshelf", "seerr", "sortarr", "download-vpn"} & excluded
     data_guests = {
         "postgres-apps", "postgres-ai-2", "openbao-21", "openbao-02", "langfuse", "clickhouse",
         "qdrant", "hindsight-2", "iac-platform", "technitium-dns-2", "llm-router-2",
