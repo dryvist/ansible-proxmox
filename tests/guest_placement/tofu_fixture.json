@@ -24,13 +24,13 @@
    "node": "pve-w1700",
    "vmid": 106
   },
-  "audiobookshelf": {
-   "node": "pve-w5900",
-   "vmid": 90008
-  },
   "authelia": {
    "node": "pve-w1700",
    "vmid": 100050
+  },
+  "audiobookshelf": {
+   "node": "pve-r540",
+   "vmid": 703050
   },
   "clickhouse": {
    "node": "pve-r540",
@@ -125,8 +125,8 @@
    "vmid": 505040
   },
   "lidarr": {
-   "node": "pve-w5900",
-   "vmid": 90007
+   "node": "pve-r540",
+   "vmid": 715440
   },
   "llamaindex": {
    "node": "pve-r540",
