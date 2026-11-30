@@ -59,7 +59,9 @@
 #                                            blocklist) + config.xml
 #   radarr        /var/lib/radarr           radarr.db + config.xml
 #   lidarr        /var/lib/lidarr           lidarr.db + config.xml
-#   audiobookshelf /var/lib/audiobookshelf config SQLite database + metadata
+#   audiobookshelf /usr/share/audiobookshelf/config
+#                                            absdatabase.sqlite (libraries, users,
+#                                            playback progress)
 #   download-vpn  /var/lib/prowlarr         prowlarr.db (indexers, private-tracker
 #                                            auth, app-sync links)
 #   seerr         /opt/seerr/config         settings.json + db.sqlite3 (users,
@@ -108,7 +110,7 @@ media_lxc_features_map:
   audiobookshelf:  # podcast + audiobook server (native Debian package)
     mounts:
       - { src: /bulk/data, dst: /data }
-      - { src: /bulk/appdata/audiobookshelf, dst: /var/lib/audiobookshelf, owner_user: audiobookshelf }
+      - { src: /bulk/appdata/audiobookshelf, dst: /usr/share/audiobookshelf/config, owner_user: media }
     keyctl: false
     tun: false
     data_idmap: true

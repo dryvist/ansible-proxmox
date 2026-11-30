@@ -56,7 +56,7 @@ service, never a hardcoded VMID:
 | sonarr          | `/bulk/data`->`/data`, `/bulk/appdata/sonarr`->`/var/lib/sonarr`                                       | no      | no            |
 | radarr          | `/bulk/data`->`/data`, `/bulk/appdata/radarr`->`/var/lib/radarr`                                       | no      | no            |
 | lidarr          | `/bulk/data`->`/data`, `/bulk/appdata/lidarr`->`/var/lib/lidarr`                                       | no      | no            |
-| audiobookshelf  | `/bulk/data`->`/data`, `/bulk/appdata/audiobookshelf`->`/var/lib/audiobookshelf`                       | no      | no            |
+| audiobookshelf  | `/bulk/data`->`/data`, `/bulk/appdata/audiobookshelf`->`/usr/share/audiobookshelf/config`              | no      | no            |
 | download-vpn    | `/bulk/data`->`/data`, `/bulk/appdata/prowlarr`->`/var/lib/prowlarr`, `/bulk/data/seed`->`/data/seed`  | yes     | yes           |
 
 Every mounted service gets the unified `bulk-nobackup/data` dataset -> `/data`.
@@ -116,15 +116,15 @@ container **rebuild** wipes it. To stop that, each service bind-mounts a dedicat
 **off the rootfs** and survives any restart **or** rebuild. The app rebuilds
 itself from its own DB on startup — there is no export/replay step.
 
-| service         | config dir                  | what persists                                                        |
-| ------------    | --------------------------  | -------------------------------------------------------------------  |
-| plex            | `/var/lib/plexmediaserver`  | identity (`machineIdentifier` + claim + publish) + watch-history DB  |
-| sonarr          | `/var/lib/sonarr`           | `sonarr.db` (series, history, queue, blocklist) + `config.xml`       |
-| radarr          | `/var/lib/radarr`           | `radarr.db` + `config.xml`                                           |
-| lidarr          | `/var/lib/lidarr`           | `lidarr.db` + `config.xml`                                           |
-| audiobookshelf  | `/var/lib/audiobookshelf`   | config SQLite database + metadata                                    |
-| download-vpn    | `/var/lib/prowlarr`         | `prowlarr.db` (indexers, private-tracker auth, app-sync links)       |
-| seerr           | `/opt/seerr/config`         | `settings.json` + `db.sqlite3` (users, requests, registrations)      |
+| service        | config dir                           | what persists                                                        |
+| -------------- | ------------------------------------ | -------------------------------------------------------------------  |
+| plex           | `/var/lib/plexmediaserver`           | identity (`machineIdentifier` + claim + publish) + watch-history DB  |
+| sonarr         | `/var/lib/sonarr`                    | `sonarr.db` (series, history, queue, blocklist) + `config.xml`       |
+| radarr         | `/var/lib/radarr`                    | `radarr.db` + `config.xml`                                           |
+| lidarr         | `/var/lib/lidarr`                    | `lidarr.db` + `config.xml`                                           |
+| audiobookshelf | `/usr/share/audiobookshelf/config`   | `absdatabase.sqlite` (libraries, users, playback progress)           |
+| download-vpn   | `/var/lib/prowlarr`                  | `prowlarr.db` (indexers, private-tracker auth, app-sync links)       |
+| seerr          | `/opt/seerr/config`                  | `settings.json` + `db.sqlite3` (users, requests, registrations)      |
 
 - **Dataset**: `bulk/appdata` (parent) + one `bulk/appdata/<app>` child per
   service are declared in tofu-proxmox `node_storage` and realized by
