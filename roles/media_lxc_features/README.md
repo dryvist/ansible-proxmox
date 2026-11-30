@@ -116,15 +116,15 @@ container **rebuild** wipes it. To stop that, each service bind-mounts a dedicat
 **off the rootfs** and survives any restart **or** rebuild. The app rebuilds
 itself from its own DB on startup — there is no export/replay step.
 
-| service         | config dir                  | what persists                                                        |
-| ------------    | --------------------------  | -------------------------------------------------------------------  |
-| plex            | `/var/lib/plexmediaserver`  | identity (`machineIdentifier` + claim + publish) + watch-history DB  |
-| sonarr          | `/var/lib/sonarr`           | `sonarr.db` (series, history, queue, blocklist) + `config.xml`       |
-| radarr          | `/var/lib/radarr`           | `radarr.db` + `config.xml`                                           |
-| lidarr          | `/var/lib/lidarr`           | `lidarr.db` + `config.xml`                                           |
-| audiobookshelf  | `/usr/share/audiobookshelf/config` | `absdatabase.sqlite` (libraries, users, playback progress)         |
-| download-vpn    | `/var/lib/prowlarr`         | `prowlarr.db` (indexers, private-tracker auth, app-sync links)       |
-| seerr           | `/opt/seerr/config`         | `settings.json` + `db.sqlite3` (users, requests, registrations)      |
+| service        | config dir                           | what persists                                                        |
+| -------------- | ------------------------------------ | -------------------------------------------------------------------  |
+| plex           | `/var/lib/plexmediaserver`           | identity (`machineIdentifier` + claim + publish) + watch-history DB  |
+| sonarr         | `/var/lib/sonarr`                    | `sonarr.db` (series, history, queue, blocklist) + `config.xml`       |
+| radarr         | `/var/lib/radarr`                    | `radarr.db` + `config.xml`                                           |
+| lidarr         | `/var/lib/lidarr`                    | `lidarr.db` + `config.xml`                                           |
+| audiobookshelf | `/usr/share/audiobookshelf/config`   | `absdatabase.sqlite` (libraries, users, playback progress)           |
+| download-vpn   | `/var/lib/prowlarr`                  | `prowlarr.db` (indexers, private-tracker auth, app-sync links)       |
+| seerr          | `/opt/seerr/config`                  | `settings.json` + `db.sqlite3` (users, requests, registrations)      |
 
 - **Dataset**: `bulk/appdata` (parent) + one `bulk/appdata/<app>` child per
   service are declared in tofu-proxmox `node_storage` and realized by
