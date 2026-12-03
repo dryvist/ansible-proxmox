@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.66.0](https://github.com/dryvist/ansible-proxmox/compare/v2.65.0...v2.66.0) (2026-12-03)
+
+
+### Features
+
+* sqlite3_rsync replica support for backup ingress ([#1499](https://github.com/dryvist/ansible-proxmox/issues/1499)) ([7ddc3ba](https://github.com/dryvist/ansible-proxmox/commit/7ddc3ba5044a89a7d2d69c67eefae3f1d0fd1e1f))
+
 ## [2.65.0](https://github.com/dryvist/ansible-proxmox/compare/v2.64.0...v2.65.0) (2026-11-30)
 
 
