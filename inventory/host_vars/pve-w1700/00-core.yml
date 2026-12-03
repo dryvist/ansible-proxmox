@@ -172,3 +172,10 @@ local_identities_backup_ingress_ssh_public_key: "{{ lookup('community.hashi_vaul
   engine_mount_point='config',
   url=lookup('env', 'BAO_ADDR'),
   token=lookup('env', 'BAO_TOKEN')).secret.authorized_key_line }}"
+# Optional second key line from the same OpenBao KV entry. An absent field
+# keeps the existing directory-confined backup key as the only authorized key.
+local_identities_backup_ingress_sqlite_rsync_ssh_public_key: "{{ lookup('community.hashi_vault.vault_kv2_get',
+  'workstation-backup-key',
+  engine_mount_point='config',
+  url=lookup('env', 'BAO_ADDR'),
+  token=lookup('env', 'BAO_TOKEN')).secret.sqlite_rsync_authorized_key_line | default('', true) }}"

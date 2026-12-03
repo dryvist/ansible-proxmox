@@ -143,10 +143,33 @@
   tags:
     - local_identities
 
+- name: Assert the optional sqlite3_rsync key is confined to the backup ingress directory
+  ansible.builtin.assert:
+    that:
+      - >-
+        local_identities_backup_ingress_sqlite_rsync_ssh_public_key is
+        match('^restrict,command="sqlite3_rsync --replica [^ /]+ '
+        ~ (local_identities_backup_ingress_dir | regex_escape)
+        ~ '/screenpipe/db[.]sqlite".+')
+    fail_msg: >-
+      The optional sqlite3_rsync key must use the documented forced-command
+      form and target screenpipe/db.sqlite under local_identities_backup_ingress_dir.
+  when:
+    - local_identities_enabled | bool
+    - local_identities_backup_ingress_enabled | bool
+    - local_identities_backup_ingress_sqlite_rsync_ssh_public_key | default('', true) | length > 0
+  tags:
+    - local_identities
+
 - name: Authorize the backup ingress key
   ansible.posix.authorized_key:
     user: "{{ local_identities_backup_ingress_user }}"
-    key: "{{ local_identities_backup_ingress_ssh_public_key }}"
+    # exclusive: true keeps only these lines, so the optional sqlite3_rsync key
+    # is written here too rather than by a second task.
+    key: >-
+      {{ [local_identities_backup_ingress_ssh_public_key,
+          local_identities_backup_ingress_sqlite_rsync_ssh_public_key | default('', true)]
+         | select | join('\n') }}
     exclusive: true
     state: present
   when:
