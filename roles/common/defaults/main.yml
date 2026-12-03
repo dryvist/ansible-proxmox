@@ -37,3 +37,24 @@ common_postfix_relay_host: "mailpit.{{ domain_from_tofu }}"
 # pve_syslog_forwarder_target_port) — keep in sync with
 # tofu-proxmox/modules/proxmox-stack/constants.tf.
 common_postfix_relay_port: 1025
+# Pinned official Linux x64 tools archive for sqlite3_rsync. Renovate tracks the
+# upstream SQLite tag; this release year and checksum identify the version.
+# renovate: datasource=github-tags depName=sqlite/sqlite extractVersion=^version-(?<version>.*)$
+common_sqlite_rsync_version: "3.54.1"
+common_sqlite_rsync_release_year: "2026"
+common_sqlite_rsync_sha256: "a21062b333c7d66d7d8c42054c0fab1c1899729185289ad14bd4f25f9f576d14"
+# SQLite archive codes use the major version, two-digit minor and patch, then 00.
+common_sqlite_rsync_archive_id: >-
+  {{ common_sqlite_rsync_version.split('.')[0]
+     ~ ('%02d' | format(common_sqlite_rsync_version.split('.')[1] | int))
+     ~ ('%02d' | format(common_sqlite_rsync_version.split('.')[2] | int))
+     ~ '00' }}
+common_sqlite_rsync_download_url: >-
+  {{ 'https://www.sqlite.org/' ~ common_sqlite_rsync_release_year
+     ~ '/sqlite-tools-linux-x64-' ~ common_sqlite_rsync_archive_id ~ '.zip' }}
+common_sqlite_rsync_cache_dir: /var/cache/sqlite-rsync
+common_sqlite_rsync_archive_path: >-
+  {{ common_sqlite_rsync_cache_dir ~ '/sqlite-tools-linux-x64-'
+     ~ common_sqlite_rsync_archive_id ~ '.zip' }}
+common_sqlite_rsync_staging_dir: >-
+  {{ '/usr/local/lib/sqlite-rsync-' ~ common_sqlite_rsync_version }}
