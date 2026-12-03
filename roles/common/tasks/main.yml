@@ -135,3 +135,59 @@
         regexp: "^relayhost\\s*="
         line: "relayhost = [{{ common_postfix_relay_host }}]:{{ common_postfix_relay_port }}"
       notify: Restart postfix
+- name: Install pinned sqlite3_rsync for enabled backup ingress
+  when: local_identities_backup_ingress_enabled | default(false) | bool
+  tags:
+    - common
+    - packages
+  block:
+    - name: Assert backup ingress host supports the SQLite x64 tools
+      ansible.builtin.assert:
+        that:
+          - ansible_architecture == "x86_64"
+        fail_msg: >-
+          The pinned SQLite tools archive is Linux x86_64 only, but backup
+          ingress is enabled on this host.
+
+    - name: Create the SQLite tools cache directory
+      ansible.builtin.file:
+        path: "{{ common_sqlite_rsync_cache_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download the pinned SQLite tools archive
+      ansible.builtin.get_url:
+        url: "{{ common_sqlite_rsync_download_url }}"
+        dest: "{{ common_sqlite_rsync_archive_path }}"
+        checksum: "sha256:{{ common_sqlite_rsync_sha256 }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Create the versioned SQLite tools staging directory
+      ansible.builtin.file:
+        path: "{{ common_sqlite_rsync_staging_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Extract sqlite3_rsync from the SQLite tools archive
+      ansible.builtin.unarchive:
+        src: "{{ common_sqlite_rsync_archive_path }}"
+        dest: "{{ common_sqlite_rsync_staging_dir }}"
+        remote_src: true
+        include:
+          - sqlite3_rsync
+        creates: "{{ common_sqlite_rsync_staging_dir }}/sqlite3_rsync"
+
+    - name: Install sqlite3_rsync in /usr/local/bin
+      ansible.builtin.copy:
+        src: "{{ common_sqlite_rsync_staging_dir }}/sqlite3_rsync"
+        dest: /usr/local/bin/sqlite3_rsync
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"

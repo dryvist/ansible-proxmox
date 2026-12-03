@@ -120,3 +120,6 @@ local_identities_backup_ingress_shell: /bin/bash
 local_identities_backup_ingress_ssh_public_key: ""
 # Directory the account owns. Empty => ownership is managed elsewhere.
 local_identities_backup_ingress_dir: ""
+# The optional sqlite3_rsync key uses exactly these required options:
+# restrict,command="sqlite3_rsync --replica <source-basename> <ingress_dir>/screenpipe/db.sqlite"
+local_identities_backup_ingress_sqlite_rsync_ssh_public_key: ""
