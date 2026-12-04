@@ -88,7 +88,7 @@ order (first that resolves wins):
    Override the object with `TOFU_INVENTORY_S3_URI` when required.
 
 For the canonical resolution order, see the
-[role README](https://github.com/dryvist/homelab-contracts/tree/main/ansible/roles/inventory_resolve).
+[role README](https://github.com/jpe-ansible/homelab-contracts/tree/main/ansible/roles/inventory_resolve).
 
 The artifact is expected to already exist in RustFS; provisioning and
 publishing it is outside this repo's scope.
