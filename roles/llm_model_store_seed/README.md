@@ -58,7 +58,8 @@ the backing volume, which is what this role does.
 ## Model catalog
 
 The model list is `llm_model_catalog_models`, from
-`dryvist.homelab.llm_model_catalog` (dryvist/homelab-contracts) — the single
+`dryvist.homelab.llm_model_catalog` (jpe-ansible/homelab-contracts) — the
+single
 catalog shared with the consuming repository's `llama_cpp` role, which
 serves the same GGUFs and any declared projector file this role downloads.
 `playbooks/site.yml` includes that
@@ -67,7 +68,8 @@ role declares no model list of its own.
 
 Each entry's `hf_revision` is the one Renovate-tracked var per model
 (`git-refs` datasource against the model's own HuggingFace git repo — see
-`dryvist/homelab-contracts`' `renovate.json`). Bumping it there and pulling
+`jpe-ansible/homelab-contracts`' `renovate.json`). Bumping it there and
+pulling
 the resulting collection release is all that's needed for the sha256 and
 download to follow at the next converge.
 

@@ -7,7 +7,8 @@
 # serving guest, which never downloads models (see role README).
 #
 # The model list itself is NOT here. It lives in
-# dryvist.homelab.llm_model_catalog (dryvist/homelab-contracts), the single
+# dryvist.homelab.llm_model_catalog (jpe-ansible/homelab-contracts), the
+# single
 # catalog shared with ansible-proxmox-ai's llama_cpp role, as
 # `llm_model_catalog_models`. playbooks/site.yml includes that role
 # immediately before this one, in the same play, so its defaults are already
