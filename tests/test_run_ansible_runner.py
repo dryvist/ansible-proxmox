@@ -16,7 +16,7 @@ SHARED_REF = re.search(
     RUNNER.read_text(encoding="utf-8"),
     re.MULTILINE,
 ).group(1)
-SHARED_RUNNER = f"github:dryvist/homelab-contracts/{SHARED_REF}#run-ansible"
+SHARED_RUNNER = f"github:jpe-ansible/homelab-contracts/{SHARED_REF}#run-ansible"
 
 
 class RunAnsibleShimContract(unittest.TestCase):
