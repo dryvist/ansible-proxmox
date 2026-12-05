@@ -7,5 +7,5 @@ export RUN_ANSIBLE_SSH_AGENT="${RUN_ANSIBLE_SSH_AGENT:-1}"
 export RUN_ANSIBLE_LIMIT_LOCALHOST="${RUN_ANSIBLE_LIMIT_LOCALHOST:-1}"
 
 # renovate: datasource=github-releases depName=jpe-ansible/homelab-contracts
-HOMELAB_CONTRACTS_REF=v5.85.3
+HOMELAB_CONTRACTS_REF=v5.87.0
 exec nix run "github:jpe-ansible/homelab-contracts/${HOMELAB_CONTRACTS_REF}#run-ansible" -- "$@"
