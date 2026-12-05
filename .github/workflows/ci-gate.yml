@@ -1,14 +1,11 @@
 ---
-# CI Gate — thin wrapper around the shared ansible CI gate.
+# CI Gate — repo-specific Ansible CI with the shared merge gate.
 #
 # Lint and Molecule change detection live in
 # JacobPEvans/.github/.github/workflows/_ansible-ci.yml. This wrapper runs the
-# selected shared Molecule matrix and aggregates local contracts.
-#
-# The shared workflow runs with emit_gate:false and this wrapper aggregates its
-# own "Merge Gate" instead, so the repo-local data-contract job sits INSIDE the
-# required check rather than beside it. The check name is unchanged, so branch
-# protection needs no edit — it still requires only "Merge Gate".
+# selected shared Molecule matrix and local contract jobs. Its `gate` job
+# delegates the required Merge Gate result to the shared docs profile after
+# those repository-specific jobs complete.
 
 name: CI Gate
 
@@ -352,18 +349,12 @@ jobs:
       use_homarr_token: false
 
   gate:
-    name: Merge Gate
     needs: [ci, changes, data-contract, role-contracts, static-contracts, molecule, agent-platform-conformance]
-    if: ${{ always() && !cancelled() }}
-    timeout-minutes: 5
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check all results
-        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
-        with:
-          # Shared path selection focuses pull requests and develop pushes.
-          # Workflow-only changes run their caller contract; the full matrix
-          # runs only after a merge to main.
-          allowed-skips: >-
-            ${{ github.event_name == 'pull_request' && 'molecule,static-contracts' || '' }}
-          jobs: ${{ toJSON(needs) }}
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1
+    with:
+      profile: docs
