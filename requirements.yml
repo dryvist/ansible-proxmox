@@ -31,10 +31,10 @@ collections:
   # signals have no approved route into Splunk. Shared with
   # ansible-proxmox-apps (Edge containers) rather than copied.
   # Pin the current v5 release revision; breaking changes ship as v6.
-  # renovate: datasource=github-releases depName=jpe-ansible/homelab-contracts currentValue=v5.85.2 extractVersion=^(?<version>.*)$
+  # renovate: datasource=github-releases depName=jpe-ansible/homelab-contracts currentValue=v5.85.3 extractVersion=^(?<version>.*)$
   - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
     type: git
-    version: 9ff15d0d94de82cff83e12330bb5434b2721b668
+    version: f6e4ebba06d57708a8ca05b9424b5e7ba1f7be45
   # renovate: datasource=github-releases depName=jpe-ansible/ansible-nautobot currentValue=v0.2.0 extractVersion=^(?<version>.*)$
   - name: https://github.com/jpe-ansible/ansible-nautobot.git
     type: git
