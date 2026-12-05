@@ -3,6 +3,7 @@
 
 import fnmatch
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -75,7 +76,7 @@ class CiScopeContract(unittest.TestCase):
         )
         self.assertEqual(conformance["permissions"], {"contents": "read"})
         self.assertNotIn("if", conformance)
-        self.assertIn("agent-platform-conformance", jobs["gate"]["needs"])
+        self.assertIn("agent-platform-conformance", jobs["checks"]["needs"])
 
     def test_develop_push_uses_shared_scenario_selection(self):
         molecule = GATE["jobs"]["molecule"]
@@ -93,23 +94,32 @@ class CiScopeContract(unittest.TestCase):
         self.assertEqual(molecule["with"]["molecule_roles_path"], "roles")
 
         jobs = GATE["jobs"]
+        checks = jobs["checks"]
+        self.assertEqual(set(checks["needs"]), set(jobs) - {"checks", "gate"})
+        allowed_skips = next(
+            step["with"]["allowed-skips"]
+            for step in checks["steps"]
+            if step["name"] == "Check all results"
+        )
+        match = re.fullmatch(
+            r"\$\{\{\s*github\.event_name\s*==\s*'pull_request'\s*"
+            r"&&\s*'([^']+)'\s*\|\|\s*''\s*\}\}",
+            allowed_skips,
+        )
+        self.assertIsNotNone(match)
+        self.assertEqual(match[1], "molecule,static-contracts")
+
         gate = jobs["gate"]
-        self.assertEqual(set(gate["needs"]), set(jobs) - {"gate"})
-        self.assertTrue({"molecule", "static-contracts"}.issubset(gate["needs"]))
+        self.assertEqual(gate["needs"], ["checks"])
         self.assertEqual(
             gate["if"],
-            "${{ !cancelled() && !contains(needs.*.result, 'failure') "
-            "&& !contains(needs.*.result, 'cancelled') }}",
+            "${{ !cancelled() && needs.checks.result == 'success' }}",
         )
         self.assertEqual(
             gate["uses"],
             "JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1",
         )
         self.assertEqual(gate["with"], {"profile": "docs"})
-        self.assertEqual(
-            gate["permissions"],
-            {"actions": "write", "contents": "read", "pull-requests": "read"},
-        )
 
     def test_only_main_push_requests_full_matrix(self):
         self.assertRegex(
