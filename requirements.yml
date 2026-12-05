@@ -3,7 +3,7 @@ collections:
   - name: ansible.posix
     version: "2.2.2"
   - name: community.general
-    version: "14.0.1"
+    version: "14.1.0"
   # RustFS inventory resolver fetches the published inventory natively.
   - name: amazon.aws
     version: "12.1.0"
@@ -30,15 +30,13 @@ collections:
   # Cribl Edge must run on every Proxmox host — without a local agent, host
   # signals have no approved route into Splunk. Shared with
   # ansible-proxmox-apps (Edge containers) rather than copied.
-  # Pin the current v5 release revision; breaking changes ship as v6.
-  # renovate: datasource=github-releases depName=jpe-ansible/homelab-contracts currentValue=v5.81.2 extractVersion=^(?<version>.*)$
+  # This entry tracks main.
   - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
     type: git
-    version: 89fac920de4aeabeaa3734f6ddea68d09ebebd66
-  # renovate: datasource=github-releases depName=jpe-ansible/ansible-nautobot currentValue=v0.2.0 extractVersion=^(?<version>.*)$
+    version: main
   - name: https://github.com/jpe-ansible/ansible-nautobot.git
     type: git
-    version: 10171fee91eef0624c62fe156b97adbe688ac247
+    version: main
 # No `roles:` section — inventory_resolve comes from the collection above, by
 # FQCN, for the reason stated there. Its old git-scm `roles:` entry installed
 # another role's tasks under the name roles/inventory_resolve, and the pin still

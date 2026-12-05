@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.66.2](https://github.com/dryvist/ansible-proxmox/compare/v2.66.1...v2.66.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **local_identities:** accept any replica name in the sqlite3_rsync check ([#1510](https://github.com/dryvist/ansible-proxmox/issues/1510)) ([9b9c066](https://github.com/dryvist/ansible-proxmox/commit/9b9c066eec9c926e5211006a985205640db03a60))
+
 ## [2.66.1](https://github.com/dryvist/ansible-proxmox/compare/v2.66.0...v2.66.1) (2026-12-04)
 
 
