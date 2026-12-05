@@ -30,15 +30,13 @@ collections:
   # Cribl Edge must run on every Proxmox host — without a local agent, host
   # signals have no approved route into Splunk. Shared with
   # ansible-proxmox-apps (Edge containers) rather than copied.
-  # Pin the current v5 release revision; breaking changes ship as v6.
-  # renovate: datasource=github-releases depName=jpe-ansible/homelab-contracts currentValue=v5.85.3 extractVersion=^(?<version>.*)$
+  # This entry tracks main.
   - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
     type: git
-    version: f6e4ebba06d57708a8ca05b9424b5e7ba1f7be45
-  # renovate: datasource=github-releases depName=jpe-ansible/ansible-nautobot currentValue=v0.2.0 extractVersion=^(?<version>.*)$
+    version: main
   - name: https://github.com/jpe-ansible/ansible-nautobot.git
     type: git
-    version: 10171fee91eef0624c62fe156b97adbe688ac247
+    version: main
 # No `roles:` section — inventory_resolve comes from the collection above, by
 # FQCN, for the reason stated there. Its old git-scm `roles:` entry installed
 # another role's tasks under the name roles/inventory_resolve, and the pin still
