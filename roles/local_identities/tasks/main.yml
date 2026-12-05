@@ -150,10 +150,11 @@
         local_identities_backup_ingress_sqlite_rsync_ssh_public_key is
         match('^restrict,command="sqlite3_rsync --replica [^ /]+ '
         ~ (local_identities_backup_ingress_dir | regex_escape)
-        ~ '/screenpipe/db[.]sqlite".+')
+        ~ '/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+[.]sqlite".+')
     fail_msg: >-
       The optional sqlite3_rsync key must use the documented forced-command
-      form and target screenpipe/db.sqlite under local_identities_backup_ingress_dir.
+      form and target a .sqlite file one directory below
+      local_identities_backup_ingress_dir.
   when:
     - local_identities_enabled | bool
     - local_identities_backup_ingress_enabled | bool
