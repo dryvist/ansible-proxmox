@@ -12,7 +12,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 RUNNER = ROOT / "scripts" / "run-ansible.sh"
 SHARED_REF = re.search(
-    r"^HOMELAB_CONTRACTS_REF=(v\d+\.\d+\.\d+)$",
+    r"^HOMELAB_CONTRACTS_REF=(v\d+)$",
     RUNNER.read_text(encoding="utf-8"),
     re.MULTILINE,
 ).group(1)
