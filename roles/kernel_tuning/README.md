@@ -17,7 +17,8 @@ Optimizes VM and memory management parameters:
 
 Manages kernel boot parameters via `/etc/kernel/cmdline` (UEFI) or GRUB configuration (Legacy BIOS), and `proxmox-boot-tool refresh`.
 
-**WARNING**: This feature requires Proxmox VE. It will be skipped gracefully on non-Proxmox systems. For UEFI, it requires an existing `/etc/kernel/cmdline` file.
+**WARNING**: This feature requires Proxmox VE. It will be skipped gracefully on non-Proxmox systems.
+For UEFI, it requires an existing `/etc/kernel/cmdline` file.
 
 Available boot parameters:
 
@@ -39,13 +40,14 @@ See `defaults/main.yml` for complete list. Key variables:
 | `kernel_tuning_clocksource`         | `""`    | Forced clocksource; empty lets the kernel choose           |
 | `kernel_tuning_disable_smt`         | `false` | Add `nosmt` parameter                                      |
 | `kernel_tuning_manage_crashkernel`  | `false` | Manage crashkernel (conflicts with crash_diagnostics role) |
-| `kernel_tuning_cpu_governor`        | `""`    | CPU governor set on every core at boot; empty leaves default |
+| `kernel_tuning_cpu_governor`        | `""`    | CPU governor for all cores at boot; empty keeps default    |
 
 ### Hardware-Specific Settings
 
 Boot parameters are **hardware-specific** and should not be enabled by default for all systems:
 
-- **AMD Zen1 systems**: address the C6-entry TSC trigger via `kernel_tuning_disable_zen_c6` / deep-C-state disabling rather than forcing HPET — forcing HPET measured 76x the per-read cost of TSC (see `defaults/main.yml`)
+- **AMD Zen1 systems**: address the C6-entry TSC trigger via `kernel_tuning_disable_zen_c6` / deep-C-state disabling
+  rather than forcing HPET — forcing HPET measured 76x the per-read cost of TSC (see `defaults/main.yml`)
 - **AMD Zen2+ systems**: Generally stable with defaults
 - **Intel systems**: May not need special parameters
 
@@ -80,7 +82,8 @@ The `crashkernel` parameter is disabled by default (`kernel_tuning_manage_crashk
 
 ## Testing
 
-Molecule tests verify sysctl configuration in Docker containers. Boot parameter tests are limited to existence checks since Docker doesn't have `/etc/kernel/cmdline`.
+Molecule tests verify sysctl configuration in Docker containers.
+Boot parameter tests are limited to existence checks since Docker doesn't have `/etc/kernel/cmdline`.
 
 For full boot parameter validation on actual Proxmox systems:
 
