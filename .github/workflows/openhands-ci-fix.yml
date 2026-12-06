@@ -16,17 +16,18 @@ on:
         required: true
         type: string
 
-# The called workflow's jobs request exactly these scopes (fix commit, pull
-# request comment through the issues API, run logs); a caller that grants
-# less fails at graph validation.
-permissions:
-  actions: read
-  contents: write
-  issues: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   fix:
+    # The called workflow's jobs request exactly these scopes (fix commit, pull
+    # request comment through the issues API, run logs); a caller that grants
+    # less fails at graph validation.
+    permissions:
+      actions: read
+      contents: write
+      issues: write
+      pull-requests: write
     uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix.yml@v2
     secrets:
       LLM_ROUTER_BASE_URL: ${{ secrets.LLM_ROUTER_BASE_URL }}
@@ -50,3 +51,11 @@ jobs:
         CI Gate aggregates lint, syntax, contract, and Molecule checks. PRs into
         develop use changed-role scenarios; PRs into main and non-PR runs use
         the full Molecule matrix.
+
+  queue-watchdog:
+    permissions:
+      actions: write
+      contents: read
+    uses: JacobPEvans/.github/.github/workflows/_queue-watchdog.yml@v1
+    with:
+      queue_timeout_minutes: 10
