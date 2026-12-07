@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.66.4](https://github.com/dryvist/ansible-proxmox/compare/v2.66.3...v2.66.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **local_identities:** write each ingress key on its own line ([#1528](https://github.com/dryvist/ansible-proxmox/issues/1528)) ([004ae72](https://github.com/dryvist/ansible-proxmox/commit/004ae7281a913bf95fb01737433ab7ebba3240b4))
+
 ## [2.66.3](https://github.com/dryvist/ansible-proxmox/compare/v2.66.2...v2.66.3) (2026-12-07)
 
 
