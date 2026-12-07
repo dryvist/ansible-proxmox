@@ -34,7 +34,8 @@ sanoid_datasets_common:
   'bulk': {'use_template': 'rpool_guest', 'recursive': 'yes'}
   'bulk/replica': {'use_template': "replica_{{ sanoid_replica_default_class }}", 'recursive': 'yes'}
   'bulk/databases': {'use_template': 'database', 'recursive': 'yes', 'hourly': 24}
-  'bulk/backups': {'use_template': 'critical', 'recursive': 'yes'}
+  # bulk/backups holds its own history; a week of dailies keeps it inside its quota.
+  'bulk/backups': {'use_template': 'critical', 'recursive': 'yes', 'hourly': 24, 'daily': 7, 'weekly': 4, 'monthly': 3}
 sanoid_datasets: >-
   {{ sanoid_datasets_common
      | combine(sanoid_datasets_node | default({}), recursive=True) }}
