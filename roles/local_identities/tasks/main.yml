@@ -230,3 +230,17 @@
   changed_when: true
   tags:
     - local_identities
+
+- name: Create the sqlite3_rsync replica directory
+  ansible.builtin.file:
+    path: "{{ local_identities_backup_ingress_dir }}/screenpipe"
+    state: directory
+    owner: "{{ local_identities_backup_ingress_user }}"
+    mode: "0750"
+  when:
+    - local_identities_enabled | bool
+    - local_identities_backup_ingress_enabled | bool
+    - local_identities_backup_ingress_dir | length > 0
+    - local_identities_backup_ingress_sqlite_rsync_ssh_public_key | default('', true) | length > 0
+  tags:
+    - local_identities
