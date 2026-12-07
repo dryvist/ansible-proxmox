@@ -2,7 +2,7 @@ name: AI Merge Gate
 on:
   pull_request:
     # The canonical caller's types: an edited description or a changed label is reviewed again.
-    types: [opened, ready_for_review, synchronize, reopened, edited, labeled, unlabeled]
+    types: [opened, ready_for_review, synchronize, reopened, edited, labeled, unlabeled, closed]
 permissions: {}
 jobs:
   gate:

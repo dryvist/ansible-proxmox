@@ -4,10 +4,12 @@ Makes a wedged node reset itself instead of sitting dark until someone notices.
 
 ## Two layers, and why they are separate
 
-| Layer | Mechanism | Catches | Cannot catch |
-| --- | --- | --- | --- |
-| Hardware watchdog | `WATCHDOG_MODULE` in `/etc/default/pve-ha-manager`, driven by Proxmox's `watchdog-mux` | A hung kernel — the chipset/BMC resets the board without the kernel's cooperation | A node that is up and responsive but doing no useful work |
-| Liveness daemon | `watchdog(8)`, configured **device-less** | Runaway load, memory exhaustion, a stale log, an unresponsive cluster filesystem, a failed pool | A kernel that has stopped executing (nothing left to run the checks) |
+- **Hardware watchdog**: `WATCHDOG_MODULE` in `/etc/default/pve-ha-manager`, driven by Proxmox's `watchdog-mux`.
+  - Catches: a hung kernel. The chipset/BMC resets the board without the kernel's cooperation.
+  - Cannot catch: a node that is up and responsive but doing no useful work.
+- **Liveness daemon**: `watchdog(8)`, configured **device-less**.
+  - Catches: runaway load, memory exhaustion, a stale log, an unresponsive cluster filesystem, a failed pool.
+  - Cannot catch: a kernel that has stopped executing (nothing left to run the checks).
 
 They cover each other's blind spot, which is why both exist.
 

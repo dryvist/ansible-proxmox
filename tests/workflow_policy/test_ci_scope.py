@@ -70,10 +70,9 @@ class CiScopeContract(unittest.TestCase):
     def test_agent_platform_conformance_is_required(self):
         jobs = GATE["jobs"]
         conformance = jobs["agent-platform-conformance"]
-        self.assertEqual(
+        self.assertRegex(
             conformance["uses"],
-            "dryvist/.github/.github/workflows/agent-platform-conformance.yml"
-            "@198f25d695819a48e73f5a7723b47c5bd4839a7c",
+            r"^dryvist/\.github/\.github/workflows/agent-platform-conformance\.yml@v[0-9]+$",
         )
         self.assertEqual(conformance["permissions"], {"contents": "read"})
         self.assertNotIn("if", conformance)
@@ -95,16 +94,18 @@ class CiScopeContract(unittest.TestCase):
         self.assertEqual(molecule["with"]["molecule_roles_path"], "roles")
 
         jobs = GATE["jobs"]
-        self.assertEqual(set(jobs["gate"]["needs"]), set(jobs) - {"gate"})
-        allowed_skips = next(
-            step["with"]["allowed-skips"]
-            for step in jobs["gate"]["steps"]
-            if step["name"] == "Check all results"
+        gate = jobs["gate"]
+        self.assertEqual(set(gate["needs"]), set(jobs) - {"gate"})
+        self.assertEqual(gate["if"], "${{ !cancelled() }}")
+        self.assertEqual(
+            gate["uses"],
+            "JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1",
         )
+        self.assertEqual(gate["with"]["caller_jobs"], "${{ toJSON(needs) }}")
         match = re.fullmatch(
             r"\$\{\{\s*github\.event_name\s*==\s*'pull_request'\s*"
             r"&&\s*'([^']+)'\s*\|\|\s*''\s*\}\}",
-            allowed_skips,
+            gate["with"]["caller_allowed_skips"],
         )
         self.assertIsNotNone(match)
         self.assertEqual(match[1], "molecule,static-contracts")

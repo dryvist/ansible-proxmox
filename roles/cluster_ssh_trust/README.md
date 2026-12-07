@@ -71,13 +71,13 @@ ansible-galaxy install -r requirements.yml
 
 ## Variables
 
-| Variable                              | Default                                                   | Description                                                     |
-| ------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------- |
-| `cluster_ssh_trust_enabled`           | `true`                                                    | Master enable                                                   |
-| `cluster_ssh_trust_peers`             | from `PROXMOX_VE_NODES` (fallback: `pve_cluster_members`) | Peer hostnames                                                  |
-| `cluster_ssh_trust_unreachable_peers` | peers unreachable this run                                | Excluded from the by-IP reachability proof (warned, not failed) |
-| `cluster_ssh_trust_peer_ips`          | resolved from inventory, minus unreachable peers          | Peer management IPs (best-effort)                               |
-| `cluster_ssh_trust_scan_targets`      | `peers + peer_ips`, de-duplicated                         | What `ssh-keyscan` actually scans                               |
+| Variable                              | Default                                                   | Description                                    |
+| ------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- |
+| `cluster_ssh_trust_enabled`           | `true`                                                    | Master enable                                  |
+| `cluster_ssh_trust_peers`             | from `PROXMOX_VE_NODES` (fallback: `pve_cluster_members`) | Peer hostnames                                 |
+| `cluster_ssh_trust_unreachable_peers` | peers unreachable this run                                | Left out of the by-IP proof (warns, not fails) |
+| `cluster_ssh_trust_peer_ips`          | resolved from inventory, minus unreachable peers          | Peer management IPs (best-effort)              |
+| `cluster_ssh_trust_scan_targets`      | `peers + peer_ips`, de-duplicated                         | What `ssh-keyscan` actually scans              |
 
 ## Usage
 
