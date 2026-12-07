@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.66.5](https://github.com/dryvist/ansible-proxmox/compare/v2.66.4...v2.66.5) (2026-12-07)
+
+
+### Bug Fixes
+
+* **inventory:** back up FUSE guests on pve-w5900 in stop mode ([#1533](https://github.com/dryvist/ansible-proxmox/issues/1533)) ([8967936](https://github.com/dryvist/ansible-proxmox/commit/8967936095caff0596429d24ca2b135c47849c16))
+
 ## [2.66.4](https://github.com/dryvist/ansible-proxmox/compare/v2.66.3...v2.66.4) (2026-12-07)
 
 
