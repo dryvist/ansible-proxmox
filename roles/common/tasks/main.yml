@@ -149,6 +149,11 @@
           The pinned SQLite tools archive is Linux x86_64 only, but backup
           ingress is enabled on this host.
 
+    - name: Install unzip for the SQLite tools archive
+      ansible.builtin.apt:
+        name: unzip
+        state: present
+
     - name: Create the SQLite tools cache directory
       ansible.builtin.file:
         path: "{{ common_sqlite_rsync_cache_dir }}"
