@@ -167,10 +167,7 @@
     user: "{{ local_identities_backup_ingress_user }}"
     # exclusive: true keeps only these lines, so the optional sqlite3_rsync key
     # is written here too rather than by a second task.
-    key: >-
-      {{ [local_identities_backup_ingress_ssh_public_key,
-          local_identities_backup_ingress_sqlite_rsync_ssh_public_key | default('', true)]
-         | select | join('\n') }}
+    key: "{{ [local_identities_backup_ingress_ssh_public_key, local_identities_backup_ingress_sqlite_rsync_ssh_public_key | default('', true)] | select | join('\n') }}"
     exclusive: true
     state: present
   when:
