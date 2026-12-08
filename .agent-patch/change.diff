@@ -1,0 +1,52 @@
+diff --git a/.github/workflows/_role-contracts.yml b/.github/workflows/_role-contracts.yml
+index 54e5e90a..e5853da3 100644
+--- a/.github/workflows/_role-contracts.yml
++++ b/.github/workflows/_role-contracts.yml
+@@ -78,6 +78,34 @@ jobs:
+           ANSIBLE_LOCAL_TEMP=/tmp/ansible-tmp \
+           ansible-playbook --syntax-check -i tests/guest_recovery/hosts.yml playbooks/guest-recovery.yml
+ 
++  guest-snapshot:
++    name: Verify guest snapshot contract and playbook syntax
++    runs-on: ubuntu-latest
++    timeout-minutes: ${{ github.event_name == 'pull_request' && 5 || 10 }}
++
++    steps:
++      - name: Checkout
++        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
++
++      - name: Set up Python
++        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
++        with:
++          python-version: "3.14"
++
++      - name: Install dependencies
++        run: |
++          python -m pip install --upgrade pip
++          python -m pip install -r requirements-ci.txt
++
++      - name: Verify the guest snapshot playbook contract
++        run: python -m pytest -q tests/test_guest_snapshot_contract.py
++
++      - name: Syntax-check the guest snapshot playbook
++        run: |
++          mkdir -p /tmp/ansible-tmp
++          ANSIBLE_LOCAL_TEMP=/tmp/ansible-tmp \
++          ansible-playbook --syntax-check -i localhost, playbooks/guest-snapshot.yml
++
+   pve-node-exporter:
+     name: Verify pve_node_exporter unit contract
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/ci-gate.yml b/.github/workflows/ci-gate.yml
+index a9f2a366..49ed8b0e 100644
+--- a/.github/workflows/ci-gate.yml
++++ b/.github/workflows/ci-gate.yml
+@@ -70,6 +70,8 @@ jobs:
+           - 'playbooks/guest-recovery.yml'
+           - 'tests/guest_recovery/**'
+           - 'tests/test_guest_recovery_contract.py'
++          - 'playbooks/guest-snapshot.yml'
++          - 'tests/test_guest_snapshot_contract.py'
+           - 'tests/test_zfs_nfs_export_permissions.py'
+           - 'tests/test_syncoid_retired_snapshots.py'
+           - 'tests/test_syncoid_aborted_receives.py'
