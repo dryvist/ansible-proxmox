@@ -52,8 +52,21 @@
   check_mode: false
   when: llm_model_store_seed_model.gguf is not defined
 
+- name: Require the pinned file tree to fit one page
+  ansible.builtin.include_tasks: assert_tree_single_page.yml
+  when: llm_model_store_seed_model.gguf is not defined
+
 - name: Select the files declared for this model
   ansible.builtin.include_tasks: select_model_files.yml
+
+- name: "Create the model directory {{ llm_model_store_seed_file_dir }}"
+  ansible.builtin.file:
+    path: "{{ llm_model_store_seed_file_dir }}"
+    state: directory
+    mode: "0755"
+    owner: root
+    group: root
+  when: llm_model_store_seed_model.gguf is not defined
 
 - name: Ensure git is present to verify Hub files without an LFS sha256
   ansible.builtin.package:

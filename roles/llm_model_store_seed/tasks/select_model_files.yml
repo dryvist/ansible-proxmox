@@ -27,3 +27,18 @@
       {{ llm_model_store_seed_tree_files | map(attribute='path') | list }}
   when: llm_model_store_seed_model.gguf is not defined
   changed_when: false
+
+# The serving side reads a repo's files from models/<hf_repo> under the store
+# root (roles/llm_gpu_serving/defaults/main/00-core.yml:35). GGUF files stay at
+# the store root.
+- name: Select the store directory of a GGUF entry
+  ansible.builtin.set_fact:
+    llm_model_store_seed_file_dir: "{{ llm_model_store_seed_target_path }}"
+  when: llm_model_store_seed_model.gguf is defined
+  changed_when: false
+
+- name: Select the store directory of a Hub repo entry
+  ansible.builtin.set_fact:
+    llm_model_store_seed_file_dir: "{{ llm_model_store_seed_target_path }}/models/{{ llm_model_store_seed_model.hf_repo }}"
+  when: llm_model_store_seed_model.gguf is not defined
+  changed_when: false

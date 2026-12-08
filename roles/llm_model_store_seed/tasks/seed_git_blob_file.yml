@@ -11,7 +11,7 @@
 
 - name: "Create the subdirectory for {{ llm_model_store_seed_file }}"
   ansible.builtin.file:
-    path: "{{ (llm_model_store_seed_target_path ~ '/' ~ llm_model_store_seed_file) | dirname }}"
+    path: "{{ (llm_model_store_seed_file_dir ~ '/' ~ llm_model_store_seed_file) | dirname }}"
     state: directory
     mode: "0755"
     owner: root
@@ -20,7 +20,7 @@
 
 - name: "Stat the seeded copy of {{ llm_model_store_seed_file }}"
   ansible.builtin.stat:
-    path: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}"
+    path: "{{ llm_model_store_seed_file_dir }}/{{ llm_model_store_seed_file }}"
   register: llm_model_store_seed_blob_dest
   changed_when: false
   # Read-only; a check run needs the real state to preview the seed.
@@ -32,7 +32,7 @@
       - git
       - hash-object
       - --no-filters
-      - "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}"
+      - "{{ llm_model_store_seed_file_dir }}/{{ llm_model_store_seed_file }}"
   register: llm_model_store_seed_blob_dest_hash
   when: (llm_model_store_seed_blob_dest.stat.size | default(-1)) == (llm_model_store_seed_file_size | int)
   changed_when: false
@@ -51,7 +51,7 @@
   ansible.builtin.get_url:
     url: >-
       https://huggingface.co/{{ llm_model_store_seed_model.hf_repo }}/resolve/{{ llm_model_store_seed_model.hf_revision }}/{{ llm_model_store_seed_file }}
-    dest: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}.partial"
+    dest: "{{ llm_model_store_seed_file_dir }}/{{ llm_model_store_seed_file }}.partial"
     force: true
     mode: "{{ llm_model_store_seed_file_mode }}"
     owner: root
@@ -67,7 +67,7 @@
       - git
       - hash-object
       - --no-filters
-      - "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}.partial"
+      - "{{ llm_model_store_seed_file_dir }}/{{ llm_model_store_seed_file }}.partial"
   register: llm_model_store_seed_blob_partial_hash
   when:
     - not (llm_model_store_seed_blob_present | bool)
@@ -76,7 +76,7 @@
 
 - name: "Remove the partial copy when its blob oid differs: {{ llm_model_store_seed_file }}"
   ansible.builtin.file:
-    path: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}.partial"
+    path: "{{ llm_model_store_seed_file_dir }}/{{ llm_model_store_seed_file }}.partial"
     state: absent
   when:
     - not (llm_model_store_seed_blob_present | bool)
@@ -99,8 +99,8 @@
 
 - name: "Move the verified copy into the model store: {{ llm_model_store_seed_file }}"
   ansible.builtin.copy:
-    src: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}.partial"
-    dest: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}"
+    src: "{{ llm_model_store_seed_file_dir }}/{{ llm_model_store_seed_file }}.partial"
+    dest: "{{ llm_model_store_seed_file_dir }}/{{ llm_model_store_seed_file }}"
     remote_src: true
     mode: "{{ llm_model_store_seed_file_mode }}"
     owner: root
@@ -111,7 +111,7 @@
 
 - name: "Remove the partial copy of {{ llm_model_store_seed_file }}"
   ansible.builtin.file:
-    path: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}.partial"
+    path: "{{ llm_model_store_seed_file_dir }}/{{ llm_model_store_seed_file }}.partial"
     state: absent
   when:
     - not (llm_model_store_seed_blob_present | bool)

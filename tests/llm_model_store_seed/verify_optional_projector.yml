@@ -4,6 +4,7 @@
   gather_facts: false
 
   vars:
+    llm_model_store_seed_target_path: /var/lib/llm
     llm_model_store_seed_hf_meta:
       json:
         siblings:

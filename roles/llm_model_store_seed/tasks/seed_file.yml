@@ -21,7 +21,7 @@
 # Some repos keep the GGUF in a subdirectory; get_url does not create parents.
 - name: "Create the subdirectory for {{ llm_model_store_seed_file }}"
   ansible.builtin.file:
-    path: "{{ (llm_model_store_seed_target_path ~ '/' ~ llm_model_store_seed_file) | dirname }}"
+    path: "{{ (llm_model_store_seed_file_dir ~ '/' ~ llm_model_store_seed_file) | dirname }}"
     state: directory
     mode: "0755"
     owner: root
@@ -34,7 +34,7 @@
   ansible.builtin.get_url:
     url: >-
       https://huggingface.co/{{ llm_model_store_seed_model.hf_repo }}/resolve/{{ llm_model_store_seed_model.hf_revision }}/{{ llm_model_store_seed_file }}
-    dest: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}"
+    dest: "{{ llm_model_store_seed_file_dir }}/{{ llm_model_store_seed_file }}"
     checksum: "sha256:{{ llm_model_store_seed_file_sha256 }}"
     mode: "{{ llm_model_store_seed_file_mode }}"
     owner: root
