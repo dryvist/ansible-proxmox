@@ -96,6 +96,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-ci.txt
+          ansible-galaxy collection install -r requirements.yml
 
       - name: Verify the guest snapshot playbook contract
         run: python -m pytest -q tests/test_guest_snapshot_contract.py
