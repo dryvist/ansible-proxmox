@@ -232,6 +232,15 @@ jobs:
           ANSIBLE_LOCAL_TEMP=/tmp/ansible-tmp \
           ansible-playbook tests/llm_model_store_seed/verify_catalog_models.yml -i localhost, -c local
 
+      # A catalog entry without gguf seeds its pinned Hub tree under models/<hf_repo>:
+      # LFS files verify by sha256, git-tracked files by blob oid, and a listing
+      # that spans pages or a short revision fails.
+      - name: Verify llm_model_store_seed tree file selection and checksums
+        run: |
+          mkdir -p /tmp/ansible-tmp
+          ANSIBLE_LOCAL_TEMP=/tmp/ansible-tmp \
+          ansible-playbook tests/llm_model_store_seed/verify_tree_file_selection.yml -i localhost, -c local
+
       # Whether a changed container gets `pct reboot` or `pct start`. Drives
       # the handler's own decision task against both outcomes.
       - name: Verify llm_model_store_seed restart-target classification

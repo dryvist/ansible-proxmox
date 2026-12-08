@@ -19,8 +19,8 @@
         quiet: true
         that:
           - llm_model_store_seed_models | length > 0
-          - item.gguf is defined
           - item.hf_revision is defined
+          - item.gguf is undefined or item.gguf | length > 0
       loop: "{{ llm_model_store_seed_models }}"
       loop_control:
         label: "{{ item.name }}"
