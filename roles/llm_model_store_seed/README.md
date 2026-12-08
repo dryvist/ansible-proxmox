@@ -46,14 +46,22 @@ the backing volume, which is what this role does.
    `roles/pve_guest_evacuation_lxc_managed_volumes` already uses, because a
    managed mount_point's real backing dataset name only exists once Proxmox
    allocates it; it cannot be derived from the desired state alone.
-4. For every GGUF-backed model in `llm_model_catalog_models`, resolves the
-   SHA-256 for each declared file from Hugging Face's LFS blob metadata at the
-   model's pinned `hf_revision`, then fetches the GGUF and optional
-   `mmproj_file` with `ansible.builtin.get_url` and `checksum:` —
-   idempotent (skipped once the destination already matches) and atomic
-   (get_url writes to a temp file next to `dest` and moves it into place, so
-   a concurrent reader through the guest's own ro bind mount never sees a
-   partial file).
+4. For every model in `llm_model_catalog_models` with `hf_repo`:
+   - A GGUF entry (`gguf` set): resolves the SHA-256 for each declared file
+     from Hugging Face's LFS blob metadata at the model's pinned
+     `hf_revision`, then fetches the GGUF and optional `mmproj_file` with
+     `ansible.builtin.get_url` and `checksum:` — idempotent (skipped once the
+     destination already matches) and atomic (get_url writes to a temp file
+     next to `dest` and moves it into place, so a concurrent reader through
+     the guest's own ro bind mount never sees a partial file).
+   - A safetensors entry (no `gguf`): seeds every file of the repo's tree at
+     the pinned `hf_revision` into `models/<hf_repo>` on the store path. An
+     LFS file is verified and fetched as above by its `lfs.oid` sha256. A
+     git-tracked file has no sha256 on the Hub, so it is downloaded to a
+     `.partial` sibling, hashed with `git hash-object --no-filters`, compared
+     to the tree's git blob `oid`, then moved into place; a file already in
+     place with the pinned size and blob oid is skipped. An entry with
+     neither `gguf` nor a 40-character hex `hf_revision` fails the run.
 
 ## Model catalog
 
@@ -96,8 +104,8 @@ ansible-playbook -i inventory/hosts.yml playbooks/site.yml \
 
 ### Variables
 
-| Variable                         | Default                            | Purpose                                                                       |
-| -------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------- |
-| `llm_model_catalog_models`       | see `llm_model_catalog`'s defaults | Shared catalog; seeds entries with GGUF fields and optional `mmproj_file`     |
-| `llm_model_store_seed_timeout`   | `3600`                             | Seconds allowed for the HF metadata lookup and model-file downloads           |
-| `llm_model_store_seed_file_mode` | `"0644"`                           | Mode of each seeded model file                                                |
+| Variable                         | Default                            | Purpose                                                                 |
+| -------------------------------- | ---------------------------------- | ----------------------------------------------------------------------- |
+| `llm_model_catalog_models`       | see `llm_model_catalog`'s defaults | Shared catalog; seeds entries with `hf_repo` (GGUF or safetensors tree) |
+| `llm_model_store_seed_timeout`   | `3600`                             | Seconds allowed for the HF metadata lookup and model-file downloads     |
+| `llm_model_store_seed_file_mode` | `"0644"`                           | Mode of each seeded model file                                          |

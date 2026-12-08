@@ -1,6 +1,10 @@
 ---
-- name: "Select the pinned SHA-256 for {{ llm_model_store_seed_file }}"
+- name: "Select the pinned SHA-256 or git blob oid for {{ llm_model_store_seed_file }}"
   ansible.builtin.include_tasks: resolve_file_checksum.yml
+
+- name: "Seed a git-tracked file verified by its blob oid: {{ llm_model_store_seed_file }}"
+  ansible.builtin.include_tasks: seed_git_blob_file.yml
+  when: llm_model_store_seed_file_git_oid | length > 0
 
 - name: "Require the pinned revision to contain {{ llm_model_store_seed_file }}"
   ansible.builtin.assert:
@@ -12,6 +16,7 @@
       The pinned hf_revision or filename has drifted from the upstream repo's
       current layout — fix the catalog, don't guess a fallback name.
     quiet: true
+  when: llm_model_store_seed_file_git_oid | length == 0
 
 # Some repos keep the GGUF in a subdirectory; get_url does not create parents.
 - name: "Create the subdirectory for {{ llm_model_store_seed_file }}"
@@ -21,7 +26,9 @@
     mode: "0755"
     owner: root
     group: root
-  when: "'/' in llm_model_store_seed_file"
+  when:
+    - "'/' in llm_model_store_seed_file"
+    - llm_model_store_seed_file_git_oid | length == 0
 
 - name: "Seed the model store with {{ llm_model_store_seed_file }}"
   ansible.builtin.get_url:
@@ -33,3 +40,4 @@
     owner: root
     group: root
     timeout: "{{ llm_model_store_seed_timeout }}"
+  when: llm_model_store_seed_file_git_oid | length == 0

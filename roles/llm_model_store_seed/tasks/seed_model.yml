@@ -1,7 +1,10 @@
 ---
-# Seeds one model's GGUF and optional projector onto one resolved
-# models-mount path. Included once per (container, model) pair by
-# seed_node.yml.
+# Seeds one model's files onto one resolved models-mount path. Included once
+# per (container, model) pair by seed_node.yml.
+#
+# A GGUF entry (one with `gguf`) seeds its GGUF and optional projector.
+# An entry without `gguf` (a safetensors repo) seeds every file of its
+# pinned Hub tree.
 #
 # The sha256 is never a literal in this repo: it is read from HuggingFace's
 # own LFS blob metadata at run time, pinned to the model's Renovate-tracked
@@ -11,7 +14,19 @@
 # downloads to a temp file next to `dest` and atomic_move()s it into place,
 # so a concurrent reader (a serving guest, through its ro bind of the same
 # volume) only ever sees the previous complete file or the new complete one,
-# never a partial download.
+# never a partial download. A Hub file with no LFS sha256 is verified by its
+# git blob oid instead (seed_git_blob_file.yml).
+
+- name: "Require a GGUF or a pinned hf_revision for {{ llm_model_store_seed_model.name }}"
+  ansible.builtin.assert:
+    that:
+      - >-
+        (llm_model_store_seed_model.gguf is defined)
+        or (llm_model_store_seed_model.hf_revision | default('') is match('^[0-9a-f]{40}$'))
+    fail_msg: >-
+      {{ llm_model_store_seed_model.hf_repo }} has neither a gguf file nor a
+      40-character hex hf_revision. Refusing to guess which files to seed.
+    quiet: true
 
 - name: "Resolve the pinned HuggingFace blob metadata for {{ llm_model_store_seed_model.name }}"
   ansible.builtin.uri:
@@ -23,9 +38,28 @@
   changed_when: false
   # A public read-only GET; a check run needs the real sha to preview the seed.
   check_mode: false
+  when: llm_model_store_seed_model.gguf is defined
+
+- name: "Read the pinned file tree for {{ llm_model_store_seed_model.name }}"
+  ansible.builtin.uri:
+    url: >-
+      https://huggingface.co/api/models/{{ llm_model_store_seed_model.hf_repo }}/tree/{{ llm_model_store_seed_model.hf_revision }}?recursive=true
+    return_content: true
+    timeout: "{{ llm_model_store_seed_timeout }}"
+  register: llm_model_store_seed_hf_tree
+  changed_when: false
+  # A public read-only GET; a check run needs the real oids to preview the seed.
+  check_mode: false
+  when: llm_model_store_seed_model.gguf is not defined
 
 - name: Select the files declared for this model
   ansible.builtin.include_tasks: select_model_files.yml
+
+- name: Ensure git is present to verify Hub files without an LFS sha256
+  ansible.builtin.package:
+    name: git
+    state: present
+  when: llm_model_store_seed_tree_files | selectattr('lfs', 'undefined') | list | length > 0
 
 - name: Seed each declared model file into the flat model store
   ansible.builtin.include_tasks: seed_file.yml

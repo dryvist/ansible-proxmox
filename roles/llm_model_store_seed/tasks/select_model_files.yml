@@ -10,4 +10,20 @@
           else []
         )
       }}
+    llm_model_store_seed_tree_files: []
+  when: llm_model_store_seed_model.gguf is defined
+  changed_when: false
+
+- name: Select every file entry of the pinned Hub tree
+  ansible.builtin.set_fact:
+    llm_model_store_seed_tree_files: >-
+      {{ llm_model_store_seed_hf_tree.json | selectattr('type', 'equalto', 'file') | list }}
+  when: llm_model_store_seed_model.gguf is not defined
+  changed_when: false
+
+- name: Build the file list from the pinned Hub tree
+  ansible.builtin.set_fact:
+    llm_model_store_seed_files: >-
+      {{ llm_model_store_seed_tree_files | map(attribute='path') | list }}
+  when: llm_model_store_seed_model.gguf is not defined
   changed_when: false

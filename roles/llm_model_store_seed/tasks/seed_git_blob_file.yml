@@ -1,0 +1,118 @@
+---
+# Seeds one Hub file that has no LFS sha256 onto the flat model store. The Hub
+# publishes only the file's git blob oid, which is SHA-1 over
+# "blob <size>\0" + content, not a content hash get_url can check. So the file
+# is downloaded to a sibling partial path, hashed with `git hash-object`, and
+# moved into place only when that blob oid equals the pinned one. A dest that
+# already has the pinned size and blob oid is left untouched.
+#
+# `--no-filters` hashes the raw bytes, so no git attribute or autocrlf setting
+# of the working directory alters the result.
+
+- name: "Create the subdirectory for {{ llm_model_store_seed_file }}"
+  ansible.builtin.file:
+    path: "{{ (llm_model_store_seed_target_path ~ '/' ~ llm_model_store_seed_file) | dirname }}"
+    state: directory
+    mode: "0755"
+    owner: root
+    group: root
+  when: "'/' in llm_model_store_seed_file"
+
+- name: "Stat the seeded copy of {{ llm_model_store_seed_file }}"
+  ansible.builtin.stat:
+    path: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}"
+  register: llm_model_store_seed_blob_dest
+  changed_when: false
+  # Read-only; a check run needs the real state to preview the seed.
+  check_mode: false
+
+- name: "Hash the seeded copy when its size matches: {{ llm_model_store_seed_file }}"
+  ansible.builtin.command:
+    argv:
+      - git
+      - hash-object
+      - --no-filters
+      - "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}"
+  register: llm_model_store_seed_blob_dest_hash
+  when: (llm_model_store_seed_blob_dest.stat.size | default(-1)) == (llm_model_store_seed_file_size | int)
+  changed_when: false
+  check_mode: false
+
+- name: "Decide whether already seeded: {{ llm_model_store_seed_file }}"
+  ansible.builtin.set_fact:
+    llm_model_store_seed_blob_present: >-
+      {{
+        (llm_model_store_seed_blob_dest.stat.exists | default(false))
+        and ((llm_model_store_seed_blob_dest_hash.stdout | default('')) == llm_model_store_seed_file_git_oid)
+      }}
+  changed_when: false
+
+- name: "Download to a partial sibling path: {{ llm_model_store_seed_file }}"
+  ansible.builtin.get_url:
+    url: >-
+      https://huggingface.co/{{ llm_model_store_seed_model.hf_repo }}/resolve/{{ llm_model_store_seed_model.hf_revision }}/{{ llm_model_store_seed_file }}
+    dest: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}.partial"
+    force: true
+    mode: "{{ llm_model_store_seed_file_mode }}"
+    owner: root
+    group: root
+    timeout: "{{ llm_model_store_seed_timeout }}"
+  when:
+    - not (llm_model_store_seed_blob_present | bool)
+    - not ansible_check_mode
+
+- name: "Hash the downloaded {{ llm_model_store_seed_file }}"
+  ansible.builtin.command:
+    argv:
+      - git
+      - hash-object
+      - --no-filters
+      - "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}.partial"
+  register: llm_model_store_seed_blob_partial_hash
+  when:
+    - not (llm_model_store_seed_blob_present | bool)
+    - not ansible_check_mode
+  changed_when: false
+
+- name: "Remove the partial copy when its blob oid differs: {{ llm_model_store_seed_file }}"
+  ansible.builtin.file:
+    path: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}.partial"
+    state: absent
+  when:
+    - not (llm_model_store_seed_blob_present | bool)
+    - not ansible_check_mode
+    - llm_model_store_seed_blob_partial_hash.stdout != llm_model_store_seed_file_git_oid
+
+- name: "Require the downloaded blob oid to match its pin: {{ llm_model_store_seed_file }}"
+  ansible.builtin.assert:
+    that:
+      - llm_model_store_seed_blob_partial_hash.stdout == llm_model_store_seed_file_git_oid
+    fail_msg: >-
+      {{ llm_model_store_seed_model.hf_repo }}@{{ llm_model_store_seed_model.hf_revision }}:
+      {{ llm_model_store_seed_file }} downloaded with blob oid
+      {{ llm_model_store_seed_blob_partial_hash.stdout }}, pinned
+      {{ llm_model_store_seed_file_git_oid }}. The partial copy was removed.
+    quiet: true
+  when:
+    - not (llm_model_store_seed_blob_present | bool)
+    - not ansible_check_mode
+
+- name: "Move the verified copy into the model store: {{ llm_model_store_seed_file }}"
+  ansible.builtin.copy:
+    src: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}.partial"
+    dest: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}"
+    remote_src: true
+    mode: "{{ llm_model_store_seed_file_mode }}"
+    owner: root
+    group: root
+  when:
+    - not (llm_model_store_seed_blob_present | bool)
+    - not ansible_check_mode
+
+- name: "Remove the partial copy of {{ llm_model_store_seed_file }}"
+  ansible.builtin.file:
+    path: "{{ llm_model_store_seed_target_path }}/{{ llm_model_store_seed_file }}.partial"
+    state: absent
+  when:
+    - not (llm_model_store_seed_blob_present | bool)
+    - not ansible_check_mode
