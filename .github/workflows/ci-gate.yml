@@ -70,6 +70,8 @@ jobs:
           - 'playbooks/guest-recovery.yml'
           - 'tests/guest_recovery/**'
           - 'tests/test_guest_recovery_contract.py'
+          - 'playbooks/guest-snapshot.yml'
+          - 'tests/test_guest_snapshot_contract.py'
           - 'tests/test_zfs_nfs_export_permissions.py'
           - 'tests/test_syncoid_retired_snapshots.py'
           - 'tests/test_syncoid_aborted_receives.py'
