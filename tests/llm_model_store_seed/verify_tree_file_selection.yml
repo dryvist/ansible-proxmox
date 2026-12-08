@@ -1,0 +1,174 @@
+---
+- name: Verify the model-store seeder selects and verifies files of a safetensors entry
+  hosts: localhost
+  gather_facts: false
+
+  # A fixture Hub tree response: one directory, one LFS file in a subdirectory
+  # and one git-tracked file. The empty-file blob oid is the git blob oid of
+  # zero bytes.
+  vars:
+    llm_model_store_seed_target_path: /var/lib/llm
+    llm_model_store_seed_hf_tree:
+      json:
+        - type: directory
+          path: subdir
+          oid: 4b825dc642cb6eb9a060e54bf8d69288fbee4904
+          size: 0
+        - type: file
+          path: subdir/model.safetensors
+          oid: 5f3c2a1d8b9e0f7a6c4d2b1e9f8a7c6d5e4b3a29
+          size: 6
+          lfs:
+            oid: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+            size: 6
+            pointerSize: 134
+        - type: file
+          path: tokenizer.json
+          oid: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+          size: 0
+
+  tasks:
+    - name: Define a safetensors catalog fixture
+      ansible.builtin.set_fact:
+        llm_model_store_seed_model:
+          name: safetensors model
+          hf_repo: example-org/example-model-FP8
+          hf_revision: 7e689cc8aa1658cac9c3186dacd502852f312385
+
+    - name: Select the safetensors fixture files
+      ansible.builtin.include_tasks: ../../roles/llm_model_store_seed/tasks/select_model_files.yml
+
+    - name: Assert every file entry of the tree is selected, directories excluded
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - llm_model_store_seed_files == ['subdir/model.safetensors', 'tokenizer.json']
+
+    - name: Assert the repo's files are seeded under models/<hf_repo> in the store
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - llm_model_store_seed_file_dir == '/var/lib/llm/models/example-org/example-model-FP8'
+
+    - name: Resolve the LFS file checksum
+      ansible.builtin.include_tasks: ../../roles/llm_model_store_seed/tasks/resolve_file_checksum.yml
+      vars:
+        llm_model_store_seed_file: subdir/model.safetensors
+
+    - name: Assert the LFS file uses its sha256 and no git blob oid
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - llm_model_store_seed_file_sha256 == 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+          - llm_model_store_seed_file_git_oid == ''
+
+    - name: Resolve the git-tracked file checksum
+      ansible.builtin.include_tasks: ../../roles/llm_model_store_seed/tasks/resolve_file_checksum.yml
+      vars:
+        llm_model_store_seed_file: tokenizer.json
+
+    - name: Assert the git-tracked file uses its blob oid and no sha256
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - llm_model_store_seed_file_sha256 == ''
+          - llm_model_store_seed_file_git_oid == 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'
+          - llm_model_store_seed_file_size | int == 0
+
+    - name: Accept a tree listing that fits one page
+      ansible.builtin.include_tasks: ../../roles/llm_model_store_seed/tasks/assert_tree_single_page.yml
+
+    - name: Reject a tree listing that carries a next-page Link header
+      block:
+        - name: Define a tree response with a next-page Link header
+          ansible.builtin.set_fact:
+            llm_model_store_seed_hf_tree:
+              json: []
+              link: '<https://huggingface.co/api/models/example-org/example-model-FP8/tree/main?recursive=true&cursor=next>; rel="next"'
+
+        - name: Run the single-page check on the paged response
+          ansible.builtin.include_tasks: ../../roles/llm_model_store_seed/tasks/assert_tree_single_page.yml
+
+        - name: Record that the paged listing was not rejected
+          ansible.builtin.set_fact:
+            llm_model_store_seed_paged_rejected: false
+      rescue:
+        - name: Record that the paged listing was rejected
+          ansible.builtin.set_fact:
+            llm_model_store_seed_paged_rejected: true
+
+    - name: Assert the paged listing fails the single-page check
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - llm_model_store_seed_paged_rejected
+
+    - name: Define a GGUF catalog fixture after the safetensors one
+      ansible.builtin.set_fact:
+        llm_model_store_seed_model:
+          name: image-text model
+          hf_repo: example-org/example-model-GGUF
+          hf_revision: 65a42de1148dbed2297e922b5dbc7d9b70c36578
+          gguf: GLM-OCR-Q8_0.gguf
+
+    - name: Select the GGUF fixture files
+      ansible.builtin.include_tasks: ../../roles/llm_model_store_seed/tasks/select_model_files.yml
+
+    - name: Assert the GGUF entry selects only its GGUF, clears the tree list and stays at the store root
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - llm_model_store_seed_files == ['GLM-OCR-Q8_0.gguf']
+          - llm_model_store_seed_tree_files == []
+          - llm_model_store_seed_file_dir == '/var/lib/llm'
+
+    - name: Reject an entry with no gguf and a short hf_revision
+      block:
+        - name: Define an entry with a short hf_revision and no gguf
+          ansible.builtin.set_fact:
+            llm_model_store_seed_model:
+              name: short-revision model
+              hf_repo: example-org/example-model-FP8
+              hf_revision: 7e689cc
+
+        - name: Run the per-model seed on the short-revision entry
+          ansible.builtin.include_tasks: ../../roles/llm_model_store_seed/tasks/seed_model.yml
+
+        - name: Record that the short-revision entry was not rejected
+          ansible.builtin.set_fact:
+            llm_model_store_seed_short_rejected: false
+      rescue:
+        - name: Record that the short-revision entry was rejected
+          ansible.builtin.set_fact:
+            llm_model_store_seed_short_rejected: true
+
+    - name: Assert the short-revision entry fails before any download
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - llm_model_store_seed_short_rejected
+
+    - name: Reject an entry with neither a gguf file nor a pinned revision
+      block:
+        - name: Define an entry with no gguf and no hf_revision
+          ansible.builtin.set_fact:
+            llm_model_store_seed_model:
+              name: unpinned model
+              hf_repo: example-org/example-model-FP8
+
+        - name: Run the per-model seed on the unpinned entry
+          ansible.builtin.include_tasks: ../../roles/llm_model_store_seed/tasks/seed_model.yml
+
+        - name: Record that the unpinned entry was not rejected
+          ansible.builtin.set_fact:
+            llm_model_store_seed_unpinned_rejected: false
+      rescue:
+        - name: Record that the unpinned entry was rejected
+          ansible.builtin.set_fact:
+            llm_model_store_seed_unpinned_rejected: true
+
+    - name: Assert the unpinned entry fails before any download
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - llm_model_store_seed_unpinned_rejected

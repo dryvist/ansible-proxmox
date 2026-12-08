@@ -7,4 +7,31 @@
           | selectattr('rfilename', 'equalto', llm_model_store_seed_file)
           | map(attribute='lfs.sha256') | list | first) | default('')
       }}
+    llm_model_store_seed_file_git_oid: ""
+  when: llm_model_store_seed_model.gguf is defined
+  changed_when: false
+
+- name: Select the Hub tree entry for {{ llm_model_store_seed_file }}
+  ansible.builtin.set_fact:
+    llm_model_store_seed_tree_entry: >-
+      {{
+        llm_model_store_seed_tree_files
+        | selectattr('path', 'equalto', llm_model_store_seed_file)
+        | list | first | default({})
+      }}
+  when: llm_model_store_seed_model.gguf is not defined
+  changed_when: false
+
+# A file in LFS carries the sha256 of its content; a git-tracked file carries
+# only its git blob oid (SHA-1 over "blob <size>\0" + content).
+- name: Resolve the pinned LFS SHA-256 or git blob oid for {{ llm_model_store_seed_file }}
+  ansible.builtin.set_fact:
+    llm_model_store_seed_file_sha256: "{{ (llm_model_store_seed_tree_entry.lfs | default({})).oid | default('') }}"
+    llm_model_store_seed_file_git_oid: >-
+      {{
+        '' if llm_model_store_seed_tree_entry.lfs is defined
+        else (llm_model_store_seed_tree_entry.oid | default(''))
+      }}
+    llm_model_store_seed_file_size: "{{ llm_model_store_seed_tree_entry.size | default(0) }}"
+  when: llm_model_store_seed_model.gguf is not defined
   changed_when: false
