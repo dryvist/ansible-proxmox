@@ -58,7 +58,7 @@ service, never a hardcoded VMID:
 | lidarr          | `/bulk/data`->`/data`, `/bulk/appdata/lidarr`->`/var/lib/lidarr`                                       | no      | no            |
 | audiobookshelf  | `/bulk/data`->`/data`, `/bulk/appdata/audiobookshelf`->`/usr/share/audiobookshelf/config`              | no      | no            |
 | download-vpn    | `/bulk/data`->`/data`, `/bulk/appdata/prowlarr`->`/var/lib/prowlarr`, `/bulk/data/seed`->`/data/seed`  | yes     | yes           |
-| freellmapi      | `/bulk/appdata/freellmapi`->`/opt/freellmapi/data`                                                    | yes     | yes           |
+| freellmapi      | `/bulk/appdata/freellmapi`->`/opt/freellmapi/data`                                                     | yes     | yes           |
 
 Every mounted service gets the unified `bulk-nobackup/data` dataset -> `/data`.
 One dataset (replacing the old separate `downloads` + `media` datasets/mounts) is
@@ -127,7 +127,7 @@ step.
 | audiobookshelf | `/usr/share/audiobookshelf/config`   | `absdatabase.sqlite` (libraries, users, playback progress)           |
 | download-vpn   | `/var/lib/prowlarr`                  | `prowlarr.db` (indexers, private-tracker auth, app-sync links)       |
 | seerr          | `/opt/seerr/config`                  | `settings.json` + `db.sqlite3` (users, requests, registrations)      |
-| freellmapi     | `/opt/freellmapi/data`                | free-tier LLM gateway app data                                      |
+| freellmapi     | `/opt/freellmapi/data`               | free-tier LLM gateway app data                                       |
 
 - **Dataset**: `bulk/appdata` (parent) + one `bulk/appdata/<app>` child per
   service are declared in tofu-proxmox `node_storage` and realized by
