@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.67.0](https://github.com/dryvist/ansible-proxmox/compare/v2.66.5...v2.67.0) (2026-12-09)
+
+
+### Features
+
+* **guest-snapshot:** snapshot one guest by VMID via the PVE API ([#1539](https://github.com/dryvist/ansible-proxmox/issues/1539)) ([fd03e8c](https://github.com/dryvist/ansible-proxmox/commit/fd03e8c1bcb114e4a7cc28f92898deda6bf5ca5e))
+* **llm_model_store_seed:** seed safetensors catalog entries from the pinned Hub tree ([#1540](https://github.com/dryvist/ansible-proxmox/issues/1540)) ([1ee4841](https://github.com/dryvist/ansible-proxmox/commit/1ee48418cacdc29c8b8cc0c8c48c405ed08b79ed))
+* **media_lxc_features:** add freellmapi container features ([#1541](https://github.com/dryvist/ansible-proxmox/issues/1541)) ([fb50f93](https://github.com/dryvist/ansible-proxmox/commit/fb50f93bea9359132e7aa638d547e88800b4aeed))
+
+
+### Bug Fixes
+
+* **inventory:** keep a week of daily snapshots on bulk/backups ([#1531](https://github.com/dryvist/ansible-proxmox/issues/1531)) ([06240a8](https://github.com/dryvist/ansible-proxmox/commit/06240a839f31020e50ad38916c4115c4bdd1216a))
+
 ## [2.66.5](https://github.com/dryvist/ansible-proxmox/compare/v2.66.4...v2.66.5) (2026-12-07)
 
 
