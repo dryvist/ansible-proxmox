@@ -80,11 +80,11 @@
           # /dev/net/tun only where WireGuard runs; keyctl where the keyring is needed.
           - >-
             media_lxc_features_map | dict2items | selectattr('value.tun', 'defined')
-            | selectattr('value.tun') | map(attribute='key') | sort | list == ['download-vpn']
+            | selectattr('value.tun') | map(attribute='key') | sort | list == ['download-vpn', 'freellmapi']
           - >-
             media_lxc_features_map | dict2items | selectattr('value.keyctl', 'defined')
             | selectattr('value.keyctl') | map(attribute='key') | sort | list
-            == ['download-vpn', 'seerr', 'sortarr']
+            == ['download-vpn', 'freellmapi', 'seerr', 'sortarr']
         fail_msg: "tun/keyctl drifted from the services that require them"
 
     - name: Assert the tun device numbers are the TUN/TAP allocation (10:200)
