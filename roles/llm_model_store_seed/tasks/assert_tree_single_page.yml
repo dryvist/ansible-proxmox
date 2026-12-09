@@ -1,0 +1,13 @@
+---
+# Refuses a Hub file tree that continues on another page: a partial listing
+# would seed only some of the repo's files. The uri module returns response
+# headers in lower case, so the Link header is read from `link`.
+- name: "Require the pinned file tree to fit one page: {{ llm_model_store_seed_model.hf_repo }}"
+  ansible.builtin.assert:
+    that:
+      - (llm_model_store_seed_hf_tree.link | default('')) is not search('rel="?next"?')
+    fail_msg: >-
+      {{ llm_model_store_seed_model.hf_repo }}@{{ llm_model_store_seed_model.hf_revision }}
+      has more file-tree pages than one. Seeding would copy only part of the
+      repo. Paging is not implemented, so refusing to seed a partial file list.
+    quiet: true

@@ -58,13 +58,14 @@ service, never a hardcoded VMID:
 | lidarr          | `/bulk/data`->`/data`, `/bulk/appdata/lidarr`->`/var/lib/lidarr`                                       | no      | no            |
 | audiobookshelf  | `/bulk/data`->`/data`, `/bulk/appdata/audiobookshelf`->`/usr/share/audiobookshelf/config`              | no      | no            |
 | download-vpn    | `/bulk/data`->`/data`, `/bulk/appdata/prowlarr`->`/var/lib/prowlarr`, `/bulk/data/seed`->`/data/seed`  | yes     | yes           |
+| freellmapi      | `/bulk/appdata/freellmapi`->`/opt/freellmapi/data`                                                     | yes     | yes           |
 
 Every mounted service gets the unified `bulk-nobackup/data` dataset -> `/data`.
 One dataset (replacing the old separate `downloads` + `media` datasets/mounts) is
 what lets qBittorrent and the arr applications **hardlink** between `/data/torrents/*` and `/data/media/*` — hardlinks cannot cross dataset boundaries.
 All bind-mounts are **read-write** (no `ro=1`), the role's existing convention (plex is read-mostly
 by usage, not by mount flag). `/dev/net/tun` is char device **10:200** (verified
-on the primary node). Every service additionally gets a **persistent config
+on the primary node). Every service additionally gets a **persistent state
 mount** — see below.
 
 A child dataset under `bulk-nobackup/data` (such as `bulk-nobackup/data/seed`)
@@ -107,16 +108,17 @@ optional `opts` fields. Storage endpoints and mount paths stay in the private
 deployment object instead of host variables in this public repository. Use
 read-only mount options for model libraries and other shared source data.
 
-## App config persistence (`bulk/appdata/<app>`)
+## App state persistence (`bulk/appdata/<app>`)
 
-Every media app keeps its **own database + settings** under a single config
-directory. On a plain LXC that directory lives on the **disposable rootfs**, so a
-container **rebuild** wipes it. To stop that, each service bind-mounts a dedicated
-**`bulk/appdata/<app>`** dataset over its config dir, so all of its state lives
-**off the rootfs** and survives any restart **or** rebuild. The app rebuilds
-itself from its own DB on startup — there is no export/replay step.
+Every app configured here keeps its **own database, settings, or app data** under
+a single persistent directory. On a plain LXC that directory lives on the
+**disposable rootfs**, so a container **rebuild** wipes it. To stop that, each
+service bind-mounts a dedicated **`bulk/appdata/<app>`** dataset over its state
+dir, so all of its data lives **off the rootfs** and survives any restart **or**
+rebuild. Each app reads its saved state on startup, so there is no export/replay
+step.
 
-| service        | config dir                           | what persists                                                        |
+| service        | persistent dir                       | what persists                                                        |
 | -------------- | ------------------------------------ | -------------------------------------------------------------------  |
 | plex           | `/var/lib/plexmediaserver`           | identity (`machineIdentifier` + claim + publish) + watch-history DB  |
 | sonarr         | `/var/lib/sonarr`                    | `sonarr.db` (series, history, queue, blocklist) + `config.xml`       |
@@ -125,6 +127,7 @@ itself from its own DB on startup — there is no export/replay step.
 | audiobookshelf | `/usr/share/audiobookshelf/config`   | `absdatabase.sqlite` (libraries, users, playback progress)           |
 | download-vpn   | `/var/lib/prowlarr`                  | `prowlarr.db` (indexers, private-tracker auth, app-sync links)       |
 | seerr          | `/opt/seerr/config`                  | `settings.json` + `db.sqlite3` (users, requests, registrations)      |
+| freellmapi     | `/opt/freellmapi/data`               | free-tier LLM gateway app data                                       |
 
 - **Dataset**: `bulk/appdata` (parent) + one `bulk/appdata/<app>` child per
   service are declared in tofu-proxmox `node_storage` and realized by
@@ -136,9 +139,10 @@ itself from its own DB on startup — there is no export/replay step.
   storage node, and a recursive syncoid pull to the offline-DR leg. Both are
   configured in host_vars and cover every `bulk/appdata/<app>` child, so a new
   child inherits hourly snapshots + DR with no extra config.
-- **Ownership**: each config mount carries `owner_user: <app>` (or
-  `owner_uid: 1000` for seerr's unnamed Docker `node`). The config is owned by the
-  app itself; the container leaves its UID map at the default offset, so the role
+- **Ownership**: each mount carries `owner_user: <app>` (or
+  `owner_uid: 1000` for seerr's unnamed Docker `node`, or `owner_uid: 0` for
+  freellmapi's Docker root data). The mount is owned by its configured owner;
+  the container leaves its UID map at the default offset, so the role
   chowns the host dataset to `unpriv_base + <in-container uid/gid>` (resolved live
   for named users; the ids are package-assigned, never hardcoded). download-vpn's
   Prowlarr config mount is owned by the `qbittorrent` user (both processes run

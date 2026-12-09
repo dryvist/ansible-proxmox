@@ -1,0 +1,113 @@
+---
+# Take or remove one named snapshot of ONE Proxmox guest (VM or LXC container)
+# by VMID, through the PVE API. Meant as the restore point a Semaphore
+# template runs before a risky version change on a guest.
+#
+# Required extra vars: pve_guest_snapshot_vmid (integer), pve_guest_snapshot_name.
+# Optional: pve_guest_snapshot_description (default ""), pve_guest_snapshot_state
+# (present|absent, default present), pve_guest_snapshot_vmstate (default false;
+# snapshot includes RAM — VMs only, the module does not pass it for LXC).
+#
+# The first task asserts the request before any API call: the VMID and name
+# must be supplied and the state must be present or absent. Nothing is deleted
+# unless the run explicitly sets pve_guest_snapshot_state=absent; after a
+# present run the snapshot is read back from the API and asserted to exist
+# (skipped for absent and in check mode, where nothing was created).
+#
+# API connection reads the same PROXMOX_VE_* environment the pve_cluster role
+# uses (roles/pve_cluster/defaults/main.yml); no host or token literal is
+# stored here. The controller needs the proxmoxer Python library, like every
+# community.proxmox API call in this repository.
+#
+# Usage:
+#   ./scripts/run-ansible.sh playbooks/guest-snapshot.yml \
+#     -e pve_guest_snapshot_vmid=123 -e pve_guest_snapshot_name=pre-upgrade
+
+- name: Snapshot one Proxmox guest by VMID
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+
+  vars:
+    # `lookup('env', ...)` on an unset variable returns the EMPTY STRING, not
+    # Undefined (inventory/hosts.yml), so every lookup carries the two-argument
+    # default form. No localhost fallback exists for the API host, so a missing
+    # PROXMOX_VE_HOSTNAME fails the request gate below instead of reaching for
+    # a placeholder.
+    pve_guest_snapshot_api_host: "{{ lookup('env', 'PROXMOX_VE_HOSTNAME') }}"
+    pve_guest_snapshot_api_user: "{{ lookup('env', 'PROXMOX_VE_USERNAME') | default('root@pam', true) }}"
+    pve_guest_snapshot_api_token_id: "{{ lookup('env', 'PROXMOX_VE_TOKEN_ID') | default(omit, true) }}"
+    pve_guest_snapshot_api_token_secret: "{{ lookup('env', 'PROXMOX_VE_TOKEN_SECRET') | default(omit, true) }}"
+    pve_guest_snapshot_api_validate_certs: "{{ lookup('env', 'PROXMOX_VE_INSECURE') | default('false', true) | bool | ternary(false, true) }}"
+
+  tasks:
+    - name: Assert the snapshot request is complete before touching the API
+      ansible.builtin.assert:
+        that:
+          - pve_guest_snapshot_vmid | default('') | string is match('^[0-9]+$')
+          - (pve_guest_snapshot_name | default('')) | string | trim | length > 0
+          - pve_guest_snapshot_state | default('present') in ['present', 'absent']
+          - pve_guest_snapshot_api_host | length > 0
+        fail_msg: >-
+          Pass pve_guest_snapshot_vmid (integer) and pve_guest_snapshot_name,
+          with pve_guest_snapshot_state one of present or absent, against the
+          PROXMOX_VE_HOSTNAME API endpoint. Nothing was snapshotted or removed.
+      tags:
+        - guest_snapshot
+
+    - name: Take or remove the named snapshot on the guest
+      community.proxmox.proxmox_snap:
+        api_host: "{{ pve_guest_snapshot_api_host }}"
+        api_user: "{{ pve_guest_snapshot_api_user }}"
+        api_token_id: "{{ pve_guest_snapshot_api_token_id }}"
+        api_token_secret: "{{ pve_guest_snapshot_api_token_secret }}"
+        validate_certs: "{{ pve_guest_snapshot_api_validate_certs }}"
+        vmid: "{{ pve_guest_snapshot_vmid | int }}"
+        snapname: "{{ pve_guest_snapshot_name | trim }}"
+        description: "{{ pve_guest_snapshot_description | default('') }}"
+        vmstate: "{{ pve_guest_snapshot_vmstate | default(false) | bool }}"
+        state: "{{ pve_guest_snapshot_state | default('present') }}"
+      # The task carries the API token secret; the module already marks that
+      # argument no_log, this keeps any task output quiet as well.
+      no_log: true
+      tags:
+        - guest_snapshot
+
+    - name: Read the named snapshot back from the guest
+      community.proxmox.proxmox_snap_info:
+        api_host: "{{ pve_guest_snapshot_api_host }}"
+        api_user: "{{ pve_guest_snapshot_api_user }}"
+        api_token_id: "{{ pve_guest_snapshot_api_token_id }}"
+        api_token_secret: "{{ pve_guest_snapshot_api_token_secret }}"
+        validate_certs: "{{ pve_guest_snapshot_api_validate_certs }}"
+        vmid: "{{ pve_guest_snapshot_vmid | int }}"
+        snapname: "{{ pve_guest_snapshot_name | trim }}"
+      register: pve_guest_snapshot_readback
+      changed_when: false
+      no_log: true
+      # Absent runs have nothing to confirm; check mode created nothing, so a
+      # read-back there could only fail on the absence the mode guarantees.
+      when:
+        - pve_guest_snapshot_state | default('present') == 'present'
+        - not ansible_check_mode
+      tags:
+        - guest_snapshot
+
+    - name: Confirm the named snapshot exists on the guest
+      ansible.builtin.assert:
+        that:
+          - pve_guest_snapshot_readback.snapshot.name == (pve_guest_snapshot_name | trim)
+        fail_msg: >-
+          The API reports no snapshot named
+          "{{ pve_guest_snapshot_name | trim }}" on guest
+          {{ pve_guest_snapshot_vmid }} although the snapshot task reported
+          success — the restore point is NOT there.
+        success_msg: >-
+          Snapshot "{{ pve_guest_snapshot_name | trim }}" is present on guest
+          {{ pve_guest_snapshot_vmid }} and can be rolled back to.
+      when:
+        - pve_guest_snapshot_state | default('present') == 'present'
+        - not ansible_check_mode
+      tags:
+        - guest_snapshot

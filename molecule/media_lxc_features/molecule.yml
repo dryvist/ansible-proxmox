@@ -27,3 +27,4 @@ provisioner:
           audiobookshelf: 90008
           download-vpn: 90005
           sortarr: 90006
+          freellmapi: 90009

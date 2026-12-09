@@ -174,6 +174,31 @@ The upgrade assumes the node already has working apt repos for its channel
 `-e pve_upgrade_reboot=false`. Roll back a bad upgrade from a rescue boot with
 `zfs rollback <snapshot>`.
 
+### Snapshotting one guest before a risky change
+
+`playbooks/guest-snapshot.yml` takes — or removes — one named snapshot of a
+single guest (VM or LXC container) by VMID through the PVE API
+(`community.proxmox.proxmox_snap`), so a Semaphore template can capture a
+restore point before a risky version change on that guest. The guest is
+addressed by `pve_guest_snapshot_vmid` and `pve_guest_snapshot_name`
+(required); `pve_guest_snapshot_state` (default `present`) removes the
+snapshot only when set to `absent`, `pve_guest_snapshot_description` (default
+empty) labels it, and `pve_guest_snapshot_vmstate` (default `false`)
+includes RAM for VM snapshots. API access reads the same `PROXMOX_VE_*`
+environment the cluster role uses; the request is asserted before any API
+call and, after a `present` run, the snapshot is read back and asserted to
+exist.
+
+```bash
+./scripts/run-ansible.sh playbooks/guest-snapshot.yml \
+  -e pve_guest_snapshot_vmid=123 -e pve_guest_snapshot_name=pre-upgrade
+
+# Remove the snapshot again:
+./scripts/run-ansible.sh playbooks/guest-snapshot.yml \
+  -e pve_guest_snapshot_vmid=123 -e pve_guest_snapshot_name=pre-upgrade \
+  -e pve_guest_snapshot_state=absent
+```
+
 ## Customization
 
 All settings have sensible defaults. Override them in
