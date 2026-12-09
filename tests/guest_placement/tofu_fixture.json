@@ -136,6 +136,10 @@
    "node": "pve-w5900",
    "vmid": 503020
   },
+  "llm-blackwell-7-96GB-medium": {
+   "node": "pve-w5900",
+   "vmid": 503030
+  },
   "llm-fast": {
    "node": "pve-w1700",
    "vmid": 503000
