@@ -9,8 +9,8 @@
 # SSH, idempotently.
 #
 # The feature map is keyed by SERVICE NAME (plex, seerr, sonarr, radarr,
-# lidarr, audiobookshelf, download-vpn, sortarr) — NOT by raw VMID. Each
-# service's current VMID is resolved at run time from the tofu inventory
+# lidarr, audiobookshelf, download-vpn, sortarr, freellmapi) — NOT by raw VMID.
+# Each service's current VMID is resolved at run time from the tofu inventory
 # (containers keyed by hostname, each with a `vmid`) and injected onto proxmox
 # hosts by playbooks/load_tofu.yml as
 # `media_lxc_features_service_vmids_from_tofu`. A future VMID renumber needs
@@ -48,11 +48,10 @@
 # boundary). All mounts stay read-write (the role's existing convention; plex is
 # read-mostly by usage, not by mount flag).
 #
-# EVERY media service additionally bind-mounts a PERSISTENT app-config dataset
-# (bulk/appdata/<service>) over the directory holding its database + settings, so
-# all of its own state survives a container restart OR rebuild instead of living
-# on the disposable rootfs. The app rebuilds itself from its own DB on startup —
-# no export/replay needed. What each persists:
+# Every service additionally bind-mounts a PERSISTENT app-state dataset
+# (bulk/appdata/<service>) over the directory holding its database, settings, or
+# other persistent data, so all of its own state survives a container restart OR
+# rebuild instead of living on the disposable rootfs. What each persists:
 #   plex          /var/lib/plexmediaserver  identity (machineIdentifier + claim +
 #                                            publish) + watch-history DB
 #   sonarr        /var/lib/sonarr           sonarr.db (series, history, queue,
@@ -69,9 +68,11 @@
 #   sortarr       /opt/sortarr/data         app config + cache (Sortarr calls
 #                                            Sonarr/Radarr/Plex over HTTP; no
 #                                            /data mount of its own)
+#   freellmapi    /opt/freellmapi/data      free-tier LLM gateway app data; no
+#                                            /data mount of its own
 # Ownership is the app's OWN mapped host id (owner_user, or owner_uid for seerr's
-# unnamed Docker uid 1000, or sortarr's root uid 0 — its image has no
-# PUID/PGID support), not the shared media GID.
+# unnamed Docker uid 1000 and root-owned Docker data such as sortarr and
+# freellmapi; sortarr's image has no PUID/PGID support), not the shared media GID.
 media_lxc_features_map:
   plex:  # media streaming
     mounts:
@@ -132,6 +133,12 @@ media_lxc_features_map:
       - { src: /bulk/appdata/sortarr, dst: /opt/sortarr/data, owner_uid: 0, owner_gid: 0 }
     keyctl: true
     tun: false
+    data_idmap: false
+  freellmapi:  # free-tier LLM gateway behind a Gluetun WireGuard tunnel (Docker-in-LXC); data-only persistence
+    mounts:
+      - { src: /bulk/appdata/freellmapi, dst: /opt/freellmapi/data, owner_uid: 0, owner_gid: 0 }
+    keyctl: true
+    tun: true
     data_idmap: false
 
 # Service -> VMID resolution, sourced from the tofu inventory and injected
