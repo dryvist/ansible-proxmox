@@ -14,9 +14,9 @@
       uv: "0.13.1"
       node: "24.21.0"
       # renovate: datasource=pypi depName=gbench
-      gbench: "0.5.0.post1"
+      gbench: "0.6.0"
       # renovate: datasource=pypi depName=transformers
-      transformers: "5.25.0"
+      transformers: "5.27.0"
       # renovate: datasource=pypi depName=scipy
       scipy: "1.18.1"
       # renovate: datasource=docker depName=vllm/vllm-openai-cpu
