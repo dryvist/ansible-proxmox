@@ -66,7 +66,7 @@ Requires [Ansible][ansible-install] (Mac, Linux, WSL), SSH access to Proxmox
 server(s), and Proxmox VE 8.x.
 
 ```bash
-git clone https://github.com/JacobPEvans/ansible-proxmox.git
+git clone https://github.com/jpe-ansible/ansible-homelab-proxmox.git
 cd ansible-proxmox
 ansible-galaxy install -r requirements.yml --force
 cp inventory/hosts.yml.example inventory/hosts.yml
@@ -294,10 +294,10 @@ yamllint .
 
 Apache License 2.0 - see [LICENSE](LICENSE) for details.
 
-[lint-badge]: https://github.com/JacobPEvans/ansible-proxmox/actions/workflows/ansible-lint.yml/badge.svg
-[lint-url]: https://github.com/JacobPEvans/ansible-proxmox/actions/workflows/ansible-lint.yml
-[molecule-badge]: https://github.com/JacobPEvans/ansible-proxmox/actions/workflows/molecule.yml/badge.svg
-[molecule-url]: https://github.com/JacobPEvans/ansible-proxmox/actions/workflows/molecule.yml
+[lint-badge]: https://github.com/jpe-ansible/ansible-homelab-proxmox/actions/workflows/ansible-lint.yml/badge.svg
+[lint-url]: https://github.com/jpe-ansible/ansible-homelab-proxmox/actions/workflows/ansible-lint.yml
+[molecule-badge]: https://github.com/jpe-ansible/ansible-homelab-proxmox/actions/workflows/molecule.yml/badge.svg
+[molecule-url]: https://github.com/jpe-ansible/ansible-homelab-proxmox/actions/workflows/molecule.yml
 [ansible]: https://www.ansible.com/
 [proxmox]: https://www.proxmox.com/
 [ansible-install]: https://docs.ansible.com/ansible/latest/installation_guide/

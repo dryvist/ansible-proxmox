@@ -15,7 +15,7 @@ This role ships in the `ansible-proxmox` repository. It depends on the
 `proxmoxer >= 2.0` + `requests` Python libraries (provided by the Nix dev shell):
 
 ```bash
-git clone https://github.com/dryvist/ansible-proxmox.git
+git clone https://github.com/jpe-ansible/ansible-homelab-proxmox.git
 cd ansible-proxmox
 ansible-galaxy install -r requirements.yml
 ```

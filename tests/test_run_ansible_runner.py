@@ -104,7 +104,7 @@ class RunAnsibleShimContract(unittest.TestCase):
         )
 
     def test_preserves_environment_overrides_including_nix_shell(self):
-        nix_shell = "github:dryvist/ansible-proxmox#default"
+        nix_shell = "github:jpe-ansible/ansible-homelab-proxmox#default"
         result = self._run(
             "playbooks/site.yml",
             extra_env={
