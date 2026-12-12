@@ -72,7 +72,7 @@ class CiScopeContract(unittest.TestCase):
         conformance = jobs["agent-platform-conformance"]
         self.assertRegex(
             conformance["uses"],
-            r"^dryvist/\.github/\.github/workflows/agent-platform-conformance\.yml@v[0-9]+$",
+            r"^jpe-ansible/\.github/\.github/workflows/agent-platform-conformance\.yml@v0$",
         )
         self.assertEqual(conformance["permissions"], {"contents": "read"})
         self.assertNotIn("if", conformance)
