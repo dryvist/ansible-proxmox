@@ -18,7 +18,7 @@ Ships in the `ansible-proxmox` repository; applied via `playbooks/site.yml`
 (the auto-cycle plays) or invoked directly. No separate install beyond the repo:
 
 ```bash
-git clone https://github.com/dryvist/ansible-proxmox.git
+git clone https://github.com/jpe-ansible/ansible-homelab-proxmox.git
 cd ansible-proxmox
 ansible-galaxy install -r requirements.yml
 ```

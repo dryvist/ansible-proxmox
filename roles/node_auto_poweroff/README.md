@@ -19,7 +19,7 @@ This role ships in the `ansible-proxmox` repository and is applied via
 repo and installing collection dependencies:
 
 ```bash
-git clone https://github.com/dryvist/ansible-proxmox.git
+git clone https://github.com/jpe-ansible/ansible-homelab-proxmox.git
 cd ansible-proxmox
 ansible-galaxy install -r requirements.yml
 ```
