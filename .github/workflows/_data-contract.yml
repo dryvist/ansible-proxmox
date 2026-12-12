@@ -1,7 +1,8 @@
 ---
 # Repo-specific data-contract checks for ansible-proxmox.
 #
-# ansible-lint is centralized in dryvist/.github/_ansible-ci.yml and molecule
+# ansible-lint is centralized in
+# JacobPEvans/.github/.github/workflows/_ansible-ci.yml and molecule
 # lives in molecule.yml. The jobs here assert THIS repo's data contract: that
 # the published OpenTofu inventory resolves and loads, and that pve_ha derives
 # its replication targets correctly. Both are fixture-driven and cheap, so they
