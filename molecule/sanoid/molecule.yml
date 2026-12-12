@@ -2,7 +2,7 @@
 platforms:
   - name: proxmox-sanoid-test
     # renovate: datasource=docker depName=mirror.gcr.io/geerlingguy/docker-debian12-ansible
-    image: "${MOLECULE_IMAGE:-mirror.gcr.io/geerlingguy/docker-debian12-ansible:latest@sha256:3c6f29de33ebcb75659cd29c037eaa5840a70a6a93c60ec701c1e8db822076a9}"
+    image: "${MOLECULE_IMAGE:-mirror.gcr.io/geerlingguy/docker-debian12-ansible:latest@sha256:512f415d28ccd0f8adc0fa53f7260aa04586fdf70f67361a6c0019b95f4b43a7}"
     pre_build_image: true
     privileged: true
     tmpfs:
