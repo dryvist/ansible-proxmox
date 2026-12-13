@@ -1,7 +1,7 @@
 {# Managed by Ansible (idrac_kiosk role). Do not edit on the host. #}
 [Unit]
 Description=iDRAC kiosk (cage + chromium) showing both iDRAC6 consoles
-Documentation=https://github.com/dryvist/ansible-proxmox
+Documentation=https://github.com/jpe-ansible/ansible-homelab-proxmox
 After=seatd.service systemd-user-sessions.service
 Wants=seatd.service
 # Give up rather than loop; see the Restart= note below.

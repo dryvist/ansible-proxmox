@@ -68,6 +68,15 @@ merge with the `exclude_names` VMIDs into one sorted, de-duplicated `exclude`
 list. `exclude_tags` needs a `pool` or `all` selection and cannot be combined
 with `names`. A tag that matches no guest is not an error.
 
+`tags` selects the guests a job covers by their published tofu tags: every
+guest whose tags include at least one of the listed tags is selected. The match
+is exact, and the selection resolves to current VMIDs at the same point `names`
+resolve, from the same published inventory, so a renumber never changes it.
+Validation makes `tags` exclusive with `pool`, `all` and `names`, and refuses it
+combined with `exclude_tags` or `exclude_names`. A tag that matches no guest is
+not an error: like names that resolve to nothing, the job simply selects no
+guest.
+
 ## Change detection
 
 `pbs_change_detection_mode` sets the mode PVE stores on the job as its

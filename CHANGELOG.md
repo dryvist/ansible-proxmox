@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.68.0](https://github.com/dryvist/ansible-proxmox/compare/v2.67.0...v2.68.0) (2026-12-13)
+
+
+### Features
+
+* **pve_backup_jobs:** select a job's guests by tofu tag ([#1549](https://github.com/dryvist/ansible-proxmox/issues/1549)) ([bff9b78](https://github.com/dryvist/ansible-proxmox/commit/bff9b78eb7f09e3bddabb91a731f162293db6901))
+
 ## [2.67.0](https://github.com/dryvist/ansible-proxmox/compare/v2.66.5...v2.67.0) (2026-12-09)
 
 

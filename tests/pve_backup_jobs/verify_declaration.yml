@@ -70,6 +70,18 @@
             schedule: "02:30"
             exclude_tags: [media]
 
+    - name: Accept a tag selection declaration
+      ansible.builtin.include_role:
+        name: pve_backup_jobs
+        tasks_from: validate.yml
+      vars:
+        pve_backup_jobs_jobs:
+          - id: fixture-tagged-selection
+            tags: [backup-stop-mode]
+            node: fixture-node-a
+            storage: fixture-backup-store
+            schedule: "02:30"
+
     - name: Accept a declared change detection mode
       ansible.builtin.include_role:
         name: pve_backup_jobs
@@ -295,6 +307,83 @@
             schedule: "02:30"
             exclude_tags: media
 
+    - name: Refuse a bare string tag selection
+      ansible.builtin.include_tasks: assert_declaration_refusal.yml
+      vars:
+        pve_backup_jobs_refusal_id: tags-selection-shape
+        pve_backup_jobs_refusal_expected_error: fixture-string-tags
+        pve_backup_jobs_refusal_jobs:
+          - id: fixture-string-tags
+            tags: backup-stop-mode
+            node: fixture-node-a
+            storage: fixture-backup-store
+            schedule: "02:30"
+
+    - name: Refuse a tag selection combined with all
+      ansible.builtin.include_tasks: assert_declaration_refusal.yml
+      vars:
+        pve_backup_jobs_refusal_id: tags-all
+        pve_backup_jobs_refusal_expected_error: fixture-tags-and-all
+        pve_backup_jobs_refusal_jobs:
+          - id: fixture-tags-and-all
+            tags: [backup-stop-mode]
+            all: true
+            node: fixture-node-a
+            storage: fixture-backup-store
+            schedule: "02:30"
+
+    - name: Refuse a tag selection combined with a pool
+      ansible.builtin.include_tasks: assert_declaration_refusal.yml
+      vars:
+        pve_backup_jobs_refusal_id: tags-pool
+        pve_backup_jobs_refusal_expected_error: fixture-tags-and-pool
+        pve_backup_jobs_refusal_jobs:
+          - id: fixture-tags-and-pool
+            tags: [backup-stop-mode]
+            pool: fixture-pool
+            node: fixture-node-a
+            storage: fixture-backup-store
+            schedule: "02:30"
+
+    - name: Refuse a tag selection combined with names
+      ansible.builtin.include_tasks: assert_declaration_refusal.yml
+      vars:
+        pve_backup_jobs_refusal_id: tags-names
+        pve_backup_jobs_refusal_expected_error: fixture-tags-and-names
+        pve_backup_jobs_refusal_jobs:
+          - id: fixture-tags-and-names
+            tags: [backup-stop-mode]
+            names: [fixture-splunk]
+            node: fixture-node-a
+            storage: fixture-backup-store
+            schedule: "02:30"
+
+    - name: Refuse a tag selection combined with tag exclusions
+      ansible.builtin.include_tasks: assert_declaration_refusal.yml
+      vars:
+        pve_backup_jobs_refusal_id: tags-exclude-tags
+        pve_backup_jobs_refusal_expected_error: fixture-tags-and-exclude-tags
+        pve_backup_jobs_refusal_jobs:
+          - id: fixture-tags-and-exclude-tags
+            tags: [backup-stop-mode]
+            exclude_tags: [media]
+            node: fixture-node-a
+            storage: fixture-backup-store
+            schedule: "02:30"
+
+    - name: Refuse a tag selection combined with name exclusions
+      ansible.builtin.include_tasks: assert_declaration_refusal.yml
+      vars:
+        pve_backup_jobs_refusal_id: tags-exclude-names
+        pve_backup_jobs_refusal_expected_error: fixture-tags-and-exclude-names
+        pve_backup_jobs_refusal_jobs:
+          - id: fixture-tags-and-exclude-names
+            tags: [backup-stop-mode]
+            exclude_names: [fixture-splunk]
+            node: fixture-node-a
+            storage: fixture-backup-store
+            schedule: "02:30"
+
     - name: Assert every declaration refusal was recorded
       ansible.builtin.assert:
         that:
@@ -304,8 +393,10 @@
               'both', 'change-detection',
               'default-change-detection', 'duplicate', 'exclude-name',
               'names-tags', 'neither', 'node', 'node-list', 'pbs-selected',
-              'pbs-unresolved', 'storage', 'tags-shape', 'vmid'
+              'pbs-unresolved', 'storage', 'tags-all', 'tags-exclude-names',
+              'tags-exclude-tags', 'tags-names', 'tags-pool',
+              'tags-selection-shape', 'tags-shape', 'vmid'
             ]
         fail_msg: "Unexpected declaration refusals: {{ pve_backup_jobs_refusals | default([]) | sort }}"
-        success_msg: "PASS: all fourteen declaration refusals fired"
+        success_msg: "PASS: all twenty declaration refusals fired"
         quiet: false
