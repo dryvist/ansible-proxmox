@@ -1,7 +1,8 @@
 ---
 # Declarative Proxmox VE backup jobs. A job selects exactly one resource pool,
-# all guests on one node, or guests by name. Raw guest-id lists are refused
-# because a reused id could silently change which guest the job protects.
+# all guests on one node, guests by name, or guests by tofu tag. Raw guest-id
+# lists are refused because a reused id could silently change which guest the
+# job protects.
 
 # Inert by default. Nothing is created, changed or removed until this is on —
 # the same shape as the other roles here that alter live cluster behaviour.
@@ -13,9 +14,16 @@ pve_backup_jobs_config_host: ""
 
 # Desired job set. Each entry:
 #   id        stable job id; the reconcile keys off it
-#   pool      pool id to select; mutually exclusive with all and names
-#   all       true to select every guest on node; mutually exclusive with pool and names
-#   names     guest names from tofu_data, resolved to current VMIDs; exclusive with pool/all
+#   pool      pool id to select; mutually exclusive with all, names and tags
+#   all       true to select every guest on node; mutually exclusive with pool,
+#             names and tags
+#   names     guest names from tofu_data, resolved to current VMIDs; exclusive
+#             with pool, all and tags
+#   tags      tofu tags; every guest in tofu_data carrying at least one of them
+#             is selected, resolved to current VMIDs like names, at the same
+#             point. Matched exactly. Exclusive with pool, all, names and both
+#             exclude lists. A tag that matches no guest is not an error: like
+#             names that resolve to nothing, the job simply selects no guest.
 #   node      the ONE node that runs this job. vzdump matches a single node
 #             name (PVE format pve-node). Required: a job with no node also
 #             covers pve_backup_jobs_pbs_node. A job on that node excludes the
@@ -24,8 +32,8 @@ pve_backup_jobs_config_host: ""
 #             the job is reconciled, so a renumber never changes the exclusion.
 #   exclude_tags tofu tags; every guest in tofu_data carrying one of them is
 #             excluded, resolved to VMIDs like exclude_names. Matched exactly.
-#             Requires pool or all; cannot be combined with names. A tag that
-#             matches no guest is not an error.
+#             Requires pool or all; cannot be combined with names or tags. A
+#             tag that matches no guest is not an error.
 #   storage   storage id to write to; pve_backup_jobs_storage_id
 #   schedule  PVE calendar event (on UTC nodes, HH:MM is daily)
 #   enabled   false ships the job present-but-off, so a first full run stays a
