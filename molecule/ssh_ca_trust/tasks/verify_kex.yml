@@ -1,0 +1,132 @@
+---
+- name: Read the production host KEX tasks
+  ansible.builtin.set_fact:
+    ssh_ca_trust_kex_tasks: "{{ lookup('file', '../../../roles/ssh_ca_trust/tasks/main.yml') | from_yaml }}"
+
+- name: Assert the default KEX contract and read-only discovery command
+  vars:
+    ssh_ca_trust_kex_query: >-
+      {{ ssh_ca_trust_kex_tasks | selectattr('name', 'equalto',
+         "Read the KEX algorithms the host's OpenSSH supports") | first }}
+  ansible.builtin.assert:
+    that:
+      - ssh_ca_trust_kex_enabled | bool
+      - >-
+        ssh_ca_trust_kex_preferred == ['mlkem768x25519-sha256',
+        'sntrup761x25519-sha512', 'sntrup761x25519-sha512@openssh.com',
+        'curve25519-sha256', 'curve25519-sha256@libssh.org']
+      - ssh_ca_trust_kex_query['ansible.builtin.command'].cmd == 'ssh -Q kex'
+      - not ssh_ca_trust_kex_query.changed_when
+      - not ssh_ca_trust_kex_query.check_mode
+
+- name: Create a controller scratch directory for verbatim production tasks
+  ansible.builtin.tempfile:
+    state: directory
+    prefix: molecule-kex-
+  register: ssh_ca_trust_kex_scratch
+  delegate_to: localhost
+  become: false
+
+# Loading task YAML with from_yaml deliberately does not trust its strings as
+# templates. Stage the selected tasks verbatim and let include_tasks load them
+# normally, so these tests execute the real expressions rather than copies.
+- name: Stage the production calculation and assertion tasks
+  ansible.builtin.copy:
+    dest: "{{ ssh_ca_trust_kex_scratch.path }}/{{ item.file }}"
+    content: "{{ ssh_ca_trust_kex_tasks | selectattr('name', 'equalto', item.name) | list | to_nice_yaml }}"
+    mode: "0600"
+  loop:
+    - file: subset.yml
+      name: Compute the supported KEX subset in preferred order
+    - file: fallback.yml
+      name: Assert the supported KEX subset keeps a classical fallback
+    - file: effective.yml
+      name: Assert the effective sshd config trusts the CA, principals map, and KEX order
+  delegate_to: localhost
+  become: false
+
+- name: Stage the production drop-in template verbatim
+  ansible.builtin.copy:
+    dest: "{{ ssh_ca_trust_kex_scratch.path }}/dropin.j2"
+    content: >-
+      {{ (ssh_ca_trust_kex_tasks | selectattr('name', 'equalto',
+         'Install the sshd CA drop-in') | first)['ansible.builtin.copy'].content }}
+    mode: "0600"
+  delegate_to: localhost
+  become: false
+
+- name: Exercise supported KEX subsets and the production fallback assertion
+  ansible.builtin.include_tasks: verify_kex_case.yml
+  loop:
+    - name: Older OpenSSH drops unsupported hybrid names and preserves preferred order
+      supported: [curve25519-sha256, ecdh-sha2-nistp256, sntrup761x25519-sha512@openssh.com]
+      expected: [sntrup761x25519-sha512@openssh.com, curve25519-sha256]
+      rejected: false
+    - name: Current OpenSSH retains the preferred hybrid and classical list
+      supported: "{{ ssh_ca_trust_kex_preferred | reverse | list }}"
+      expected: "{{ ssh_ca_trust_kex_preferred }}"
+      rejected: false
+    - name: Classical alias alone remains a valid fallback
+      supported: [curve25519-sha256@libssh.org]
+      expected: [curve25519-sha256@libssh.org]
+      rejected: false
+    - name: Empty supported subset is refused
+      supported: [ecdh-sha2-nistp256]
+      expected: []
+      rejected: true
+    - name: Hybrid-only subset is refused
+      supported: [mlkem768x25519-sha256]
+      expected: [mlkem768x25519-sha256]
+      rejected: true
+  loop_control:
+    loop_var: ssh_ca_trust_kex_case
+    label: "{{ ssh_ca_trust_kex_case.name }}"
+
+- name: Query the test instance's real KEX support for syntax validation
+  ansible.builtin.command:
+    cmd: ssh -Q kex
+  changed_when: false
+  register: ssh_ca_trust_kex_supported
+
+- name: Compute the real supported subset using the production expression
+  ansible.builtin.include_tasks: "{{ ssh_ca_trust_kex_scratch.path }}/subset.yml"
+  vars:
+    ssh_ca_trust_enabled: true
+    ansible_virtualization_type: kvm
+
+- name: Render the production drop-in to an isolated file and validate with real sshd
+  vars:
+    ssh_ca_trust_kex_dropin: >-
+      {{ ssh_ca_trust_kex_tasks | selectattr('name', 'equalto',
+         'Install the sshd CA drop-in') | first }}
+  ansible.builtin.template:
+    dest: /tmp/molecule-kex.conf
+    src: "{{ ssh_ca_trust_kex_scratch.path }}/dropin.j2"
+    mode: "0644"
+    validate: "{{ ssh_ca_trust_kex_dropin['ansible.builtin.copy'].validate }}"
+
+- name: Read the isolated drop-in's effective configuration
+  ansible.builtin.command:
+    cmd: sshd -T -f /tmp/molecule-kex.conf
+  changed_when: false
+  register: ssh_ca_trust_effective
+
+- name: Assert the production effective configuration contract
+  ansible.builtin.include_tasks: "{{ ssh_ca_trust_kex_scratch.path }}/effective.yml"
+  vars:
+    ssh_ca_trust_enabled: true
+    ansible_virtualization_type: kvm
+
+- name: Assert disabled KEX management leaves the directive out
+  vars:
+    ssh_ca_trust_kex_enabled: false
+  ansible.builtin.assert:
+    that:
+      - "'KexAlgorithms' not in lookup('template', ssh_ca_trust_kex_scratch.path ~ '/dropin.j2')"
+
+- name: Remove the controller KEX scratch directory
+  ansible.builtin.file:
+    path: "{{ ssh_ca_trust_kex_scratch.path }}"
+    state: absent
+  delegate_to: localhost
+  become: false

@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.70.0](https://github.com/dryvist/ansible-proxmox/compare/v2.69.0...v2.70.0) (2026-12-13)
+
+
+### Features
+
+* **ssh_ca_trust:** filter supported post-quantum key exchanges ([#1557](https://github.com/dryvist/ansible-proxmox/issues/1557)) ([7e9ed23](https://github.com/dryvist/ansible-proxmox/commit/7e9ed23906155b7a989e63d053d0d67705b74d56))
+* **swap:** use uncapped quarter-RAM zram ([#1555](https://github.com/dryvist/ansible-proxmox/issues/1555)) ([c476704](https://github.com/dryvist/ansible-proxmox/commit/c476704a8a07cde82365b7f537c26f49d48066c6))
+
+
+### Bug Fixes
+
+* remove the zram size cap ([c476704](https://github.com/dryvist/ansible-proxmox/commit/c476704a8a07cde82365b7f537c26f49d48066c6))
+
 ## [2.69.0](https://github.com/dryvist/ansible-proxmox/compare/v2.68.0...v2.69.0) (2026-12-13)
 
 
