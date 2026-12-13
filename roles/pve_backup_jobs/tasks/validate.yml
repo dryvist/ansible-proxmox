@@ -15,7 +15,8 @@
       - >-
         ((item.pool | default('', true) | length > 0) | int
          + (item.all | default(false) | bool | int)
-         + ((item.names is defined) | int)) == 1
+         + ((item.names is defined) | int)
+         + ((item.tags is defined) | int)) == 1
       - item.storage | default('') | length > 0
       - item.schedule | default('') | length > 0
       - item.vmid is not defined
@@ -45,9 +46,9 @@
       - item.names is not defined or item.exclude_names is not defined
     fail_msg: >-
       Backup job '{{ item.id | default('<no id>') }}' must declare id, exactly
-      one of pool, all: true, or a non-empty unique string names list, storage
-      and schedule. Raw vmid lists are forbidden; exclude_names requires pool
-      or all and cannot be combined with names.
+      one of pool, all: true, a non-empty unique string names list, or a list
+      of tag names, storage and schedule. Raw vmid lists are forbidden;
+      exclude_names requires pool or all and cannot be combined with names.
     quiet: true
   loop: "{{ pve_backup_jobs_jobs }}"
   loop_control:
@@ -143,6 +144,35 @@
     fail_msg: >-
       Backup job '{{ item.id | default('<no id>') }}' has exclude_tags that must
       be a list of tag names, and cannot be combined with names.
+    quiet: true
+  loop: "{{ pve_backup_jobs_jobs }}"
+  loop_control:
+    label: "{{ item.id | default('<no id>') }}"
+  tags:
+    - pve_backup_jobs
+
+- name: Assert every tag selection is a list of tag names
+  # Tags select the guests a job covers, so they are a fourth scope beside
+  # pool, all and names; the exactly-one rule above already refuses tags
+  # beside any of them. A tag that matches no guest is not an error: the job
+  # resolves to an empty selection, the same as names that resolve to none.
+  # Only the shape and the pairing with the exclusion lists are checked here.
+  ansible.builtin.assert:
+    that:
+      - >-
+        item.tags is not defined
+        or (
+          item.tags is sequence
+          and item.tags is not string
+          and item.tags is not mapping
+          and (item.tags | select('string') | list | length) == (item.tags | length)
+        )
+      - item.tags is not defined or item.exclude_tags is not defined
+      - item.tags is not defined or item.exclude_names is not defined
+    fail_msg: >-
+      Backup job '{{ item.id | default('<no id>') }}' has tags that must
+      be a list of tag names, and cannot be combined with exclude_tags or
+      exclude_names.
     quiet: true
   loop: "{{ pve_backup_jobs_jobs }}"
   loop_control:

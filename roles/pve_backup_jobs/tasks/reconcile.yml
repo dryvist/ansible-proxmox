@@ -22,8 +22,8 @@
   # One command covers create and update: the option set is identical, only
   # the verb and the path differ. `--delete vmid` clears a guest-id selector
   # when switching to pool/all; `--delete pool` and `--delete all` clear the
-  # previous selector when switching to names. `--delete node` clears a node
-  # pin the declaration no longer carries.
+  # previous selector when switching to names or tags. `--delete node` clears a
+  # node pin the declaration no longer carries.
   ansible.builtin.command:
     argv: >-
       {{
@@ -32,7 +32,7 @@
          (pve_backup_jobs_existing | length > 0)
            | ternary('/cluster/backup/' ~ item.id, '/cluster/backup')]
         + ((pve_backup_jobs_existing | length > 0) | ternary([], ['--id', item.id]))
-        + ((item.names is defined)
+        + ((item.names is defined or item.tags is defined)
            | ternary(
                ['--vmid', pve_backup_jobs_desired.vmid | map('string') | join(',')],
                pve_backup_jobs_desired.all
@@ -74,9 +74,12 @@
            | default(pve_backup_jobs_default_pbs_change_detection_mode) }}
       comment: "{{ item.comment | default('') }}"
       vmid: >-
-        {{ item.names | default([])
-           | map('extract', pve_backup_jobs_tofu_guest_map)
-           | map(attribute='vmid') | map('int') | unique | list | sort }}
+        {{ (item.tags is defined)
+           | ternary(pve_backup_jobs_selected_tag_vmids,
+                     item.names | default([])
+                     | map('extract', pve_backup_jobs_tofu_guest_map)
+                     | map(attribute='vmid') | map('int') | unique | list | sort)
+           | unique | list | sort }}
       exclude: >-
         {{ ((item.exclude_names | default([])
              | map('extract', pve_backup_jobs_tofu_guest_map)
@@ -96,6 +99,16 @@
                 pve_backup_jobs_tofu_guest_map.values() | list,
                 'tags', {'skip_missing': true})
          | selectattr('1', 'in', item.exclude_tags | default([]))
+         | map('first') | map(attribute='vmid') | map('int') | list }}
+    # Guests carrying a SELECTED tag, from the same map and the same
+    # subelements resolution the exclusion uses. A tag that matches no guest
+    # resolves to an empty list: the job selects no guest, the same empty
+    # selection an empty resolved names list produces.
+    pve_backup_jobs_selected_tag_vmids: >-
+      {{ query('ansible.builtin.subelements',
+                pve_backup_jobs_tofu_guest_map.values() | list,
+                'tags', {'skip_missing': true})
+         | selectattr('1', 'in', item.tags | default([]))
          | map('first') | map(attribute='vmid') | map('int') | list }}
     # PVE can return numeric fields as numbers or strings. Normalize them here
     # (and below for retention/exclude lists) so JSON representation alone does
@@ -126,10 +139,11 @@
     # deciding what runs.
     pve_backup_jobs_clear: >-
       {{ (['vmid'] if (pve_backup_jobs_found.vmid is defined
-                       and not (item.names is defined)) else [])
+                       and not (item.names is defined or item.tags is defined)) else [])
          + (['node'] if (pve_backup_jobs_found.node is defined
                          and (item.node | default('') | length) == 0) else [])
-         + (['pool'] if ((pve_backup_jobs_desired.all or (item.names is defined))
+         + (['pool'] if ((pve_backup_jobs_desired.all or (item.names is defined)
+                          or (item.tags is defined))
                          and (pve_backup_jobs_found.pool | default('') | length > 0)) else [])
          + (['all'] if ((pve_backup_jobs_found.all | default(false) | bool)
                         and not pve_backup_jobs_desired.all) else [])
