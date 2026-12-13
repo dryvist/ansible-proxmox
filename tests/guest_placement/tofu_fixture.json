@@ -53,8 +53,16 @@
    "vmid": 425010
   },
   "dify": {
-   "node": "pve-w1700",
+   "node": "pve-w5900",
    "vmid": 505010
+  },
+  "docker-504000": {
+   "node": "pve-w5900",
+   "vmid": 504000
+  },
+  "docker-504010": {
+   "node": "pve-r540",
+   "vmid": 504010
   },
   "docling-serve": {
    "node": "pve-r540",
@@ -113,7 +121,7 @@
    "vmid": 251
   },
   "langflow": {
-   "node": "pve-w1700",
+   "node": "pve-w5900",
    "vmid": 505020
   },
   "langfuse": {
@@ -121,7 +129,7 @@
    "vmid": 405000
   },
   "langgraph": {
-   "node": "pve-w1700",
+   "node": "pve-w5900",
    "vmid": 505040
   },
   "lidarr": {
@@ -153,7 +161,7 @@
    "vmid": 513000
   },
   "llm-router-1": {
-   "node": "pve-w1700",
+   "node": "pve-w5900",
    "vmid": 512000
   },
   "llm-router-2": {

@@ -147,6 +147,7 @@ def test_each_job_selects_one_scope_on_one_node():
     assert all(job.get("all") is not True for job in JOBS if "names" in job)
     assert {job["id"]: job["schedule"] for job in JOBS} == {
         "guests-pve-r540": "06:33",
+        "guests-pve-r540-stop": "06:37",
         "guests-pve-r540-s3": "14:17",
         "guests-pve-r710": "06:31",
         "guests-pve-r710-docker-host": "14:23",
@@ -178,7 +179,9 @@ def test_r540_job_backs_up_its_data_guests():
         "qdrant", "hindsight-2", "iac-platform", "technitium-dns-2", "llm-router-2",
         "langflow-eval", "dify-eval",
     }
-    assert not data_guests & excluded
+    stop = next(job for job in JOBS if job["id"] == "guests-pve-r540-stop")
+    stop_names = set(stop["names"])
+    assert all((guest not in excluded) != (guest in stop_names) for guest in data_guests)
 
 
 def test_w1700_job_is_disabled():
@@ -187,12 +190,19 @@ def test_w1700_job_is_disabled():
 
 
 def test_stop_mode_guests_are_excluded_from_the_snapshot_job():
+    for snapshot_id, stop_id in (
+        ("guests-pve-r540", "guests-pve-r540-stop"),
+        ("guests-pve-w5900", "guests-pve-w5900-stop"),
+    ):
+        snapshot = next(job for job in JOBS if job["id"] == snapshot_id)
+        stop = next(job for job in JOBS if job["id"] == stop_id)
+        assert stop["mode"] == "stop"
+        assert set(stop["names"]) <= set(snapshot["exclude_names"])
+
     snapshot = next(job for job in JOBS if job["id"] == "guests-pve-w5900")
     stop = next(job for job in JOBS if job["id"] == "guests-pve-w5900-stop")
     assert {"prometheus", "splunk"} <= set(snapshot["exclude_names"])
-    assert stop["mode"] == "stop"
     assert {"prometheus"} <= set(stop["names"])
-    assert set(stop["names"]) <= set(snapshot["exclude_names"])
 
 
 def test_r710_job_is_disabled_and_excludes_the_old_backup_vm():
