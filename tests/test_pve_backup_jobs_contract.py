@@ -143,16 +143,17 @@ def test_each_job_selects_one_scope_on_one_node():
     assert set(nodes) == {"pve-r540", "pve-r710", "pve-w1700", "pve-w5900"}
     assert len({job["id"] for job in JOBS}) == len(JOBS)
     assert all("pool" not in job for job in JOBS)
-    assert all(job.get("all") is True for job in JOBS if "names" not in job)
-    assert all(job.get("all") is not True for job in JOBS if "names" in job)
+    assert all(job.get("all") is True for job in JOBS if "names" not in job and "tags" not in job)
+    assert all(job.get("all") is not True for job in JOBS if "names" in job or "tags" in job)
     assert {job["id"]: job["schedule"] for job in JOBS} == {
         "guests-pve-r540": "06:33",
+        "guests-pve-r540-stop": "06:37",
         "guests-pve-r540-s3": "14:17",
         "guests-pve-r710": "06:31",
         "guests-pve-r710-docker-host": "14:23",
         "guests-pve-w1700": "05:17",
         "guests-pve-w5900": "06:01",
-        "guests-pve-w5900-stop": "06:43",
+        "guests-pve-w5900-stop": "06:05",
     }
 
 
@@ -167,8 +168,9 @@ def test_r540_job_backs_up_its_data_guests():
     assert job["all"] is True
     excluded = set(job["exclude_names"])
     assert {"sim-eval", "ai-sandbox-01", "s3"} <= excluded
-    # Media guests are excluded by tag, so their names are not listed.
-    assert job["exclude_tags"] == ["media"]
+    # Media and backup-stop-mode guests are excluded by tag, so their names
+    # are not listed.
+    assert job["exclude_tags"] == ["media", "backup-stop-mode"]
     assert not {
         "plex", "sonarr", "radarr", "lidarr", "audiobookshelf",
         "seerr", "sortarr", "download-vpn",
@@ -191,8 +193,37 @@ def test_stop_mode_guests_are_excluded_from_the_snapshot_job():
     stop = next(job for job in JOBS if job["id"] == "guests-pve-w5900-stop")
     assert {"prometheus", "splunk"} <= set(snapshot["exclude_names"])
     assert stop["mode"] == "stop"
-    assert {"prometheus"} <= set(stop["names"])
-    assert set(stop["names"]) <= set(snapshot["exclude_names"])
+    # The stop job selects the tagged guests by tag now, and the snapshot job
+    # excludes the same tag, so the split holds without naming anyone twice.
+    assert stop["tags"] == ["backup-stop-mode"]
+    assert "backup-stop-mode" in snapshot["exclude_tags"]
+
+
+def test_each_stop_job_pairs_with_its_snapshot_sibling():
+    # Every -stop job is the companion to its node's snapshot job: the same
+    # node and storage, the sibling's enabled value, and the tag split between
+    # the two.
+    for stop in (job for job in JOBS if job["id"].endswith("-stop")):
+        sibling = next(job for job in JOBS if job["id"] == stop["id"][: -len("-stop")])
+        assert stop["mode"] == "stop"
+        assert stop["node"] == sibling["node"]
+        assert stop["storage"] == sibling["storage"]
+        assert stop["enabled"] == sibling["enabled"]
+        assert stop.get("tags") == ["backup-stop-mode"]
+        assert "backup-stop-mode" in sibling.get("exclude_tags", [])
+
+
+def test_stop_mode_tag_split():
+    # Each enabled node-wide snapshot job keeps the tagged guests out of its
+    # snapshot pass; each -stop job selects them by that same tag.
+    for job in (job for job in JOBS
+                if job["id"].startswith("guests-")
+                and (job.get("all") is True or job.get("pool"))
+                and job.get("enabled") is True
+                and job.get("mode", DEFAULTS["pve_backup_jobs_default_mode"]) == "snapshot"):
+        assert "backup-stop-mode" in job.get("exclude_tags", []), job["id"]
+    for job in (job for job in JOBS if job["id"].endswith("-stop")):
+        assert job.get("tags") == ["backup-stop-mode"], job["id"]
 
 
 def test_r710_job_is_disabled_and_excludes_the_old_backup_vm():
