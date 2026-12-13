@@ -1,4 +1,8 @@
 ---
+zfs_pools_module_params: >-
+  {{ zfs_pools_config.module_params | default({})
+     | combine({'zfs_arc_max': 8589934592}) }}
+
 # Host vars for pve-w5900 (the always-on AMD desktop, Gigabyte board).
 #
 # This file's name must match the INVENTORY host name (pve-w5900), not the
