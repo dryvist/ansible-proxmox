@@ -1,11 +1,5 @@
 ---
-# Pin the exclude_tags reconcile without a live cluster: the pvesh stub serves
-# the fixture jobs and records command lines from the role's own reconcile.yml.
-# The guest map is NOT stubbed. tofu_data is supplied and the role's own
-# pve_backup_jobs_tofu_guest_map formula builds it, so this also proves guest
-# tags survive that combine.
-# Run: ansible-playbook tests/pve_backup_jobs/verify_reconcile_tags.yml -i localhost, -c local
-- name: Verify pve_backup_jobs tag exclusion reconcile command construction
+- name: Verify pve_backup_jobs tags reconcile command construction
   hosts: localhost
   become: false
   gather_facts: false
@@ -38,6 +32,14 @@
         fixture-skip-named:
           vmid: 4305
           tags: [sandbox]
+        # Tag-SELECTED guests. The renumbered one is held by a live job under
+        # its old VMID; the tag resolves to the current one.
+        fixture-stop-app:
+          vmid: 4310
+          tags: [backup-stop-mode]
+        fixture-renumbered-app:
+          vmid: 4312
+          tags: [backup-stop-renumbered]
         # The backup server. A VM below shares its key, so the combined guest
         # map holds the VM; the backup-node job must still exclude this one.
         fixture-pbs:
@@ -51,6 +53,9 @@
           tags: [media]
         fixture-plain-vm:
           vmid: 4307
+        fixture-stop-vm:
+          vmid: 4311
+          tags: [container, backup-stop-mode]
     pve_backup_jobs_jobs:
       # Exists, but its exclusion predates the tag. The tag-resolved guest must
       # be added, and the guest that is both named and tagged must appear once.
@@ -94,6 +99,24 @@
         storage: fixture-backup-store
         schedule: "06:30"
         enabled: false
+      # Does not exist yet. The tag alone selects the guests: a tagged
+      # container and a tagged VM, in one sorted vmid list.
+      - id: fixture-tags-select
+        tags: [backup-stop-mode]
+        node: fixture-node-e
+        storage: fixture-backup-store
+        schedule: "06:50"
+        enabled: false
+        mode: stop
+      # Exists and carries the renumbered guest's OLD vmid. The tag resolves
+      # to the current VMID, so the job is updated to it.
+      - id: fixture-tags-renumbered
+        tags: [backup-stop-renumbered]
+        node: fixture-node-f
+        storage: fixture-backup-store
+        schedule: "07:00"
+        enabled: false
+        mode: stop
     # Serves as `pvesh get /cluster/backup`. Only the first converge reads it.
     pve_backup_jobs_fixture_state:
       - id: fixture-tags-union
@@ -122,8 +145,21 @@
         pbs-change-detection-mode: metadata
         comment: ""
         prune-backups: { keep-all: "1" }
+      - id: fixture-tags-renumbered
+        type: vzdump
+        vmid: "4299"
+        node: fixture-node-f
+        storage: fixture-backup-store
+        schedule: "07:00"
+        enabled: "0"
+        mode: stop
+        compress: zstd
+        pbs-change-detection-mode: metadata
+        comment: ""
+        prune-backups: { keep-all: "1" }
     # The state after the first converge: the union is applied to the existing
-    # job and the two new jobs are created. The untouched job is unchanged.
+    # job, the renumbered job is updated to the current VMID, the four new
+    # jobs are created, and the untouched job is unchanged.
     pve_backup_jobs_fixture_state_after_create:
       - id: fixture-tags-union
         type: vzdump
@@ -185,6 +221,30 @@
         schedule: "06:30"
         enabled: 0
         mode: snapshot
+        compress: zstd
+        pbs-change-detection-mode: metadata
+        comment: ""
+        prune-backups: { keep-all: "1" }
+      - id: fixture-tags-select
+        type: vzdump
+        vmid: "4310,4311"
+        node: fixture-node-e
+        storage: fixture-backup-store
+        schedule: "06:50"
+        enabled: 0
+        mode: stop
+        compress: zstd
+        pbs-change-detection-mode: metadata
+        comment: ""
+        prune-backups: { keep-all: "1" }
+      - id: fixture-tags-renumbered
+        type: vzdump
+        vmid: "4312"
+        node: fixture-node-f
+        storage: fixture-backup-store
+        schedule: "07:00"
+        enabled: 0
+        mode: stop
         compress: zstd
         pbs-change-detection-mode: metadata
         comment: ""
@@ -284,6 +344,41 @@
              | select('search', 'create /cluster/backup --id fixture-no-exclusions')
              | first | default('') }}
 
+    - name: Assert tag selections reach the reconcile command lines
+      ansible.builtin.assert:
+        that:
+          # The tagged container and the tagged VM are selected, in one
+          # sorted vmid list, in stop mode as declared.
+          - "'--vmid 4310,4311' in pve_backup_jobs_selection_create"
+          - "'--mode stop' in pve_backup_jobs_selection_create"
+          # Guests without the tag are not selected: the sandbox-tagged
+          # container and the untagged VM are absent, the lookalike tag
+          # shared-media-data does not match backup-stop-mode, and the
+          # renumbered guest carries a different tag.
+          - "'4303' not in pve_backup_jobs_selection_create"
+          - "'4305' not in pve_backup_jobs_selection_create"
+          - "'4307' not in pve_backup_jobs_selection_create"
+          - "'4312' not in pve_backup_jobs_selection_create"
+          # The renumbered guest is still selected by tag: the job carries
+          # the current VMID, not the stale one it held before.
+          - "'--vmid 4312' in pve_backup_jobs_renumbered_set"
+          - "'4299' not in pve_backup_jobs_commands"
+        fail_msg: |
+          Tag selections were not reconciled as intended.
+          {{ pve_backup_jobs_commands }}
+        success_msg: "PASS: tag selection resolves guests to current VMIDs and matches tags exactly"
+        quiet: false
+      vars:
+        pve_backup_jobs_commands: "{{ pve_backup_jobs_command_log.content | b64decode }}"
+        pve_backup_jobs_selection_create: >-
+          {{ pve_backup_jobs_commands.splitlines()
+             | select('search', 'create /cluster/backup --id fixture-tags-select')
+             | first | default('') }}
+        pve_backup_jobs_renumbered_set: >-
+          {{ pve_backup_jobs_commands.splitlines()
+             | select('search', 'set /cluster/backup/fixture-tags-renumbered')
+             | first | default('') }}
+
     - name: Write back the jobs created by the first converge
       ansible.builtin.copy:
         content: "{{ pve_backup_jobs_fixture_state_after_create | to_json }}"
@@ -313,7 +408,7 @@
         fail_msg: >-
           Second converge should only read the current jobs, got:
           {{ pve_backup_jobs_second_commands }}
-        success_msg: "PASS: tag-excluded jobs are in sync after reconcile"
+        success_msg: "PASS: tag jobs are in sync after reconcile"
         quiet: false
       vars:
         pve_backup_jobs_second_commands: "{{ pve_backup_jobs_second_command_log.content | b64decode }}"

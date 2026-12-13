@@ -116,7 +116,7 @@ pve_backup_jobs_jobs:
     schedule: "06:33"
     enabled: true
     # Evaluation, sandbox, stopped and media guests stay out of the PBS quota.
-    # Media guests are excluded by tag; the rest by name.
+    # Media and backup-stop-mode guests are excluded by tag; the rest by name.
     # langflow-eval and dify-eval stay in until they are destroyed.
     exclude_names:
       - sim-eval
@@ -127,33 +127,11 @@ pve_backup_jobs_jobs:
       - win25-vdi
       # Its backup never finished and held the whole job; it gets a job of its own.
       - s3
-      - langfuse
-      - clickhouse
-      - phoenix
-      - docker-504010
-      - docling-serve
-      - llm-router-2
-      - qdrant
-      - hindsight-2
     exclude_tags:
       - media
-  # FUSE guests back up in stop mode because a snapshot-mode filesystem freeze can
-  # deadlock with FUSE (Proxmox pct docs, feature fuse).
-  - id: guests-pve-r540-stop
-    names:
-      - langfuse
-      - clickhouse
-      - phoenix
-      - docker-504010
-      - docling-serve
-      - llm-router-2
-      - qdrant
-      - hindsight-2
-    node: pve-r540
-    storage: guests
-    schedule: "06:37"
-    enabled: true
-    mode: stop
+      - backup-stop-mode
+  # Backs up the backup-stop-mode tagged guests in stop mode.
+  - {id: guests-pve-r540-stop, tags: [backup-stop-mode], node: pve-r540, storage: guests, schedule: "06:37", enabled: true, mode: stop}
   # Alone and after the node job has finished, so a backup that never finishes
   # holds no other guest.
   - {id: guests-pve-r540-s3, names: [s3], node: pve-r540, storage: guests, schedule: "14:17", enabled: false}
@@ -165,32 +143,6 @@ pve_backup_jobs_jobs:
   - {id: guests-pve-w1700, all: true, node: pve-w1700, storage: guests, schedule: "05:17", enabled: false}
   # FUSE guests back up in stop mode: a snapshot-mode filesystem freeze can
   # deadlock with FUSE (Proxmox pct docs, feature fuse).
-  - id: guests-pve-w5900
-    all: true
-    node: pve-w5900
-    storage: guests
-    schedule: "06:01"
-    enabled: true
-    exclude_names:
-      - splunk
-      - prometheus
-      - llm-blackwell-7-96GB-medium
-      - docker-504000
-      - dify
-      - langflow
-      - langgraph
-      - llm-router-1
-  - id: guests-pve-w5900-stop
-    names:
-      - prometheus
-      - llm-blackwell-7-96GB-medium
-      - docker-504000
-      - dify
-      - langflow
-      - langgraph
-      - llm-router-1
-    node: pve-w5900
-    storage: guests
-    schedule: "06:43"
-    enabled: true
-    mode: stop
+  - {id: guests-pve-w5900, all: true, node: pve-w5900, storage: guests, schedule: "06:01", enabled: true, exclude_names: [splunk, prometheus, llm-blackwell-7-96GB-medium], exclude_tags: [backup-stop-mode]}
+  # Backs up the backup-stop-mode tagged guests in stop mode.
+  - {id: guests-pve-w5900-stop, tags: [backup-stop-mode], node: pve-w5900, storage: guests, schedule: "06:05", enabled: true, mode: stop}
