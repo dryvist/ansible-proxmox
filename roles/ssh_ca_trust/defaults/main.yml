@@ -94,6 +94,22 @@ ssh_ca_trust_ca_file: /etc/ssh/trusted-user-ca-keys.pem
 ssh_ca_trust_principals_dir: /etc/ssh/principals
 # Late-numbered so it wins over distro/local snippets in sshd_config.d.
 ssh_ca_trust_dropin: /etc/ssh/sshd_config.d/99-openbao-ca.conf
+
+# Post-quantum hybrid KEX allow-list, filtered against this host's `ssh -Q kex`.
+# The client's preference order selects the negotiated algorithm; the server
+# list is an allow-list. Ordering hybrids first documents intent, while the
+# classical curve25519 names retain compatibility with older clients.
+ssh_ca_trust_kex_preferred:
+  - mlkem768x25519-sha256
+  - sntrup761x25519-sha512
+  - sntrup761x25519-sha512@openssh.com
+  - curve25519-sha256
+  - curve25519-sha256@libssh.org
+
+# Write the supported subset into the shared drop-in, retaining at least one
+# classical curve25519 algorithm. Unsupported names must never reach sshd.
+ssh_ca_trust_kex_enabled: true
+
 # Files whose combined content fingerprints a container's CA trust state; the
 # pre-signing probe and the reload decision must hash the same list.
 ssh_ca_trust_fingerprint_files: >-

@@ -1,0 +1,35 @@
+---
+- name: Set the supported KEX fixture and reset the rejection result
+  ansible.builtin.set_fact:
+    ssh_ca_trust_kex_supported:
+      stdout_lines: "{{ ssh_ca_trust_kex_case.supported }}"
+      stdout: "{{ ssh_ca_trust_kex_case.supported | join(' ') }}"
+    ssh_ca_trust_kex_rejected: false
+
+- name: Evaluate the production subset expression with the fixture
+  ansible.builtin.include_tasks: "{{ ssh_ca_trust_kex_scratch.path }}/subset.yml"
+  vars:
+    ssh_ca_trust_enabled: true
+    ansible_virtualization_type: kvm
+
+- name: Assert the exact supported subset and preferred order
+  ansible.builtin.assert:
+    that:
+      - ssh_ca_trust_kex_subset == ssh_ca_trust_kex_case.expected
+
+- name: Exercise the production classical fallback guard
+  block:
+    - name: Evaluate the production fallback assertion
+      ansible.builtin.include_tasks: "{{ ssh_ca_trust_kex_scratch.path }}/fallback.yml"
+      vars:
+        ssh_ca_trust_enabled: true
+        ansible_virtualization_type: kvm
+  rescue:
+    - name: Record an expected fallback rejection
+      ansible.builtin.set_fact:
+        ssh_ca_trust_kex_rejected: true
+
+- name: Assert only unsafe fixtures were rejected
+  ansible.builtin.assert:
+    that:
+      - ssh_ca_trust_kex_rejected == ssh_ca_trust_kex_case.rejected

@@ -138,5 +138,8 @@
     - name: QEMU VM trust task structural coverage
       ansible.builtin.include_tasks: tasks/verify_vm.yml
 
+    - name: Host KEX filtering, fallback, and drop-in coverage
+      ansible.builtin.include_tasks: tasks/verify_kex.yml
+
 - name: PCT push coverage (NixOS PATH form, drop-in skip, Debian stream unchanged)
   ansible.builtin.import_playbook: verify_lxc_push.yml
