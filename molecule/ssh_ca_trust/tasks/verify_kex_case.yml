@@ -25,6 +25,11 @@
         ssh_ca_trust_enabled: true
         ansible_virtualization_type: kvm
   rescue:
+    - name: Assert the failure came from the production fallback guard
+      ansible.builtin.assert:
+        that:
+          - "'Refusing to write KexAlgorithms.' in ansible_failed_result.msg"
+
     - name: Record an expected fallback rejection
       ansible.builtin.set_fact:
         ssh_ca_trust_kex_rejected: true
