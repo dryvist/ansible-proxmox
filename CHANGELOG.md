@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.69.0](https://github.com/dryvist/ansible-proxmox/compare/v2.68.0...v2.69.0) (2026-12-13)
+
+
+### Features
+
+* **backups:** back up stop-mode tagged guests in companion stop jobs ([#1552](https://github.com/dryvist/ansible-proxmox/issues/1552)) ([04f2372](https://github.com/dryvist/ansible-proxmox/commit/04f23725be0c914d905aacb9f866f921739554d1))
+
 ## [2.68.0](https://github.com/dryvist/ansible-proxmox/compare/v2.67.0...v2.68.0) (2026-12-13)
 
 
