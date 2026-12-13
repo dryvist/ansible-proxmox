@@ -24,7 +24,7 @@ Role defaults (`defaults/main.yml`), shared by every node:
 
 | Variable | Value | Purpose |
 | --- | --- | --- |
-| `swap_zram_size` | `min(ram / 4, 16384)` | zram size, in MiB, from RAM |
+| `swap_zram_size` | `ram / 4` | zram size, in MiB, from RAM |
 | `swap_zram_compression_algorithm` | `zstd` | Compression for the zram device |
 | `swap_zram_priority` | `100` | Swap priority for the zram device |
 
@@ -35,6 +35,8 @@ Role defaults (`defaults/main.yml`), shared by every node:
 The role renders `/etc/systemd/zram-generator.conf`, reloads systemd, and
 starts `systemd-zram-setup@zram0.service` and `dev-zram0.swap`. It then asserts
 that `/dev/zram0` is active in `/proc/swaps`.
+
+The new zram size applies at the next reboot.
 
 Only after that assertion passes does the role retire the legacy ZFS swap
 zvol `rpool/swap`:

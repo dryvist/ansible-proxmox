@@ -78,3 +78,15 @@ inventory, never in this role.
 container's certificate probe, certificate install, and CA trust push
 (default `60`, must be positive). The role warns when a step times out,
 records the container as not ready, and continues with the others.
+
+`ssh_ca_trust_kex_enabled` defaults to `true`. On the host, the role queries
+`ssh -Q kex` and writes only the supported entries from
+`ssh_ca_trust_kex_preferred` into the shared CA drop-in. The default order is
+ML-KEM, the two SNTRUP hybrid names, then the two classical curve25519 names.
+The client's preference order selects the negotiated algorithm; the server
+list is an allow-list, and its ordering documents intent. At least one
+classical curve25519 algorithm must remain. The drop-in passes `sshd -t`
+before installation, and `sshd -T` must report the complete selected list.
+Check mode still queries support and checks the fallback, but cannot verify
+the unwritten list against the effective configuration. Disabling KEX
+management omits the directive from the shared drop-in.
