@@ -1,11 +1,4 @@
 ---
-# Pin the tags reconcile — exclude_tags exclusions and tags selection — without
-# a live cluster: the pvesh stub serves the fixture jobs and records command
-# lines from the role's own reconcile.yml. The guest map is NOT stubbed.
-# tofu_data is supplied and the role's own pve_backup_jobs_tofu_guest_map
-# formula builds it, so this also proves guest tags survive that combine for
-# both the exclusion and the selection.
-# Run: ansible-playbook tests/pve_backup_jobs/verify_reconcile_tags.yml -i localhost, -c local
 - name: Verify pve_backup_jobs tags reconcile command construction
   hosts: localhost
   become: false
