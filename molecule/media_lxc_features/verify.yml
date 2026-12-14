@@ -84,8 +84,20 @@
           - >-
             media_lxc_features_map | dict2items | selectattr('value.keyctl', 'defined')
             | selectattr('value.keyctl') | map(attribute='key') | sort | list
-            == ['download-vpn', 'freellmapi', 'seerr', 'sortarr']
+            == ['download-vpn', 'freellmapi', 'immich', 'seerr', 'sortarr']
         fail_msg: "tun/keyctl drifted from the services that require them"
+
+    - name: Assert Immich mounts its library, cache and read-only import staging
+      ansible.builtin.assert:
+        that:
+          - >-
+            media_lxc_features_map.immich.mounts | map(attribute='src') | list
+            == ['/bulk/photos/immich', '/bulk/photos/immich-cache', '/bulk-nobackup/photos-staging']
+          - >-
+            media_lxc_features_map.immich.mounts | selectattr('ro', 'defined') | selectattr('ro')
+            | map(attribute='dst') | list == ['/srv/photos-staging']
+          - not (media_lxc_features_map.immich.data_idmap | bool)
+        fail_msg: "Immich mounts drifted from its library, cache and staging datasets"
 
     - name: Assert the tun device numbers are the TUN/TAP allocation (10:200)
       ansible.builtin.assert:
