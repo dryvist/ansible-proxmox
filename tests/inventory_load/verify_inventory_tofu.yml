@@ -149,9 +149,6 @@
           - hostvars[inventory_primary_node].sanoid_replica_templates.replica_lean.yearly == 0
           - hostvars[inventory_primary_node].sanoid_datasets['bulk/replica'].use_template == 'replica_fast'
           - hostvars[inventory_primary_node].sanoid_rpool_guest_monthly | int == 1
-          - >-
-            (hostvars[inventory_primary_node].syncoid_jobs
-            | selectattr('name', 'eq', 'photos') | first).sanoid_replica_class == 'slow'
           # The high-churn Splunk replicas take the lean class, while the other
           # pinned jobs keep theirs: fast stays the default for everything else.
           - >-
@@ -178,6 +175,45 @@
           Replica retention defaults, the lean template, or the job class
           overrides did not reach the inventory.
 
+    # The photos replica moved off the primary to the always-on backup node:
+    # exactly one Proxmox host may declare it, it must land under
+    # backup/replica with the immich cache excluded from the transfer and
+    # --recursive kept a separate word (the sanoid role splits options to
+    # decide recursive pruning), the backup node must run the pull on cron
+    # and prune what it receives, and the primary must not carry it at all —
+    # a second pull host silently forks the backup story.
+    - name: Assert the photos replica job lives on the backup node
+      ansible.builtin.assert:
+        that:
+          - photos_replica_jobs | length == 1
+          - photos_replica_job.target is match('^backup/replica/.+/photos$')
+          - photos_replica_job.source is match('^root@.+:bulk/photos$')
+          - "'--recursive' in photos_replica_job.options.split()"
+          - >-
+            '--exclude-datasets=^bulk/photos/immich-cache'
+            in photos_replica_job.options.split()
+          - photos_replica_job.sanoid_replica_class == 'slow'
+          - "'replica_slow' in hostvars[photos_replica_host].sanoid_replica_templates"
+          - hostvars[photos_replica_host].syncoid_trigger == 'cron'
+          - hostvars[photos_replica_host].syncoid_cron_hour == '*/4'
+          - hostvars[photos_replica_host].sanoid_replica_retention_enabled | bool
+          - >-
+            (hostvars[inventory_primary_node].syncoid_jobs
+            | selectattr('name', 'eq', 'photos') | list | length) == 0
+        fail_msg: >-
+          The photos replica must be pulled by exactly one node into
+          backup/replica/<storage>/photos with the immich cache excluded, on
+          a cron trigger with replica pruning enabled, and the primary node
+          must not declare it. Jobs seen: {{ photos_replica_jobs }}.
+      vars:
+        photos_replica_host: pve-w1700
+        photos_replica_jobs: >-
+          {{ groups['proxmox'] | map('extract', hostvars)
+             | selectattr('syncoid_jobs', 'defined')
+             | map(attribute='syncoid_jobs') | sum(start=[])
+             | selectattr('name', 'eq', 'photos') | list }}
+        photos_replica_job: "{{ photos_replica_jobs | first }}"
+
     - name: Assert the storage node declares a snapshot policy for the state it holds
       ansible.builtin.assert:
         that:
@@ -187,6 +223,10 @@
           - hostvars[storage_source_host].sanoid_datasets['bulk/databases'].hourly | int > 0
           - hostvars[storage_source_host].sanoid_datasets['bulk/appdata'].recursive == 'yes'
           - "'bulk/home-videos' in hostvars[storage_source_host].sanoid_datasets"
+          # The immich thumbnail cache under bulk/photos is machine-generated
+          # churn: no snapshots at the source, and the pve-w1700 replica pull
+          # excludes it from the transfer, so neither copy carries it.
+          - hostvars[storage_source_host].sanoid_datasets['bulk/photos/immich-cache'].use_template == 'scratch'
           - "'bulk/object/subvol-902000-disk-1' in hostvars[storage_source_host].sanoid_datasets"
           - hostvars[storage_source_host].sanoid_datasets['bulk'].recursive == 'yes'
           - hostvars[storage_source_host].sanoid_datasets['rpool/data'].use_template == 'rpool_guest'
