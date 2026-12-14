@@ -68,7 +68,25 @@ sanoid_datasets_json: >-
   {{ ns.sep }}{{ 'rpool/data/nas' | to_json }}:
   {{- {'use_template': 'critical', 'hourly': 0} | to_json }}
   }
-sanoid_datasets: "{{ sanoid_splunk_datasets | combine(sanoid_datasets_json | from_json) }}"
+sanoid_datasets: >-
+  {{ sanoid_splunk_datasets | combine(sanoid_datasets_json | from_json)
+     | combine({'backup/replica': {'use_template': 'replica_' ~ sanoid_replica_default_class,
+                                   'recursive': 'yes'}}) }}
+# Cross-node ZFS replication (PULL model, layer 2): this always-on node is the
+# backup node for the photos namespace (01-syncoid-jobs.yml). Wall-clock cron
+# trigger and the */4 cadence, as the other always-on pull host runs; the role
+# default minute (17) is deliberately off the :00/:15/:30/:45 grid, so these
+# runs never collide with the sanoid snapshot window or this node's other cron
+# lines.
+syncoid_trigger: cron
+syncoid_cron_hour: "*/4"
+syncoid_boot_poweroff_on_complete: false
+
+# Prune the received replica the way the rack servers prune bulk/replica: the
+# recursive parent carries the default replica class, and the sanoid role pins
+# each job's own target to its class template on top.
+sanoid_replica_retention_enabled: true
+
 # Offline-DR wake controller. This node is always-on and can reach the BMC
 # subnet, so it runs the node_scheduled_wake timers that power a normally-off
 # DR node ON for its replication windows. Default schedule (03:00 +
@@ -130,6 +148,11 @@ kernel_tuning_tsc_mode: nowatchdog
 # Until then the syncoid cron would fail nightly (no recv parent) and the NFS
 # mount would error (no export), so they stay commented, same staged convention
 # as the upstream deployment manifest.
+#
+# When the syncoid block IS activated, MOVE its job into 01-syncoid-jobs.yml's
+# syncoid_jobs list instead of uncommenting it here: both files defining
+# syncoid_jobs means the later-sorting file (01) wins silently and this one
+# would rot.
 #
 # media_lxc_features_nfs_mounts:
 #   - src: "{{ proxmox_node_names.storage }}:/bulk/data"
