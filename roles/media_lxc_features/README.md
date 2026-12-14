@@ -59,6 +59,7 @@ service, never a hardcoded VMID:
 | audiobookshelf  | `/bulk/data`->`/data`, `/bulk/appdata/audiobookshelf`->`/usr/share/audiobookshelf/config`              | no      | no            |
 | download-vpn    | `/bulk/data`->`/data`, `/bulk/appdata/prowlarr`->`/var/lib/prowlarr`, `/bulk/data/seed`->`/data/seed`  | yes     | yes           |
 | freellmapi      | `/bulk/appdata/freellmapi`->`/opt/freellmapi/data`                                                     | yes     | yes           |
+| immich          | `/bulk/appdata/immich`->`/opt/immich`, photo library, cache, staging (ro)                              | yes     | no            |
 
 Every mounted service gets the unified `bulk-nobackup/data` dataset -> `/data`.
 One dataset (replacing the old separate `downloads` + `media` datasets/mounts) is

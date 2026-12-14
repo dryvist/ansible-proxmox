@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.73.0](https://github.com/dryvist/ansible-proxmox/compare/v2.72.0...v2.73.0) (2026-12-14)
+
+
+### Features
+
+* **media_lxc_features:** bind-mount the Immich library, cache and import staging ([#1567](https://github.com/dryvist/ansible-proxmox/issues/1567)) ([61e5961](https://github.com/dryvist/ansible-proxmox/commit/61e5961ee925d7b3ae0916d4257aa7e373044a58))
+
+## [2.72.0](https://github.com/dryvist/ansible-proxmox/compare/v2.71.0...v2.72.0) (2026-12-14)
+
+
+### Features
+
+* **inventory:** move the photos replica pull to pve-w1700 ([#1563](https://github.com/dryvist/ansible-proxmox/issues/1563)) ([c62521b](https://github.com/dryvist/ansible-proxmox/commit/c62521b3b1409f656eb537dd0ca1c9386b56e6ef))
+
+## [2.71.0](https://github.com/dryvist/ansible-proxmox/compare/v2.70.0...v2.71.0) (2026-12-13)
+
+
+### Features
+
+* **sanoid:** keep one monthly snapshot of the backups dataset ([#1560](https://github.com/dryvist/ansible-proxmox/issues/1560)) ([791ad23](https://github.com/dryvist/ansible-proxmox/commit/791ad2381c8bceccae82e55edfe149bff0af8f49))
+
 ## [2.70.0](https://github.com/dryvist/ansible-proxmox/compare/v2.69.0...v2.70.0) (2026-12-13)
 
 

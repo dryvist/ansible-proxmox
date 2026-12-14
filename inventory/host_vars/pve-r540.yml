@@ -29,6 +29,11 @@ sanoid_timer_enabled: true
 # - bulk/appdata: persistent app config/state. Changes constantly and wants
 #   point-in-time recovery, so `critical` (hourly). Recursive so per-app
 #   children inherit it.
+# - bulk/photos/immich-cache: the immich thumbnail cache under the photos
+#   namespace. Machine-generated churn that a recursive parent would
+#   otherwise snapshot (and the pve-w1700 replica would carry): `scratch`
+#   is the role's documented no-snapshot policy, and the replica pull
+#   excludes the dataset from the transfer too, so neither copy carries it.
 # - the object store's data volume: `critical` for the same reason, and because
 #   it holds the remote state, the desired-state object, the published inventory
 #   and the bucket other backups are written into. Its dataset path is derived
@@ -48,6 +53,7 @@ sanoid_datasets_node: >-
        'bulk/appdata': {'use_template': 'critical', 'recursive': 'yes'},
        'bulk/home-videos': {'use_template': 'critical', 'recursive': 'yes'},
        'bulk/photos': {'use_template': 'critical', 'recursive': 'yes'},
+       'bulk/photos/immich-cache': {'use_template': 'scratch'},
        'bulk/music': {'use_template': 'critical', 'recursive': 'yes'},
        'bulk/jdrive': {'use_template': 'critical', 'recursive': 'yes'},
        'bulk/object/subvol-' ~ object_store_vmid ~ '-disk-1': {'use_template': 'critical'}

@@ -42,19 +42,20 @@
     - name: Assert every service persists its own config on an owned bulk/appdata mount
       ansible.builtin.assert:
         that:
-          # at least one app-config mount (anything outside the shared /bulk/data
-          # tree — its child datasets, e.g. bulk/data/seed, are shared data too)
+          # at least one app-config mount (anything outside the data trees: the
+          # shared /bulk/data tree with its child datasets, e.g. bulk/data/seed,
+          # and the photo library and its import staging)
           - >-
-            item.value.mounts | default([]) | rejectattr('src', 'match', '^/bulk/data(/|$)')
+            item.value.mounts | default([]) | rejectattr('src', 'match', '^/(bulk/data|bulk/photos|bulk-nobackup/photos-staging)(/|$)')
             | list | length >= 1
           # every app-config mount is owned by the app (owner_user or owner_uid)
           - >-
-            item.value.mounts | default([]) | rejectattr('src', 'match', '^/bulk/data(/|$)')
+            item.value.mounts | default([]) | rejectattr('src', 'match', '^/(bulk/data|bulk/photos|bulk-nobackup/photos-staging)(/|$)')
             | rejectattr('owner_user', 'defined') | rejectattr('owner_uid', 'defined')
             | list | length == 0
           # and lives under the bulk/appdata tree
           - >-
-            item.value.mounts | default([]) | rejectattr('src', 'match', '^/bulk/data(/|$)')
+            item.value.mounts | default([]) | rejectattr('src', 'match', '^/(bulk/data|bulk/photos|bulk-nobackup/photos-staging)(/|$)')
             | rejectattr('src', 'match', '^/bulk/appdata/') | list | length == 0
         fail_msg: "{{ item.key }}: needs an owned /bulk/appdata/<app> config mount"
       loop: "{{ media_lxc_features_map | dict2items }}"
@@ -84,8 +85,20 @@
           - >-
             media_lxc_features_map | dict2items | selectattr('value.keyctl', 'defined')
             | selectattr('value.keyctl') | map(attribute='key') | sort | list
-            == ['download-vpn', 'freellmapi', 'seerr', 'sortarr']
+            == ['download-vpn', 'freellmapi', 'immich', 'seerr', 'sortarr']
         fail_msg: "tun/keyctl drifted from the services that require them"
+
+    - name: Assert Immich mounts its library, cache and read-only import staging
+      ansible.builtin.assert:
+        that:
+          - >-
+            media_lxc_features_map.immich.mounts | map(attribute='src') | list
+            == ['/bulk/appdata/immich', '/bulk/photos/immich', '/bulk/photos/immich-cache', '/bulk-nobackup/photos-staging']
+          - >-
+            media_lxc_features_map.immich.mounts | selectattr('ro', 'defined') | selectattr('ro')
+            | map(attribute='dst') | list == ['/srv/photos-staging']
+          - not (media_lxc_features_map.immich.data_idmap | bool)
+        fail_msg: "Immich mounts drifted from its library, cache and staging datasets"
 
     - name: Assert the tun device numbers are the TUN/TAP allocation (10:200)
       ansible.builtin.assert:
