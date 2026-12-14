@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.72.0](https://github.com/dryvist/ansible-proxmox/compare/v2.71.0...v2.72.0) (2026-12-14)
+
+
+### Features
+
+* **inventory:** move the photos replica pull to pve-w1700 ([#1563](https://github.com/dryvist/ansible-proxmox/issues/1563)) ([c62521b](https://github.com/dryvist/ansible-proxmox/commit/c62521b3b1409f656eb537dd0ca1c9386b56e6ef))
+
 ## [2.71.0](https://github.com/dryvist/ansible-proxmox/compare/v2.70.0...v2.71.0) (2026-12-13)
 
 
