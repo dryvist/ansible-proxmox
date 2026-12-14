@@ -69,15 +69,13 @@ syncoid_pinned_jobs:
     sanoid_replica_class: slow
     source: "root@{{ proxmox_node_names.storage }}:bulk/appdata"
     target: "bulk/replica/{{ proxmox_node_names.storage }}/appdata"
-  # Personal files (home videos, photos, music): irreplaceable, same pull pattern.
+  # Personal files (home videos, music): irreplaceable, same pull pattern.
+  # The photos namespace replicates to pve-w1700 (its 01-syncoid-jobs.yml),
+  # never here; a test enforces this.
   - name: "home-videos"
     sanoid_replica_class: slow
     source: "root@{{ proxmox_node_names.storage }}:bulk/home-videos"
     target: "bulk/replica/{{ proxmox_node_names.storage }}/home-videos"
-  - name: "photos"
-    sanoid_replica_class: slow
-    source: "root@{{ proxmox_node_names.storage }}:bulk/photos"
-    target: "bulk/replica/{{ proxmox_node_names.storage }}/photos"
   - name: "music"
     sanoid_replica_class: slow
     source: "root@{{ proxmox_node_names.storage }}:bulk/music"
