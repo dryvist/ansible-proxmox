@@ -175,13 +175,12 @@
           Replica retention defaults, the lean template, or the job class
           overrides did not reach the inventory.
 
-    # The photos replica moved off the primary to the always-on backup node:
-    # exactly one Proxmox host may declare it, it must land under
-    # backup/replica with the immich cache excluded from the transfer and
-    # --recursive kept a separate word (the sanoid role splits options to
-    # decide recursive pruning), the backup node must run the pull on cron
-    # and prune what it receives, and the primary must not carry it at all —
-    # a second pull host silently forks the backup story.
+    # The photos replica is pulled by pve-w1700 into backup/replica: exactly
+    # one Proxmox host may declare it, the pull excludes the immich cache
+    # from the transfer and keeps --recursive a separate word (the sanoid
+    # role splits options to decide recursive pruning), the backup node runs
+    # the pull on cron and prunes what it receives, and the primary does not
+    # carry it at all — a second pull host silently forks the backup story.
     - name: Assert the photos replica job lives on the backup node
       ansible.builtin.assert:
         that:
