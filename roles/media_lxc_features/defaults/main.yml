@@ -142,6 +142,7 @@ media_lxc_features_map:
     data_idmap: false
   immich:  # photo server (Docker-in-LXC); library, regenerable cache, read-only import staging
     mounts:
+      - { src: /bulk/appdata/immich, dst: /opt/immich, owner_uid: 0, owner_gid: 0 }
       - { src: /bulk/photos/immich, dst: /var/lib/immich, owner_uid: 0, owner_gid: 0 }
       - { src: /bulk/photos/immich-cache, dst: /var/cache/immich, owner_uid: 0, owner_gid: 0 }
       - { src: /bulk-nobackup/photos-staging, dst: /srv/photos-staging, ro: true }
