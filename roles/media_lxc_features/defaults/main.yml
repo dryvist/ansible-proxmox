@@ -9,7 +9,7 @@
 # SSH, idempotently.
 #
 # The feature map is keyed by SERVICE NAME (plex, seerr, sonarr, radarr,
-# lidarr, audiobookshelf, download-vpn, sortarr, freellmapi) — NOT by raw VMID.
+# lidarr, audiobookshelf, download-vpn, sortarr, freellmapi, immich) — NOT by raw VMID.
 # Each service's current VMID is resolved at run time from the tofu inventory
 # (containers keyed by hostname, each with a `vmid`) and injected onto proxmox
 # hosts by playbooks/load_tofu.yml as
@@ -139,6 +139,15 @@ media_lxc_features_map:
       - { src: /bulk/appdata/freellmapi, dst: /opt/freellmapi/data, owner_uid: 0, owner_gid: 0 }
     keyctl: true
     tun: true
+    data_idmap: false
+  immich:  # photo server (Docker-in-LXC); library, regenerable cache, read-only import staging
+    mounts:
+      - { src: /bulk/appdata/immich, dst: /opt/immich, owner_uid: 0, owner_gid: 0 }
+      - { src: /bulk/photos/immich, dst: /var/lib/immich, owner_uid: 0, owner_gid: 0 }
+      - { src: /bulk/photos/immich-cache, dst: /var/cache/immich, owner_uid: 0, owner_gid: 0 }
+      - { src: /bulk-nobackup/photos-staging, dst: /srv/photos-staging, ro: true }
+    keyctl: true
+    tun: false
     data_idmap: false
 
 # Service -> VMID resolution, sourced from the tofu inventory and injected
