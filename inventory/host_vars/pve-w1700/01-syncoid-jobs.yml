@@ -1,0 +1,34 @@
+---
+# syncoid replication jobs for this node (pull model: this node is the target).
+#
+# Split out of 00-core.yml following the pve-r710 layout, so the job list has
+# its own file. The staged plex-relocation block in 00-core.yml must be MERGED
+# into syncoid_jobs below when it is activated: both files defining
+# syncoid_jobs means the later-sorting file (this one) wins silently.
+
+syncoid_jobs:
+  # Personal files: the photos namespace off the storage node. Irreplaceable,
+  # so it takes the slow replica retention class like the other personal-file
+  # namespaces on the peer. The source node is the same tofu-derived one the
+  # peer pulls from, never hard-coded.
+  #
+  # The immich thumbnail cache under bulk/photos is machine-generated churn:
+  # the source takes no snapshots of it (scratch template, pve-r540
+  # host_vars), and this job excludes it from the pull so neither copy of the
+  # replica carries it. --exclude-datasets takes one regexp matched against
+  # full dataset names (syncoid >= 2.3; --exclude is deprecated). The
+  # wrapper word-splits options unquoted into the shell, so the pattern may
+  # only use shell-safe characters — no | ( ) $ — and anchors on the prefix:
+  # it matches the cache dataset and everything under it. A sibling dataset
+  # merely STARTING with 'immich-cache' would also match; none exists today.
+  #
+  # The backup/replica/<node> parents are created by the syncoid role
+  # (zfs create -p, "Ensure the parent dataset of each replication target
+  # exists"); the photos leaf itself is created by the first full send.
+  - name: "photos"
+    sanoid_replica_class: slow
+    source: "root@{{ proxmox_node_names.storage }}:bulk/photos"
+    target: "backup/replica/{{ proxmox_node_names.storage }}/photos"
+    # --recursive stays its own word: the sanoid role splits options to decide
+    # whether the target gets recursive pruning.
+    options: "--recursive --no-sync-snap --quiet --exclude-datasets=^bulk/photos/immich-cache"
