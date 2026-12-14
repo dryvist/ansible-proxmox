@@ -28,3 +28,4 @@ provisioner:
           download-vpn: 90005
           sortarr: 90006
           freellmapi: 90009
+          immich: 90010
