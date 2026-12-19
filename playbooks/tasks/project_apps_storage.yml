@@ -109,16 +109,16 @@
     apps_storage_datasets_effective_json: >-
       {%- set out = [] -%}
       {%- for dataset in apps_storage_datasets -%}
-        {%- set replicated = dataset.replicated -%}
+        {%- set ns = namespace(replicated=dataset.replicated) -%}
         {%- for parent in apps_storage_datasets -%}
           {%- if parent.node == dataset.node
                 and parent.pool == dataset.pool
                 and parent.replicated
                 and dataset.dataset.startswith(parent.dataset ~ '/') -%}
-            {%- set replicated = true -%}
+            {%- set ns.replicated = true -%}
           {%- endif -%}
         {%- endfor -%}
-        {%- set _ = out.append(dataset | combine({'replicated_effective': replicated})) -%}
+        {%- set _ = out.append(dataset | combine({'replicated_effective': ns.replicated})) -%}
       {%- endfor -%}
       {{ out | to_json }}
   no_log: true
