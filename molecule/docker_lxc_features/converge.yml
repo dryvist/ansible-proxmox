@@ -6,6 +6,15 @@
 
   vars:
     containers_from_tofu: "{{ docker_lxc_features_test_containers }}"
+    apps_containers_from_inventory: "{{ docker_lxc_features_test_apps_containers }}"
 
   roles:
     - role: docker_lxc_features
+
+  post_tasks:
+    - name: Assert app inventory Docker guests join the selection under a prefixed key
+      ansible.builtin.assert:
+        that:
+          - docker_lxc_features_service_vmids['apps/crm'] == '90101'
+          - "'apps/plain' not in docker_lxc_features_service_vmids"
+          - docker_lxc_features_service_vmids['n8n'] == '90001'
