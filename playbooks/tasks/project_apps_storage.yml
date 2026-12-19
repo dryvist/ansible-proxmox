@@ -158,6 +158,7 @@
         {%- endif -%}
       {%- endfor -%}
       {{ out }}
+  when: apps_storage_datasets_effective_json | from_json | selectattr('replicated_effective') | list | length > 0
 
 - name: Require a recursive Syncoid pull over every replicated app dataset
   ansible.builtin.assert:
@@ -168,6 +169,7 @@
       {{ apps_storage_unreplicated | join(', ') }}. Add the pull to the receiving
       node's syncoid_jobs first.
     quiet: true
+  when: apps_storage_datasets_effective_json | from_json | selectattr('replicated_effective') | list | length > 0
 
 - name: Build per-node ZFS pool additions from app storage
   ansible.builtin.set_fact:
