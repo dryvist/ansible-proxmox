@@ -12,9 +12,12 @@
     - role: docker_lxc_features
 
   post_tasks:
-    - name: Assert app inventory Docker guests join the selection under a prefixed key
+    # The map is the whole target set: configure_container runs once per entry.
+    - name: Assert the features target exactly the docker-tagged guests
       ansible.builtin.assert:
         that:
-          - docker_lxc_features_service_vmids['apps/crm'] == '90101'
-          - "'apps/plain' not in docker_lxc_features_service_vmids"
-          - docker_lxc_features_service_vmids['n8n'] == '90001'
+          - >-
+            docker_lxc_features_service_vmids == {
+              'n8n': '90001', 'langgraph': '90002', 'dify': '90003',
+              'langflow': '90004', 'assistant-01': '90005', 'analytics': '90006',
+              'apps/crm': '90101'}
