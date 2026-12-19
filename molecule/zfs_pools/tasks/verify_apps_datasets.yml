@@ -40,6 +40,8 @@
               compression: zstd
             snapshot_template: critical
             replicated: false
+    apps_storage_replication_sources_override:
+      - test-node:tank/apps
   no_log: true
 
 - name: Run the production app storage projection against the synthetic object
@@ -192,3 +194,23 @@
          | selectattr('changed') | list | length) == 0
     fail_msg: "A second app storage pass changed datasets or altered the pre-existing dataset."
     quiet: true
+
+- name: Reject a replicated app dataset that no recursive Syncoid pull covers
+  block:
+    - name: Remove the covering pull
+      ansible.builtin.set_fact:
+        apps_storage_replication_sources_override:
+          - test-node:tank/other
+
+    - name: Project the synthetic object with no covering pull
+      ansible.builtin.include_tasks: ../../playbooks/tasks/project_apps_storage.yml
+
+    - name: Fail if the uncovered dataset was accepted
+      ansible.builtin.fail:
+        msg: A replicated app dataset without a covering Syncoid pull was accepted.
+  rescue:
+    - name: Confirm the coverage check caused the failure
+      ansible.builtin.assert:
+        that:
+          - "'not under any recursive Syncoid pull' in (ansible_failed_result | to_json)"
+        quiet: true

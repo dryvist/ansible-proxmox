@@ -123,6 +123,52 @@
       {{ out | to_json }}
   no_log: true
 
+# Replication is a recursive Syncoid pull declared on the receiving node, so a
+# dataset marked replicated must sit at or under the source of one of them.
+- name: Find replicated app datasets that no recursive Syncoid pull covers
+  ansible.builtin.set_fact:
+    apps_storage_unreplicated: >-
+      {%- if apps_storage_replication_sources_override is defined -%}
+        {%- set sources = apps_storage_replication_sources_override -%}
+      {%- else -%}
+        {%- set sources = [] -%}
+        {%- for host in groups['proxmox'] | default([]) -%}
+          {%- set default_options = hostvars[host].syncoid_default_options | default('--recursive') -%}
+          {%- for job in hostvars[host].syncoid_jobs | default([]) -%}
+            {%- if '--recursive' in (job.options | default(default_options)) and ':' in job.source -%}
+              {%- set source_host = job.source.split(':')[0].split('@')[-1] -%}
+              {%- set source_node = (hostvars[source_host].proxmox_node_name | default(source_host))
+                                    if source_host in hostvars else source_host -%}
+              {%- set _ = sources.append(source_node ~ ':' ~ job.source.split(':', 1)[1]) -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endfor -%}
+      {%- endif -%}
+      {%- set out = [] -%}
+      {%- for dataset in apps_storage_datasets_effective_json | from_json | selectattr('replicated_effective') -%}
+        {%- set target = dataset.node ~ ':' ~ dataset.pool ~ '/' ~ dataset.dataset -%}
+        {%- set ns = namespace(covered=false) -%}
+        {%- for source in sources -%}
+          {%- if target == source or target.startswith(source ~ '/') -%}
+            {%- set ns.covered = true -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- if not ns.covered -%}
+          {%- set _ = out.append(target) -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ out }}
+
+- name: Require a recursive Syncoid pull over every replicated app dataset
+  ansible.builtin.assert:
+    that:
+      - apps_storage_unreplicated | length == 0
+    fail_msg: >-
+      App datasets marked replicated are not under any recursive Syncoid pull:
+      {{ apps_storage_unreplicated | join(', ') }}. Add the pull to the receiving
+      node's syncoid_jobs first.
+    quiet: true
+
 - name: Build per-node ZFS pool additions from app storage
   ansible.builtin.set_fact:
     apps_storage_pools_by_node: >-
@@ -136,8 +182,7 @@
                 'quota': dataset.quota,
                 'properties': dataset.properties,
                 'mountpoint': dataset.mountpoint,
-                'apps_storage_create_only': true,
-                'replicated_effective': dataset.replicated_effective
+                'apps_storage_create_only': true
               }
             })}) -%}
         {%- set _ = node_pools.update({dataset.pool: pool}) -%}

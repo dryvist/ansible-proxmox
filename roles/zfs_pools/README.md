@@ -88,10 +88,10 @@ including their quota and properties; this path never destroys, renames, or
 shrinks one. Their `snapshot_template` is added to the Sanoid policy map and
 must name a configured `sanoid_templates` entry.
 
-Replication membership comes from `replicated: true`; a descendant inherits
-membership when an ancestor app dataset on the same node and pool is marked
-replicated. Existing recursive Syncoid jobs carry those descendants. The app
-inventory does not choose a replication target, so it does not create new
+Replication is a recursive Syncoid pull declared in the receiving node's
+`syncoid_jobs`. A dataset marked `replicated: true`, or under an ancestor app
+dataset marked so, must sit at or under the source of one of those pulls, or the
+loader fails; the app inventory never chooses a replication target or adds
 Syncoid jobs. If S3 prefix listing is not granted, provide comma-separated full
 object keys through `APPS_STORAGE_INVENTORY_KEYS`; the normal object-storage
 read credential is still required to fetch them.
