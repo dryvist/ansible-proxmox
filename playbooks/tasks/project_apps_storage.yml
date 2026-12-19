@@ -1,0 +1,174 @@
+---
+- name: Validate the shape of each app inventory object
+  ansible.builtin.assert:
+    that:
+      - item is mapping
+      - item.storage_datasets is not defined
+        or item.storage_datasets is sequence
+        or item.storage_datasets is mapping
+      - item.storage_datasets is not string
+    fail_msg: "An app inventory object must contain a storage_datasets list or map."
+    quiet: true
+  loop: "{{ apps_storage_inventory_objects | default([]) }}"
+  loop_control:
+    index_var: apps_storage_object_index
+    label: "app inventory object {{ apps_storage_object_index + 1 }}"
+  no_log: true
+
+- name: Flatten app inventory storage declarations
+  ansible.builtin.set_fact:
+    apps_storage_raw_json: >-
+      {%- set out = [] -%}
+      {%- for document in apps_storage_inventory_objects | default([]) -%}
+        {%- set declarations = document.storage_datasets | default([]) -%}
+        {%- if declarations is mapping -%}
+          {%- for declaration in declarations.values() -%}
+            {%- set _ = out.append(declaration) -%}
+          {%- endfor -%}
+        {%- else -%}
+          {%- for declaration in declarations -%}
+            {%- set _ = out.append(declaration) -%}
+          {%- endfor -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ out | to_json }}
+  no_log: true
+
+- name: Validate individual app storage declaration shapes
+  ansible.builtin.assert:
+    that:
+      - item is mapping
+      - item.properties is not defined or item.properties is mapping
+    fail_msg: "An app storage declaration must be an object with a properties map."
+    quiet: true
+  loop: "{{ apps_storage_raw_json | from_json }}"
+  loop_control:
+    index_var: apps_storage_record_index
+    label: "app storage declaration {{ apps_storage_record_index + 1 }}"
+  no_log: true
+
+- name: Initialize normalized app storage declarations
+  ansible.builtin.set_fact:
+    apps_storage_datasets: []
+  no_log: true
+
+- name: Normalize app storage declarations
+  ansible.builtin.set_fact:
+    apps_storage_datasets: >-
+      {{ apps_storage_datasets + [
+          item | combine({
+            'mountpoint': item.mountpoint | default(item.host_path, true),
+            'properties': (item.properties | default({}, true))
+                          | combine({'mountpoint': item.mountpoint | default(item.host_path, true)}),
+            'apps_storage_create_only': true
+          }, recursive=True)
+        ] }}
+  loop: "{{ apps_storage_raw_json | from_json }}"
+  loop_control:
+    index_var: apps_storage_record_index
+    label: "app storage declaration {{ apps_storage_record_index + 1 }}"
+  no_log: true
+
+- name: Validate app storage declarations
+  ansible.builtin.assert:
+    that:
+      - item.node is defined and item.node is string and item.node | length > 0
+      - item.pool is defined and item.pool is string and item.pool is match('^[A-Za-z0-9][A-Za-z0-9_.-]*$')
+      - item.dataset is defined
+        and item.dataset is string
+        and item.dataset is match('^[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9][A-Za-z0-9_.-]*)*$')
+      - item.node in (tofu_data.node_storage | default({}))
+      - item.pool in ((tofu_data.node_storage | default({})).get(item.node, {}).get('pools', {}))
+      - item.dataset not in ((tofu_data.node_storage | default({}))
+                              .get(item.node, {}).get('pools', {})
+                              .get(item.pool, {}).get('datasets', {}))
+      - item.mountpoint is string and item.mountpoint is match('^/[^/](.*[^/])?$')
+      - item.quota is defined and item.quota is string and item.quota | length > 0
+      - item.properties is mapping
+      - item.snapshot_template is defined
+        and item.snapshot_template is string
+        and item.snapshot_template | length > 0
+      - item.replicated is defined and item.replicated is boolean
+      - >-
+        (apps_storage_datasets
+         | selectattr('node', 'equalto', item.node)
+         | selectattr('pool', 'equalto', item.pool)
+         | selectattr('dataset', 'equalto', item.dataset)
+         | list | length) == 1
+    fail_msg: "An app storage declaration is invalid, duplicates node_storage, or references an undeclared pool."
+    quiet: true
+  loop: "{{ apps_storage_datasets }}"
+  loop_control:
+    index_var: apps_storage_record_index
+    label: "app storage declaration {{ apps_storage_record_index + 1 }}"
+  when: apps_storage_datasets | length > 0
+  no_log: true
+
+- name: Calculate inherited app replication membership
+  ansible.builtin.set_fact:
+    apps_storage_datasets_effective_json: >-
+      {%- set out = [] -%}
+      {%- for dataset in apps_storage_datasets -%}
+        {%- set replicated = dataset.replicated -%}
+        {%- for parent in apps_storage_datasets -%}
+          {%- if parent.node == dataset.node
+                and parent.pool == dataset.pool
+                and parent.replicated
+                and dataset.dataset.startswith(parent.dataset ~ '/') -%}
+            {%- set replicated = true -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- set _ = out.append(dataset | combine({'replicated_effective': replicated})) -%}
+      {%- endfor -%}
+      {{ out | to_json }}
+  no_log: true
+
+- name: Build per-node ZFS pool additions from app storage
+  ansible.builtin.set_fact:
+    apps_storage_pools_by_node: >-
+      {%- set out = {} -%}
+      {%- for dataset in apps_storage_datasets_effective_json | from_json -%}
+        {%- set node_pools = out.get(dataset.node, {}) -%}
+        {%- set pool = node_pools.get(dataset.pool, {}) -%}
+        {%- set pool_datasets = pool.get('datasets', {}) -%}
+        {%- set _ = pool.update({'datasets': pool_datasets | combine({
+              dataset.dataset: {
+                'quota': dataset.quota,
+                'properties': dataset.properties,
+                'mountpoint': dataset.mountpoint,
+                'apps_storage_create_only': true,
+                'replicated_effective': dataset.replicated_effective
+              }
+            })}) -%}
+        {%- set _ = node_pools.update({dataset.pool: pool}) -%}
+        {%- set _ = out.update({dataset.node: node_pools}) -%}
+      {%- endfor -%}
+      {{ out | to_json }}
+  no_log: true
+
+- name: Build per-node Sanoid snapshot policies from app storage
+  ansible.builtin.set_fact:
+    apps_storage_sanoid_by_node: >-
+      {%- set out = {} -%}
+      {%- for dataset in apps_storage_datasets_effective_json | from_json -%}
+        {%- set node_datasets = out.get(dataset.node, {}) -%}
+        {%- set _ = node_datasets.update({
+              dataset.pool ~ '/' ~ dataset.dataset:
+                {'use_template': dataset.snapshot_template}
+            }) -%}
+        {%- set _ = out.update({dataset.node: node_datasets}) -%}
+      {%- endfor -%}
+      {{ out | to_json }}
+  no_log: true
+
+- name: Publish app storage datasets for per-node consumers
+  ansible.builtin.set_fact:
+    apps_storage_datasets_by_node: >-
+      {%- set out = {} -%}
+      {%- for dataset in apps_storage_datasets_effective_json | from_json -%}
+        {%- set node_datasets = out.get(dataset.node, []) -%}
+        {%- set _ = node_datasets.append(dataset) -%}
+        {%- set _ = out.update({dataset.node: node_datasets}) -%}
+      {%- endfor -%}
+      {{ out | to_json }}
+  no_log: true

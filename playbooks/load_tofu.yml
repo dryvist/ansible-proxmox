@@ -4,6 +4,14 @@
   become: false
   gather_facts: false
   tags: always
+  vars:
+    apps_storage_inventory_keys: >-
+      {{ lookup('ansible.builtin.env', 'APPS_STORAGE_INVENTORY_KEYS')
+         | default('', true) | split(',') | map('trim')
+         | reject('equalto', '') | list }}
+    apps_storage_s3_uri: >-
+      {{ lookup('ansible.builtin.env', 'TOFU_INVENTORY_S3_URI')
+         | default('s3://iac-inventory/ansible_inventory.json', true) }}
 
   tasks:
     # Inventory resolution (TOFU_INVENTORY_PATH -> RustFS via OpenBao ->
@@ -16,6 +24,9 @@
         name: dryvist.homelab.inventory_resolve
       vars:
         inventory_resolve_required_keys: [node_storage, cache_proxy_urls]
+
+    - name: Load app storage declarations from published app inventories
+      ansible.builtin.include_tasks: tasks/load_apps_storage.yml
 
     - name: Require published APT cache endpoints
       ansible.builtin.assert:
@@ -104,7 +115,21 @@
       ansible.builtin.add_host:
         name: "{{ item }}"
         zfs_pools_from_tofu: >-
-          {{ (tofu_data.node_storage | default({}))[hostvars[item].proxmox_node_name | default(item)] | default({}) }}
+          {{
+            _node_storage
+            | combine(
+                {'pools': (_node_storage.pools | default({}))
+                  | combine(_apps_storage_pools, recursive=True)},
+                recursive=True
+              )
+            if _apps_storage_pools | length > 0 else _node_storage
+          }}
+        apps_storage_datasets_from_apps: >-
+          {{ (apps_storage_datasets_by_node | from_json)
+             [hostvars[item].proxmox_node_name | default(item)] | default([]) }}
+        apps_storage_sanoid_datasets_from_apps: >-
+          {{ (apps_storage_sanoid_by_node | from_json)
+             [hostvars[item].proxmox_node_name | default(item)] | default({}) }}
         cluster_nodes_from_tofu: "{{ tofu_data.nodes | default({}) }}"
         # The WHOLE node_storage map, not just this host's slice. pve_ha runs
         # cluster-wide from one node and has to answer "which OTHER nodes carry
@@ -112,6 +137,12 @@
         # which the per-host slice above cannot answer.
         node_storage_from_tofu: "{{ tofu_data.node_storage | default({}) }}"
       loop: "{{ groups['proxmox'] | default([]) }}"
+      vars:
+        _tofu_node_key: "{{ hostvars[item].proxmox_node_name | default(item) }}"
+        _node_storage: "{{ (tofu_data.node_storage | default({})).get(_tofu_node_key, {}) }}"
+        _apps_storage_pools: >-
+          {{ (apps_storage_pools_by_node | from_json).get(_tofu_node_key, {}) }}
+      no_log: true
 
     # A node_storage entry is looked up by proxmox_node_name, so a node key
     # that drifts from tofu's (a rename on one side only) resolves to an empty

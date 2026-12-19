@@ -1,0 +1,48 @@
+---
+- name: Create a temporary app inventory file
+  ansible.builtin.tempfile:
+    state: file
+    suffix: apps_inventory.json
+  register: apps_storage_object_temp
+  changed_when: false
+  check_mode: false
+
+- name: Fetch and parse one private app inventory object
+  block:
+    - name: Download app inventory object
+      amazon.aws.s3_object:
+        bucket: >-
+          {{ apps_storage_s3_uri | regex_replace('^s3://([^/]+)/.*$', '\\1') }}
+        object: "{{ apps_storage_object_key }}"
+        dest: "{{ apps_storage_object_temp.path }}"
+        mode: get
+        endpoint_url: "{{ inventory_resolve_object_storage.secret.S3_ENDPOINT }}"
+        access_key: "{{ inventory_resolve_object_storage.secret.S3_ACCESS_KEY_ID }}"
+        secret_key: "{{ inventory_resolve_object_storage.secret.S3_SECRET_ACCESS_KEY }}"
+        region: "{{ inventory_resolve_object_storage.secret.S3_REGION | default('us-east-1', true) }}"
+        aws_config:
+          connect_timeout: 10
+          read_timeout: 60
+          retries:
+            max_attempts: 2
+      check_mode: false
+      no_log: true
+
+    - name: Read downloaded app inventory object
+      ansible.builtin.slurp:
+        src: "{{ apps_storage_object_temp.path }}"
+      register: apps_storage_object_content
+      no_log: true
+
+    - name: Add parsed app inventory object to the in-memory collection
+      ansible.builtin.set_fact:
+        apps_storage_inventory_objects: >-
+          {{ apps_storage_inventory_objects
+             + [apps_storage_object_content.content | b64decode | from_json] }}
+      no_log: true
+  always:
+    - name: Remove temporary app inventory object
+      ansible.builtin.file:
+        path: "{{ apps_storage_object_temp.path }}"
+        state: absent
+      changed_when: false
