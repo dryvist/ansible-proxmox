@@ -14,6 +14,28 @@
   tags:
     - sanoid
 
+- name: Validate app dataset snapshot templates
+  ansible.builtin.assert:
+    that:
+      - item.snapshot_template in sanoid_templates
+    fail_msg: "An app storage declaration selects an unknown Sanoid snapshot template."
+    quiet: true
+  loop: "{{ apps_storage_datasets_from_apps | default([]) }}"
+  loop_control:
+    index_var: sanoid_apps_dataset_index
+    label: "app storage declaration {{ sanoid_apps_dataset_index + 1 }}"
+  when: apps_storage_datasets_from_apps | default([]) | length > 0
+  no_log: true
+
+- name: Add app dataset snapshot policies to the existing Sanoid policy map
+  ansible.builtin.set_fact:
+    sanoid_effective_datasets: >-
+      {{ sanoid_datasets
+         | combine(apps_storage_sanoid_datasets_from_apps | default({}), recursive=True) }}
+  when: apps_storage_sanoid_datasets_from_apps | default({}) | length > 0
+  changed_when: false
+  no_log: true
+
 - name: Validate replica retention targets
   ansible.builtin.assert:
     that:
