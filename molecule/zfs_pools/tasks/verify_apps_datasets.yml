@@ -1,0 +1,219 @@
+---
+- name: Set a synthetic app inventory object and matching node_storage pool
+  ansible.builtin.set_fact:
+    tofu_data:
+      node_storage:
+        test-node:
+          pools:
+            tank:
+              datasets: {}
+    apps_storage_inventory_objects:
+      - storage_datasets:
+          # Listed child-first to prove parents are created before children.
+          sample-app/persistent-child:
+            node: test-node
+            pool: tank
+            dataset: apps/sample-app/child
+            host_path: /tank/apps/sample-app/child
+            quota: 5G
+            properties:
+              compression: zstd
+            snapshot_template: critical
+            replicated: false
+          sample-app/persistent:
+            node: test-node
+            pool: tank
+            dataset: apps/sample-app
+            mountpoint: /tank/apps/sample-app
+            quota: 10G
+            properties:
+              compression: zstd
+            snapshot_template: critical
+            replicated: true
+          sample-app/existing:
+            node: test-node
+            pool: tank
+            dataset: apps/existing
+            mountpoint: /tank/apps/existing
+            quota: 20G
+            properties:
+              compression: zstd
+            snapshot_template: critical
+            replicated: false
+    apps_storage_replication_sources_override:
+      - test-node:tank/apps
+  no_log: true
+
+- name: Run the production app storage projection against the synthetic object
+  ansible.builtin.include_tasks: ../../playbooks/tasks/project_apps_storage.yml
+
+- name: Assert dataset, snapshot, and inherited replication projections
+  ansible.builtin.assert:
+    that:
+      - >-
+        ((apps_storage_pools_by_node | from_json)['test-node'].tank.datasets
+         | dict2items | map(attribute='key') | list)
+        == ['apps/existing', 'apps/sample-app', 'apps/sample-app/child']
+      - >-
+        (apps_storage_node_storage | from_json)['test-node'].pools.tank.datasets
+        is mapping
+      - >-
+        (apps_storage_sanoid_by_node | from_json)['test-node']['tank/apps/sample-app'].use_template
+        == 'critical'
+      - >-
+        ((apps_storage_datasets_by_node | from_json)['test-node']
+         | selectattr('dataset', 'equalto', 'apps/sample-app/child')
+         | map(attribute='replicated_effective') | first)
+    fail_msg: "The app storage projection lost a dataset, snapshot policy, node pool map, or inherited replication membership."
+    quiet: true
+
+- name: Install a stateful zfs stub for create-only app dataset checks
+  ansible.builtin.copy:
+    content: |
+      #!/bin/sh
+      state=/tmp/zfs-apps-state.txt
+      log=/tmp/zfs-apps-log.txt
+      if [ "$1" = list ]; then
+        dataset="$5"
+        printf 'list %s\n' "$dataset" >> "$log"
+        if grep -q "^${dataset}|" "$state" 2>/dev/null; then
+          printf '%s\n' "$dataset"
+          exit 0
+        fi
+        printf "cannot open '%s': dataset does not exist\n" "$dataset" >&2
+        exit 1
+      fi
+      if [ "$1" = create ]; then
+        dataset="$3"
+        printf 'create %s\n' "$dataset" >> "$log"
+        printf '%s|0|off|none\n' "$dataset" >> "$state"
+        exit 0
+      fi
+      if [ "$1" = get ]; then
+        property="$5"
+        dataset="$6"
+        line=$(grep -F "${dataset}|" "$state" 2>/dev/null | head -n 1)
+        if [ -z "$line" ]; then
+          printf "cannot open '%s': dataset does not exist\n" "$dataset" >&2
+          exit 1
+        fi
+        printf 'get %s %s\n' "$property" "$dataset" >> "$log"
+        case "$property" in
+          quota) printf '%s\n' "$line" | cut -d '|' -f 2 ;;
+          compression) printf '%s\n' "$line" | cut -d '|' -f 3 ;;
+          mountpoint) printf '%s\n' "$line" | cut -d '|' -f 4 ;;
+          *) printf 'none\n' ;;
+        esac
+        exit 0
+      fi
+      if [ "$1" = set ]; then
+        assignment="$2"
+        dataset="$3"
+        property="${assignment%%=*}"
+        value="${assignment#*=}"
+        if [ "$property" = quota ] && [ "$value" = 10G ]; then value=10737418240; fi
+        if [ "$property" = quota ] && [ "$value" = 5G ]; then value=5368709120; fi
+        printf 'set %s %s\n' "$property" "$dataset" >> "$log"
+        awk -F'|' -v ds="$dataset" -v prop="$property" -v val="$value" 'BEGIN { OFS="|" } $1 == ds { if (prop == "quota") $2=val; else if (prop == "compression") $3=val; else if (prop == "mountpoint") $4=val } { print }' "$state" > "${state}.tmp"
+        mv "${state}.tmp" "$state"
+        exit 0
+      fi
+      exit 0
+    dest: /usr/local/bin/zfs
+    mode: "0755"
+
+- name: Seed the stateful zfs fixture with an existing app dataset
+  ansible.builtin.copy:
+    content: "tank/apps/existing|5368709120|lz4|/tank/apps/existing\n"
+    dest: /tmp/zfs-apps-state.txt
+    mode: "0644"
+
+- name: Clear the zfs app operation log
+  ansible.builtin.copy:
+    content: ""
+    dest: /tmp/zfs-apps-log.txt
+    mode: "0644"
+
+- name: Create missing app datasets through the node_storage dataset tasks
+  ansible.builtin.include_tasks: ../../roles/zfs_pools/tasks/datasets.yml
+  vars:
+    zfs_pool: >-
+      {{ {'key': 'tank', 'value': {'datasets':
+          (apps_storage_pools_by_node | from_json).get('test-node', {}).get('tank', {}).get('datasets', {})}} }}
+
+- name: Read first-pass app dataset operations
+  ansible.builtin.slurp:
+    src: /tmp/zfs-apps-log.txt
+  register: zfs_apps_first_pass_log
+
+- name: Assert new datasets were created and the existing one was not modified
+  ansible.builtin.assert:
+    that:
+      - "'create tank/apps/sample-app' in (zfs_apps_first_pass_log.content | b64decode)"
+      - "'create tank/apps/sample-app/child' in (zfs_apps_first_pass_log.content | b64decode)"
+      - "'set quota tank/apps/sample-app' in (zfs_apps_first_pass_log.content | b64decode)"
+      - "'set compression tank/apps/sample-app' in (zfs_apps_first_pass_log.content | b64decode)"
+      - "'set mountpoint tank/apps/sample-app' in (zfs_apps_first_pass_log.content | b64decode)"
+      - "'set quota tank/apps/existing' not in (zfs_apps_first_pass_log.content | b64decode)"
+      - "'set compression tank/apps/existing' not in (zfs_apps_first_pass_log.content | b64decode)"
+      - "'set mountpoint tank/apps/existing' not in (zfs_apps_first_pass_log.content | b64decode)"
+    fail_msg: "App datasets were not created with their declared settings or an existing dataset changed."
+    quiet: true
+
+- name: Clear the zfs app operation log before the idempotence pass
+  ansible.builtin.copy:
+    content: ""
+    dest: /tmp/zfs-apps-log.txt
+    mode: "0644"
+
+- name: Re-run app datasets through the node_storage dataset tasks
+  ansible.builtin.include_tasks: ../../roles/zfs_pools/tasks/datasets.yml
+  vars:
+    zfs_pool: >-
+      {{ {'key': 'tank', 'value': {'datasets':
+          (apps_storage_pools_by_node | from_json).get('test-node', {}).get('tank', {}).get('datasets', {})}} }}
+
+- name: Read second-pass app dataset operations
+  ansible.builtin.slurp:
+    src: /tmp/zfs-apps-log.txt
+  register: zfs_apps_second_pass_log
+
+- name: Read app state after both passes
+  ansible.builtin.slurp:
+    src: /tmp/zfs-apps-state.txt
+  register: zfs_apps_state_after
+
+- name: Assert the second pass was unchanged and existing state stayed intact
+  ansible.builtin.assert:
+    that:
+      - "'create ' not in (zfs_apps_second_pass_log.content | b64decode)"
+      - "'set ' not in (zfs_apps_second_pass_log.content | b64decode)"
+      - "'tank/apps/existing|5368709120|lz4|/tank/apps/existing' in (zfs_apps_state_after.content | b64decode)"
+      - >-
+        (zfs_pools_ds_create.results | selectattr('changed', 'defined')
+         | selectattr('changed') | list | length) == 0
+      - >-
+        (zfs_pools_ds_quota_set.results | selectattr('changed', 'defined')
+         | selectattr('changed') | list | length) == 0
+    fail_msg: "A second app storage pass changed datasets or altered the pre-existing dataset."
+    quiet: true
+
+- name: Reject a replicated app dataset that no recursive Syncoid pull covers
+  block:
+    - name: Remove the covering pull
+      ansible.builtin.set_fact:
+        apps_storage_replication_sources_override:
+          - test-node:tank/other
+
+    - name: Project the synthetic object with no covering pull
+      ansible.builtin.include_tasks: ../../playbooks/tasks/project_apps_storage.yml
+
+    - name: Fail if the uncovered dataset was accepted
+      ansible.builtin.fail:
+        msg: A replicated app dataset without a covering Syncoid pull was accepted.
+  rescue:
+    - name: Confirm the coverage check caused the failure
+      ansible.builtin.assert:
+        that:
+          - "'not under any recursive Syncoid pull' in (ansible_failed_result | to_json)"
+        quiet: true
