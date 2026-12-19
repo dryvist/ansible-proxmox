@@ -214,6 +214,22 @@
         containers_from_tofu: "{{ tofu_data.containers | default({}) }}"
       loop: "{{ groups['proxmox'] | default([]) }}"
 
+    # App inventories publish their own guests; prefix the keys so they never
+    # collide with the shared inventory's in node-side roles.
+    - name: Inject app inventory container identity onto proxmox hosts
+      ansible.builtin.add_host:
+        name: "{{ item }}"
+        # One expression, so the value stays a mapping rather than rendered text.
+        apps_containers_from_inventory: >-
+          {{ dict(
+               _apps_guests | map(attribute='key') | map('regex_replace', '^', 'apps/')
+               | zip(_apps_guests | map(attribute='value'))) }}
+      vars:
+        _apps_guests: >-
+          {{ apps_storage_inventory_objects | default([])
+             | map(attribute='containers', default={}) | map('dict2items') | flatten }}
+      loop: "{{ groups['proxmox'] | default([]) }}"
+
     - name: Project container-nesting guests onto their nodes
       ansible.builtin.include_tasks: tasks/project_container_nesting.yml
 
@@ -262,3 +278,6 @@
         domain_from_tofu: "{{ tofu_data.domain | default('') }}"
         cache_proxy_urls_from_tofu: "{{ tofu_data.cache_proxy_urls.apt_cache }}"
       loop: "{{ groups['proxmox'] | default([]) }}"
+
+- name: Check Syncoid coverage of replicated app datasets
+  ansible.builtin.import_playbook: check_apps_storage_replication.yml

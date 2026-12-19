@@ -47,6 +47,9 @@
 - name: Run the production app storage projection against the synthetic object
   ansible.builtin.include_tasks: ../../playbooks/tasks/project_apps_storage.yml
 
+- name: Run the production replication coverage check against the synthetic object
+  ansible.builtin.include_tasks: ../../playbooks/tasks/check_apps_storage_replication.yml
+
 - name: Assert dataset, snapshot, and inherited replication projections
   ansible.builtin.assert:
     that:
@@ -207,6 +210,9 @@
 
     - name: Project the synthetic object with no covering pull
       ansible.builtin.include_tasks: ../../playbooks/tasks/project_apps_storage.yml
+
+    - name: Check coverage with no covering pull
+      ansible.builtin.include_tasks: ../../playbooks/tasks/check_apps_storage_replication.yml
 
     - name: Fail if the uncovered dataset was accepted
       ansible.builtin.fail:
