@@ -129,10 +129,10 @@ jobs:
       - name: Verify the app-inventory bucket name
         run: python3 tests/test_apps_storage_bucket_name.py
 
-      # A doubled backslash before a regex backreference only works in a
+      # A doubled backslash in a Jinja string only works in a
       # double-quoted YAML scalar; everywhere else it reaches Jinja as written.
-      - name: Verify the Jinja backreference escapes
-        run: python3 tests/test_jinja_backreference_escapes.py
+      - name: Verify the Jinja backslash escapes
+        run: python3 tests/test_jinja_backslash_escapes.py
 
       # The drive artifact feeds a Nautobot sync that DELETES what it stops
       # seeing, so every failure here is silent and destructive: a filter that
