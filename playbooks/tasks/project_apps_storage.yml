@@ -127,7 +127,7 @@
   ansible.builtin.set_fact:
     apps_storage_pools_by_node: >-
       {%- set out = {} -%}
-      {%- for dataset in apps_storage_datasets_effective_json | from_json -%}
+      {%- for dataset in apps_storage_datasets_effective_json | from_json | sort(attribute='dataset') -%}
         {%- set node_pools = out.get(dataset.node, {}) -%}
         {%- set pool = node_pools.get(dataset.pool, {}) -%}
         {%- set pool_datasets = pool.get('datasets', {}) -%}

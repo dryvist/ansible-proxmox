@@ -9,16 +9,7 @@
               datasets: {}
     apps_storage_inventory_objects:
       - storage_datasets:
-          sample-app/persistent:
-            node: test-node
-            pool: tank
-            dataset: apps/sample-app
-            mountpoint: /tank/apps/sample-app
-            quota: 10G
-            properties:
-              compression: zstd
-            snapshot_template: critical
-            replicated: true
+          # Listed child-first to prove parents are created before children.
           sample-app/persistent-child:
             node: test-node
             pool: tank
@@ -29,6 +20,16 @@
               compression: zstd
             snapshot_template: critical
             replicated: false
+          sample-app/persistent:
+            node: test-node
+            pool: tank
+            dataset: apps/sample-app
+            mountpoint: /tank/apps/sample-app
+            quota: 10G
+            properties:
+              compression: zstd
+            snapshot_template: critical
+            replicated: true
           sample-app/existing:
             node: test-node
             pool: tank
@@ -50,7 +51,7 @@
       - >-
         ((apps_storage_pools_by_node | from_json)['test-node'].tank.datasets
          | dict2items | map(attribute='key') | list)
-        == ['apps/sample-app', 'apps/sample-app/child', 'apps/existing']
+        == ['apps/existing', 'apps/sample-app', 'apps/sample-app/child']
       - >-
         (apps_storage_sanoid_by_node | from_json)['test-node']['tank/apps/sample-app'].use_template
         == 'critical'
