@@ -278,3 +278,6 @@
         domain_from_tofu: "{{ tofu_data.domain | default('') }}"
         cache_proxy_urls_from_tofu: "{{ tofu_data.cache_proxy_urls.apt_cache }}"
       loop: "{{ groups['proxmox'] | default([]) }}"
+
+- name: Check Syncoid coverage of replicated app datasets
+  ansible.builtin.import_playbook: check_apps_storage_replication.yml
