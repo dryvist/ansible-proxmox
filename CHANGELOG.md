@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.76.1](https://github.com/dryvist/ansible-proxmox/compare/v2.76.0...v2.76.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **load_tofu:** check app dataset Syncoid coverage from each node's own jobs ([#1587](https://github.com/dryvist/ansible-proxmox/issues/1587)) ([f710357](https://github.com/dryvist/ansible-proxmox/commit/f710357bd56958d7127f2cf9c751d7cfe62bb872))
+
 ## [2.76.0](https://github.com/dryvist/ansible-proxmox/compare/v2.75.0...v2.76.0) (2026-12-19)
 
 

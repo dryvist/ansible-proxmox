@@ -1,0 +1,41 @@
+---
+# Replication is a recursive Syncoid pull declared on the receiving node, so a
+# dataset marked replicated must sit at or under the source of one of them.
+# Each proxmox host publishes its own sources as apps_storage_recursive_sources
+# (load_tofu.yml); tests pass apps_storage_replication_sources_override.
+- name: Find replicated app datasets that no recursive Syncoid pull covers
+  ansible.builtin.set_fact:
+    apps_storage_unreplicated: >-
+      {%- if apps_storage_replication_sources_override is defined -%}
+        {%- set sources = apps_storage_replication_sources_override -%}
+      {%- else -%}
+        {%- set sources = groups['proxmox'] | default([])
+                          | map('extract', hostvars, 'apps_storage_recursive_sources')
+                          | map('default', []) | flatten -%}
+      {%- endif -%}
+      {%- set out = [] -%}
+      {%- for dataset in apps_storage_datasets_effective_json | from_json | selectattr('replicated_effective') -%}
+        {%- set target = dataset.node ~ ':' ~ dataset.pool ~ '/' ~ dataset.dataset -%}
+        {%- set ns = namespace(covered=false) -%}
+        {%- for source in sources -%}
+          {%- if target == source or target.startswith(source ~ '/') -%}
+            {%- set ns.covered = true -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- if not ns.covered -%}
+          {%- set _ = out.append(target) -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ out | to_json }}
+  when: apps_storage_datasets_effective_json | from_json | selectattr('replicated_effective') | list | length > 0
+
+- name: Require a recursive Syncoid pull over every replicated app dataset
+  ansible.builtin.assert:
+    that:
+      - apps_storage_unreplicated | from_json | length == 0
+    fail_msg: >-
+      App datasets marked replicated are not under any recursive Syncoid pull:
+      {{ apps_storage_unreplicated | from_json | join(', ') }}. Add the pull to the receiving
+      node's syncoid_jobs first.
+    quiet: true
+  when: apps_storage_datasets_effective_json | from_json | selectattr('replicated_effective') | list | length > 0
