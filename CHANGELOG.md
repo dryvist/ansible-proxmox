@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.75.0](https://github.com/dryvist/ansible-proxmox/compare/v2.74.2...v2.75.0) (2026-12-19)
+
+
+### Features
+
+* **docker_lxc_features:** apply Docker features to app inventory guests ([#1580](https://github.com/dryvist/ansible-proxmox/issues/1580)) ([fe1540b](https://github.com/dryvist/ansible-proxmox/commit/fe1540b0896d99787abacf4dda359ba5fcd826e1))
+
 ## [2.74.2](https://github.com/dryvist/ansible-proxmox/compare/v2.74.1...v2.74.2) (2026-12-19)
 
 
