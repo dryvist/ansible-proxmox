@@ -219,14 +219,15 @@
     - name: Inject app inventory container identity onto proxmox hosts
       ansible.builtin.add_host:
         name: "{{ item }}"
+        # One expression, so the value stays a mapping rather than rendered text.
         apps_containers_from_inventory: >-
-          {%- set apps = {} -%}
-          {%- for document in apps_storage_inventory_objects | default([]) -%}
-          {%- for name, guest in (document.containers | default({})).items() -%}
-          {%- set _ = apps.update({'apps/' ~ name: guest}) -%}
-          {%- endfor -%}
-          {%- endfor -%}
-          {{ apps }}
+          {{ dict(
+               _apps_guests | map(attribute='key') | map('regex_replace', '^', 'apps/')
+               | zip(_apps_guests | map(attribute='value'))) }}
+      vars:
+        _apps_guests: >-
+          {{ apps_storage_inventory_objects | default([])
+             | map(attribute='containers', default={}) | map('dict2items') | flatten }}
       loop: "{{ groups['proxmox'] | default([]) }}"
 
     - name: Project container-nesting guests onto their nodes
