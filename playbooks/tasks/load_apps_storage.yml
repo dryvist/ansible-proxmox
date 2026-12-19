@@ -3,15 +3,16 @@
 # by inventory_resolve. Keep the credentials and document bodies inside no_log
 # tasks; these objects are private Ansible inventory.
 
-- name: Read the app inventory key override and inventory bucket
+- name: Read the app inventory key override and object location
   ansible.builtin.set_fact:
     apps_storage_inventory_keys: >-
       {{ lookup('ansible.builtin.env', 'APPS_STORAGE_INVENTORY_KEYS')
          | default('', true) | split(',') | map('trim')
          | reject('equalto', '') | list }}
+    # The shared resolver owns the object location; reuse its effective URI.
     apps_storage_s3_uri: >-
-      {{ lookup('ansible.builtin.env', 'TOFU_INVENTORY_S3_URI')
-         | default('s3://iac-inventory/ansible_inventory.json', true) }}
+      {{ inventory_resolve_s3_effective
+         | default(lookup('ansible.builtin.env', 'TOFU_INVENTORY_S3_URI') | default('', true), true) }}
 
 - name: Initialize app inventory documents
   ansible.builtin.set_fact:
@@ -29,10 +30,12 @@
   ansible.builtin.assert:
     that:
       - inventory_resolve_object_storage.secret is defined
+      - apps_storage_s3_uri is match('^s3://[^/]+/')
     fail_msg: >-
       App inventory loading needs the object-storage credentials already read
       by inventory_resolve. Set APPS_STORAGE_INVENTORY_KEYS only to bypass
-      prefix listing; it does not replace the read credential.
+      prefix listing; it does not replace the read credential. The object location
+      comes from the shared resolver or TOFU_INVENTORY_S3_URI.
     quiet: true
   when: apps_storage_inventory_load_enabled | bool
 
