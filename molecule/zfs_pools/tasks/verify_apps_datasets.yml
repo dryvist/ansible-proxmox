@@ -55,7 +55,7 @@
         (apps_storage_sanoid_by_node | from_json)['test-node']['tank/apps/sample-app'].use_template
         == 'critical'
       - >-
-        ((apps_storage_datasets_by_node | from_json).test-node
+        ((apps_storage_datasets_by_node | from_json)['test-node']
          | selectattr('dataset', 'equalto', 'apps/sample-app/child')
          | map(attribute='replicated_effective') | first)
     fail_msg: "The app storage projection lost a dataset, snapshot policy, or inherited replication membership."

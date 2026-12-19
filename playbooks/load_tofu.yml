@@ -4,14 +4,6 @@
   become: false
   gather_facts: false
   tags: always
-  vars:
-    apps_storage_inventory_keys: >-
-      {{ lookup('ansible.builtin.env', 'APPS_STORAGE_INVENTORY_KEYS')
-         | default('', true) | split(',') | map('trim')
-         | reject('equalto', '') | list }}
-    apps_storage_s3_uri: >-
-      {{ lookup('ansible.builtin.env', 'TOFU_INVENTORY_S3_URI')
-         | default('s3://iac-inventory/ansible_inventory.json', true) }}
 
   tasks:
     # Inventory resolution (TOFU_INVENTORY_PATH -> RustFS via OpenBao ->
@@ -114,16 +106,7 @@
     - name: Inject OpenTofu per-node ZFS storage onto proxmox hosts
       ansible.builtin.add_host:
         name: "{{ item }}"
-        zfs_pools_from_tofu: >-
-          {{
-            _node_storage
-            | combine(
-                {'pools': (_node_storage.pools | default({}))
-                  | combine(_apps_storage_pools, recursive=True)},
-                recursive=True
-              )
-            if _apps_storage_pools | length > 0 else _node_storage
-          }}
+        zfs_pools_from_tofu: "{{ apps_storage_node_storage[hostvars[item].proxmox_node_name | default(item)] | default({}) }}"
         apps_storage_datasets_from_apps: >-
           {{ (apps_storage_datasets_by_node | from_json)
              [hostvars[item].proxmox_node_name | default(item)] | default([]) }}
@@ -137,11 +120,6 @@
         # which the per-host slice above cannot answer.
         node_storage_from_tofu: "{{ tofu_data.node_storage | default({}) }}"
       loop: "{{ groups['proxmox'] | default([]) }}"
-      vars:
-        _tofu_node_key: "{{ hostvars[item].proxmox_node_name | default(item) }}"
-        _node_storage: "{{ (tofu_data.node_storage | default({})).get(_tofu_node_key, {}) }}"
-        _apps_storage_pools: >-
-          {{ (apps_storage_pools_by_node | from_json).get(_tofu_node_key, {}) }}
       no_log: true
 
     # A node_storage entry is looked up by proxmox_node_name, so a node key
@@ -237,78 +215,8 @@
         containers_from_tofu: "{{ tofu_data.containers | default({}) }}"
       loop: "{{ groups['proxmox'] | default([]) }}"
 
-    # Membership in container_nesting_hosts comes from the generic
-    # `container-nesting` capability. Project only guests placed on this node;
-    # a VMID change therefore flows through inventory instead of a host_vars
-    # or group_vars list.
-    - name: Select container-nesting guests from published tags
-      ansible.builtin.set_fact:
-        load_tofu_container_nesting_guests: >-
-          {{
-            (tofu_data.containers | default({}) | dict2items)
-            | selectattr('value.tags', 'defined')
-            | selectattr('value.tags', 'contains', 'container-nesting')
-            | rejectattr('value.tags', 'contains', 'docker')
-            | list
-          }}
-
-    - name: Inject node-local container-nesting guest identities
-      ansible.builtin.add_host:
-        name: "{{ item }}"
-        lxc_features_service_vmids_from_tofu: >-
-          {{
-            dict(
-              (load_tofu_container_nesting_guests
-               | selectattr('value.node', 'defined')
-               | selectattr('value.node', 'equalto', _tofu_node_key)
-               | selectattr('value.ansible_pct_vmid', 'defined')
-               | map(attribute='key') | list)
-              | zip(
-                  load_tofu_container_nesting_guests
-                  | selectattr('value.node', 'defined')
-                  | selectattr('value.node', 'equalto', _tofu_node_key)
-                  | selectattr('value.ansible_pct_vmid', 'defined')
-                  | map(attribute='value.ansible_pct_vmid') | list
-                )
-            )
-          }}
-      vars:
-        _tofu_node_key: "{{ hostvars[item].proxmox_node_name | default(item) }}"
-      loop: "{{ groups['proxmox'] | default([]) }}"
-
-    - name: Add nodes hosting container-nesting guests to their capability group
-      ansible.builtin.add_host:
-        name: "{{ item }}"
-        groups:
-          - container_nesting_hosts
-      loop: "{{ groups['proxmox'] | default([]) }}"
-      when: >-
-        (hostvars[item].lxc_features_service_vmids_from_tofu
-         | default({}, true) | length) > 0
-      changed_when: false
-
-    - name: Validate container-nesting guests resolve to node-local VMIDs
-      ansible.builtin.assert:
-        that:
-          - >-
-            load_tofu_container_nesting_guests | length ==
-            (load_tofu_container_nesting_guests
-             | selectattr('value.node', 'defined')
-             | selectattr('value.ansible_pct_vmid', 'defined')
-             | list | length)
-          - >-
-            load_tofu_container_nesting_guests | length ==
-            (groups['proxmox'] | default([])
-             | map('extract', hostvars, 'lxc_features_service_vmids_from_tofu')
-             | select('defined') | map('length') | sum)
-        fail_msg: >-
-          Every non-Docker container tagged `container-nesting` must publish
-          its node and Ansible PCT VMID and resolve to exactly one Proxmox
-          host. Otherwise the root-only feature role would silently skip it.
-        success_msg: >-
-          All {{ load_tofu_container_nesting_guests | length }} tagged guests
-          resolve to node-local Proxmox feature targets.
-      when: load_tofu_container_nesting_guests | length > 0
+    - name: Project container-nesting guests onto their nodes
+      ansible.builtin.include_tasks: tasks/project_container_nesting.yml
 
     # The same pass-through for VMs. Absent before this, which is why a
     # host_vars expression could reach a container's dataset but never a VM's:
