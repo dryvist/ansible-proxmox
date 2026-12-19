@@ -55,13 +55,16 @@
          | dict2items | map(attribute='key') | list)
         == ['apps/existing', 'apps/sample-app', 'apps/sample-app/child']
       - >-
+        (apps_storage_node_storage | from_json)['test-node'].pools.tank.datasets
+        is mapping
+      - >-
         (apps_storage_sanoid_by_node | from_json)['test-node']['tank/apps/sample-app'].use_template
         == 'critical'
       - >-
         ((apps_storage_datasets_by_node | from_json)['test-node']
          | selectattr('dataset', 'equalto', 'apps/sample-app/child')
          | map(attribute='replicated_effective') | first)
-    fail_msg: "The app storage projection lost a dataset, snapshot policy, or inherited replication membership."
+    fail_msg: "The app storage projection lost a dataset, snapshot policy, node pool map, or inherited replication membership."
     quiet: true
 
 - name: Install a stateful zfs stub for create-only app dataset checks

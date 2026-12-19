@@ -106,7 +106,7 @@
     - name: Inject OpenTofu per-node ZFS storage onto proxmox hosts
       ansible.builtin.add_host:
         name: "{{ item }}"
-        zfs_pools_from_tofu: "{{ apps_storage_node_storage[hostvars[item].proxmox_node_name | default(item)] | default({}) }}"
+        zfs_pools_from_tofu: "{{ (apps_storage_node_storage | from_json)[hostvars[item].proxmox_node_name | default(item)] | default({}) }}"
         apps_storage_datasets_from_apps: >-
           {{ (apps_storage_datasets_by_node | from_json)
              [hostvars[item].proxmox_node_name | default(item)] | default([]) }}

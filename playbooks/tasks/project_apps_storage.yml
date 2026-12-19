@@ -157,16 +157,16 @@
           {%- set _ = out.append(target) -%}
         {%- endif -%}
       {%- endfor -%}
-      {{ out }}
+      {{ out | to_json }}
   when: apps_storage_datasets_effective_json | from_json | selectattr('replicated_effective') | list | length > 0
 
 - name: Require a recursive Syncoid pull over every replicated app dataset
   ansible.builtin.assert:
     that:
-      - apps_storage_unreplicated | length == 0
+      - apps_storage_unreplicated | from_json | length == 0
     fail_msg: >-
       App datasets marked replicated are not under any recursive Syncoid pull:
-      {{ apps_storage_unreplicated | join(', ') }}. Add the pull to the receiving
+      {{ apps_storage_unreplicated | from_json | join(', ') }}. Add the pull to the receiving
       node's syncoid_jobs first.
     quiet: true
   when: apps_storage_datasets_effective_json | from_json | selectattr('replicated_effective') | list | length > 0
@@ -231,5 +231,5 @@
               {'pools': base.get('pools', {}) | combine(pools, recursive=True)},
               recursive=True)}) -%}
       {%- endfor -%}
-      {{ out }}
+      {{ out | to_json }}
   no_log: true
