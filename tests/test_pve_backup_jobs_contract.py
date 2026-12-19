@@ -189,14 +189,20 @@ def test_w1700_job_is_disabled():
 
 
 def test_stop_mode_guests_are_excluded_from_the_snapshot_job():
+    for snapshot_id, stop_id in (
+        ("guests-pve-r540", "guests-pve-r540-stop"),
+        ("guests-pve-w5900", "guests-pve-w5900-stop"),
+    ):
+        snapshot = next(job for job in JOBS if job["id"] == snapshot_id)
+        stop = next(job for job in JOBS if job["id"] == stop_id)
+        assert stop["mode"] == "stop"
+        # The stop job selects the tagged guests by tag; the snapshot job
+        # excludes the same tag.
+        assert stop["tags"] == ["backup-stop-mode"]
+        assert "backup-stop-mode" in snapshot["exclude_tags"]
+
     snapshot = next(job for job in JOBS if job["id"] == "guests-pve-w5900")
-    stop = next(job for job in JOBS if job["id"] == "guests-pve-w5900-stop")
     assert {"prometheus", "splunk"} <= set(snapshot["exclude_names"])
-    assert stop["mode"] == "stop"
-    # The stop job selects the tagged guests by tag now, and the snapshot job
-    # excludes the same tag, so the split holds without naming anyone twice.
-    assert stop["tags"] == ["backup-stop-mode"]
-    assert "backup-stop-mode" in snapshot["exclude_tags"]
 
 
 def test_each_stop_job_pairs_with_its_snapshot_sibling():
