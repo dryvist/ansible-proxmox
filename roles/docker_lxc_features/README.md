@@ -9,10 +9,8 @@ host with `pct set`.
 
 ## Selection
 
-The role resolves candidate containers from `containers_from_tofu` and from
-`apps_containers_from_inventory`, the published app inventories' guests that
-`playbooks/load_tofu.yml` injects keyed `apps/<name>`: any container tagged
-`docker` is selected — the same rule
+The role resolves candidate containers from `containers_from_tofu`: any
+container tagged `docker` is selected — the same rule
 `playbooks/site/01a-docker-daemon.yml` uses to pin the fuse-overlayfs storage
 driver.
 
