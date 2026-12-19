@@ -57,13 +57,3 @@ provisioner:
               - database
           untagged:
             vmid: 90008
-        docker_lxc_features_test_apps_containers:
-          apps/crm:
-            vmid: 90101
-            tags:
-              - apps
-              - docker
-          apps/plain:
-            vmid: 90102
-            tags:
-              - apps
