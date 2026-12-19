@@ -120,7 +120,6 @@
         # which the per-host slice above cannot answer.
         node_storage_from_tofu: "{{ tofu_data.node_storage | default({}) }}"
       loop: "{{ groups['proxmox'] | default([]) }}"
-      no_log: true
 
     # A node_storage entry is looked up by proxmox_node_name, so a node key
     # that drifts from tofu's (a rename on one side only) resolves to an empty
