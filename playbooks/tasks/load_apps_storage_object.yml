@@ -25,6 +25,8 @@
           read_timeout: 60
           retries:
             max_attempts: 2
+      # Reading the published inventory changes nothing managed.
+      changed_when: false
       check_mode: false
       no_log: true
 
@@ -46,3 +48,4 @@
         path: "{{ apps_storage_object_temp.path }}"
         state: absent
       changed_when: false
+      check_mode: false
