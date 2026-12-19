@@ -11,8 +11,7 @@
   block:
     - name: Download app inventory object
       amazon.aws.s3_object:
-        bucket: >-
-          {{ apps_storage_s3_uri | regex_replace('^s3://([^/]+)/.*$', '\\1') }}
+        bucket: "{{ apps_storage_s3_uri | urlsplit('hostname') }}"
         object: "{{ apps_storage_object_key }}"
         dest: "{{ apps_storage_object_temp.path }}"
         mode: get

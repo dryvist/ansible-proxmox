@@ -41,8 +41,7 @@
 
 - name: List app inventory keys from the shared S3 bucket
   amazon.aws.s3_object_info:
-    bucket_name: >-
-      {{ (apps_storage_s3_uri | regex_replace('^s3://([^/]+)/.*$', '\\1')) }}
+    bucket_name: "{{ apps_storage_s3_uri | urlsplit('hostname') }}"
     prefix: apps/
     endpoint_url: "{{ inventory_resolve_object_storage.secret.S3_ENDPOINT }}"
     access_key: "{{ inventory_resolve_object_storage.secret.S3_ACCESS_KEY_ID }}"
@@ -80,7 +79,7 @@
       {{ apps_storage_inventory_keys
          if apps_storage_inventory_keys | length > 0
          else (apps_storage_s3_list.s3_keys | default([])
-               | select('match', '^apps/.+\\.json$') | list) }}
+               | select('match', '^apps/.+\.json$') | list) }}
   when: apps_storage_inventory_load_enabled | bool
   no_log: true
 
