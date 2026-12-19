@@ -1,0 +1,111 @@
+---
+# App inventory documents share the bucket and object-storage credentials used
+# by inventory_resolve. Keep the credentials and document bodies inside no_log
+# tasks; these objects are private Ansible inventory.
+
+- name: Read the app inventory key override and object location
+  ansible.builtin.set_fact:
+    apps_storage_inventory_keys: >-
+      {{ lookup('ansible.builtin.env', 'APPS_STORAGE_INVENTORY_KEYS')
+         | default('', true) | split(',') | map('trim')
+         | reject('equalto', '') | list }}
+    # The shared resolver owns the object location; reuse its effective URI.
+    apps_storage_s3_uri: >-
+      {{ inventory_resolve_s3_effective
+         | default(lookup('ansible.builtin.env', 'TOFU_INVENTORY_S3_URI') | default('', true), true) }}
+
+- name: Initialize app inventory documents
+  ansible.builtin.set_fact:
+    apps_storage_inventory_objects: []
+  no_log: true
+
+- name: Determine whether app inventory loading is enabled
+  ansible.builtin.set_fact:
+    apps_storage_inventory_load_enabled: >-
+      {{ tofu_inventory_resolved != (lookup('ansible.builtin.env', 'TOFU_INVENTORY_PATH') | default('', true))
+         or apps_storage_inventory_keys | length > 0 }}
+  no_log: true
+
+- name: Require the shared object-storage credential for app inventory reads
+  ansible.builtin.assert:
+    that:
+      - inventory_resolve_object_storage.secret is defined
+      - apps_storage_s3_uri is match('^s3://[^/]+/')
+    fail_msg: >-
+      App inventory loading needs the object-storage credentials already read
+      by inventory_resolve. Set APPS_STORAGE_INVENTORY_KEYS only to bypass
+      prefix listing; it does not replace the read credential. The object location
+      comes from the shared resolver or TOFU_INVENTORY_S3_URI.
+    quiet: true
+  when: apps_storage_inventory_load_enabled | bool
+
+- name: List app inventory keys from the shared S3 bucket
+  amazon.aws.s3_object_info:
+    bucket_name: >-
+      {{ (apps_storage_s3_uri | regex_replace('^s3://([^/]+)/.*$', '\\1')) }}
+    prefix: apps/
+    endpoint_url: "{{ inventory_resolve_object_storage.secret.S3_ENDPOINT }}"
+    access_key: "{{ inventory_resolve_object_storage.secret.S3_ACCESS_KEY_ID }}"
+    secret_key: "{{ inventory_resolve_object_storage.secret.S3_SECRET_ACCESS_KEY }}"
+    region: "{{ inventory_resolve_object_storage.secret.S3_REGION | default('us-east-1', true) }}"
+    aws_config:
+      connect_timeout: 10
+      read_timeout: 60
+      retries:
+        max_attempts: 2
+  register: apps_storage_s3_list
+  check_mode: false
+  ignore_errors: true
+  no_log: true
+  when:
+    - apps_storage_inventory_load_enabled | bool
+    - apps_storage_inventory_keys | length == 0
+
+- name: Require prefix listing or an explicit app inventory key list
+  ansible.builtin.assert:
+    that:
+      - apps_storage_inventory_keys | length > 0
+        or (apps_storage_s3_list is defined and not (apps_storage_s3_list.failed | default(false)))
+    fail_msg: >-
+      The apps/ prefix could not be listed. Supply comma-separated full object
+      keys with APPS_STORAGE_INVENTORY_KEYS when listing is not permitted.
+    quiet: true
+  when:
+    - apps_storage_inventory_load_enabled | bool
+    - apps_storage_inventory_keys | length == 0
+
+- name: Select app inventory keys from the list or explicit override
+  ansible.builtin.set_fact:
+    apps_storage_inventory_keys_effective: >-
+      {{ apps_storage_inventory_keys
+         if apps_storage_inventory_keys | length > 0
+         else (apps_storage_s3_list.s3_keys | default([])
+               | select('match', '^apps/.+\\.json$') | list) }}
+  when: apps_storage_inventory_load_enabled | bool
+  no_log: true
+
+- name: Validate app inventory object keys
+  ansible.builtin.assert:
+    that:
+      - item is match('^apps/[^/]+/[^/]+/[^/]+\\.json$')
+    fail_msg: "Every app inventory key must have the form apps/<area>/<kind>/<name>.json."
+    quiet: true
+  loop: "{{ apps_storage_inventory_keys_effective | default([]) }}"
+  loop_control:
+    index_var: apps_storage_key_index
+    label: "app inventory object {{ apps_storage_key_index + 1 }}"
+  when: apps_storage_inventory_load_enabled | bool
+  no_log: true
+
+- name: Read app inventory object {{ apps_storage_key_index + 1 }}
+  ansible.builtin.include_tasks: load_apps_storage_object.yml
+  loop: "{{ apps_storage_inventory_keys_effective | default([]) }}"
+  loop_control:
+    loop_var: apps_storage_object_key
+    index_var: apps_storage_key_index
+    label: "app inventory object {{ apps_storage_key_index + 1 }}"
+  when: apps_storage_inventory_load_enabled | bool
+  no_log: true
+
+- name: Project app storage declarations into the node storage contract
+  ansible.builtin.include_tasks: project_apps_storage.yml

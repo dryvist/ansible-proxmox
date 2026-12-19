@@ -71,6 +71,31 @@ Every declared dataset must set `quota` to a size or the explicit string
 key is missing, null, or empty. `none` reconciles to an unset quota
 (`zfs set quota=none`).
 
+### App datasets from private inventory
+
+`playbooks/load_tofu.yml` also reads app inventory objects under the `apps/`
+prefix in the same S3 bucket as the published OpenTofu inventory. Each object
+may publish `storage_datasets` as a list or map. The loader validates the node,
+pool, dataset, mountpoint, quota, ZFS properties, snapshot template, and
+replication flag, then merges each declaration into that node's existing
+`node_storage.pools.<pool>.datasets` map. The pool must already be declared in
+`node_storage`.
+
+App datasets are create-only. Missing datasets are created through the same
+dataset tasks as `node_storage`, with the declared quota, mountpoint, and
+properties applied at creation. Existing app datasets are left unchanged,
+including their quota and properties; this path never destroys, renames, or
+shrinks one. Their `snapshot_template` is added to the Sanoid policy map and
+must name a configured `sanoid_templates` entry.
+
+Replication is a recursive Syncoid pull declared in the receiving node's
+`syncoid_jobs`. A dataset marked `replicated: true`, or under an ancestor app
+dataset marked so, must sit at or under the source of one of those pulls, or the
+loader fails; the app inventory never chooses a replication target or adds
+Syncoid jobs. If S3 prefix listing is not granted, provide comma-separated full
+object keys through `APPS_STORAGE_INVENTORY_KEYS`; the normal object-storage
+read credential is still required to fetch them.
+
 ### Root dataset headroom
 
 The role derives `zfs_pools_root_dataset` from `findmnt`, unless a dataset is
