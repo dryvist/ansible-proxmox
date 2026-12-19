@@ -23,6 +23,17 @@
   tags:
     - docker_lxc_features
 
+# load_tofu.yml keys app inventory guests apps/<name>; the prefix stays unique
+# to them so the merge below can never let one source replace the other.
+- name: Assert no tofu inventory service uses the app inventory key prefix
+  ansible.builtin.assert:
+    that:
+      - (containers_from_tofu | default({})).keys() | select('match', 'apps/') | list | length == 0
+    fail_msg: "tofu inventory service names must not start with apps/; that prefix is reserved for app inventory guests."
+    quiet: true
+  tags:
+    - docker_lxc_features
+
 # Guests from the published app inventories, keyed apps/<name> by load_tofu.yml.
 - name: Select docker-tagged guests from published app inventories
   ansible.builtin.set_fact:
