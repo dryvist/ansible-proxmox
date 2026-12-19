@@ -214,6 +214,21 @@
         containers_from_tofu: "{{ tofu_data.containers | default({}) }}"
       loop: "{{ groups['proxmox'] | default([]) }}"
 
+    # App inventories publish their own guests; prefix the keys so they never
+    # collide with the shared inventory's in node-side roles.
+    - name: Inject app inventory container identity onto proxmox hosts
+      ansible.builtin.add_host:
+        name: "{{ item }}"
+        apps_containers_from_inventory: >-
+          {%- set apps = {} -%}
+          {%- for document in apps_storage_inventory_objects | default([]) -%}
+          {%- for name, guest in (document.containers | default({})).items() -%}
+          {%- set _ = apps.update({'apps/' ~ name: guest}) -%}
+          {%- endfor -%}
+          {%- endfor -%}
+          {{ apps }}
+      loop: "{{ groups['proxmox'] | default([]) }}"
+
     - name: Project container-nesting guests onto their nodes
       ansible.builtin.include_tasks: tasks/project_container_nesting.yml
 
