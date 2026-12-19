@@ -278,3 +278,55 @@
         domain_from_tofu: "{{ tofu_data.domain | default('') }}"
         cache_proxy_urls_from_tofu: "{{ tofu_data.cache_proxy_urls.apt_cache }}"
       loop: "{{ groups['proxmox'] | default([]) }}"
+
+# Each node renders its own syncoid jobs here, in its own variable context:
+# another host's jobs cannot be rendered from localhost because they read
+# hostvars themselves. No task in this play connects to a host.
+- name: Check Syncoid coverage of replicated app datasets
+  hosts: proxmox
+  become: false
+  gather_facts: false
+  any_errors_fatal: true
+  tags: always
+  vars:
+    apps_storage_replicated_present: >-
+      {{ hostvars['localhost'].apps_storage_datasets_effective_json | default('[]') | from_json
+         | selectattr('replicated_effective') | list | length > 0 }}
+
+  tasks:
+    # syncoid_pinned_jobs holds a node's static pulls when its syncoid_jobs also
+    # carries per-disk jobs; those are non-recursive and need node-time facts.
+    - name: Collect this node's recursive Syncoid pull sources
+      ansible.builtin.set_fact:
+        apps_storage_recursive_sources: >-
+          {%- set sources = [] -%}
+          {%- set default_options = syncoid_default_options | default('--recursive') -%}
+          {%- for job in syncoid_pinned_jobs | default(syncoid_jobs | default([])) -%}
+            {%- if '--recursive' in (job.options | default(default_options)) and ':' in job.source -%}
+              {%- set source_host = job.source.split(':')[0].split('@')[-1] -%}
+              {%- set source_node = (hostvars[source_host].proxmox_node_name | default(source_host))
+                                    if source_host in hostvars else source_host -%}
+              {%- set _ = sources.append(source_node ~ ':' ~ job.source.split(':', 1)[1]) -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {{ sources }}
+      when: apps_storage_replicated_present
+
+    - name: Check coverage once every proxmox node has published its sources
+      ansible.builtin.include_tasks: tasks/check_apps_storage_replication.yml
+      vars:
+        apps_storage_datasets_effective_json: "{{ hostvars['localhost'].apps_storage_datasets_effective_json | default('[]') }}"
+      run_once: true
+      when:
+        - apps_storage_replicated_present
+        - groups['proxmox'] | difference(ansible_play_hosts_all) | length == 0
+
+    - name: Report that a limited run cannot check Syncoid coverage
+      ansible.builtin.debug:
+        msg: >-
+          Syncoid coverage of replicated app datasets is checked only when every
+          proxmox node is in the run; this run is limited to {{ ansible_play_hosts_all | join(', ') }}.
+      run_once: true
+      when:
+        - apps_storage_replicated_present
+        - groups['proxmox'] | difference(ansible_play_hosts_all) | length > 0
