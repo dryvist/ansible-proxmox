@@ -144,7 +144,7 @@
         state: absent
       loop: >-
         {{ zfs_fault_alert_zed_subclasses
-           | map('regex_replace', '^(.*)$', '/etc/zfs/zed.d/\\1-zfs-fault-watch.sh')
+           | map('regex_replace', '^(.*)$', '/etc/zfs/zed.d/\1-zfs-fault-watch.sh')
            | list
            + ['/usr/local/bin/zfs-fault-alert.sh',
               '/usr/local/bin/zfs-missed-events-check.sh',

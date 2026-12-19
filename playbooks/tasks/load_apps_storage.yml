@@ -79,7 +79,7 @@
       {{ apps_storage_inventory_keys
          if apps_storage_inventory_keys | length > 0
          else (apps_storage_s3_list.s3_keys | default([])
-               | select('match', '^apps/.+\\.json$') | list) }}
+               | select('match', '^apps/.+\.json$') | list) }}
   when: apps_storage_inventory_load_enabled | bool
   no_log: true
 

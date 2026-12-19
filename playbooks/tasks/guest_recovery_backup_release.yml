@@ -29,7 +29,7 @@
     guest_recovery_vzdump_upids: >-
       {{ guest_recovery_vzdump_logs.results
          | selectattr('stdout', 'search',
-             'Starting Backup of VM ' ~ (vmid | string) ~ ' (?![\\s\\S]*Starting Backup of VM )')
+             'Starting Backup of VM ' ~ (vmid | string) ~ ' (?![\s\S]*Starting Backup of VM )')
          | map(attribute='item') | list }}
 
 - name: Report the tasks to stop
