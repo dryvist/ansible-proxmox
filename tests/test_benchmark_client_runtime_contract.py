@@ -25,8 +25,8 @@ def test_client_pins_and_verifies_gbench() -> None:
     plays = yaml.safe_load(PLAYBOOK.read_text())
     validation = next(play for play in plays if play["name"] == "Validate the benchmark client request")
     tools = validation["vars"]["benchmark_client_default_tools"]
-    assert tools["gbench"] == "0.5.0.post1"
-    assert tools["transformers"] == "5.24.0"
+    assert tools["gbench"] == "0.7.1"
+    assert tools["transformers"] == "5.27.1"
     assert tools["scipy"] == "1.18.1"
 
     tasks = yaml.safe_load(RUNTIME.read_text())

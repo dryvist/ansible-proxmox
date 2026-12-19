@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.74.1](https://github.com/dryvist/ansible-proxmox/compare/v2.74.0...v2.74.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **inventory:** take the app-inventory bucket from the object URI host ([#1574](https://github.com/dryvist/ansible-proxmox/issues/1574)) ([4d23780](https://github.com/dryvist/ansible-proxmox/commit/4d23780a61bb36d016601895bfd406f64c49a1d4))
+
 ## [2.74.0](https://github.com/dryvist/ansible-proxmox/compare/v2.73.0...v2.74.0) (2026-12-19)
 
 

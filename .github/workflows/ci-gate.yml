@@ -85,6 +85,8 @@ jobs:
           - 'roles/lxc_storage_mount_sizes/**'
           - 'tests/lxc_storage_mount_sizes/**'
           - 'tests/test_inventory_proxmox_host_connection.py'
+          - 'playbooks/tasks/load_apps_storage*.yml'
+          - 'tests/test_apps_storage_bucket_name.py'
           - '.github/workflows/ci-gate.yml'
           - '.github/workflows/molecule.yml'
           - '.github/workflows/_static-contracts.yml'
