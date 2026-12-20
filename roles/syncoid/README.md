@@ -51,7 +51,7 @@ set up out of band. The role schedules replication; it does not distribute keys.
 | ------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------- |
 | `syncoid_enabled`                           | `true`                               | Master enable                                                          |
 | `syncoid_jobs`                              | `[]`                                 | List of `{ name, source, target, options?, schedule? }`; empty = inert |
-| `syncoid_retired_replica_datasets`          | `[]`                                 | Literal `bulk/replica/…` paths destroyed when their pull job is gone   |
+| `syncoid_retired_replica_datasets`          | `[]`                                 | Literal `bulk/replica/…` paths destroyed once their pull job is gone   |
 | `syncoid_default_options`                   | `--recursive --no-sync-snap --quiet` | Applied when a job omits `options`                                     |
 | `syncoid_cron_hour` / `syncoid_cron_minute` | `2` / `17`                           | Schedule for the `default` group                                       |
 | `syncoid_extra_schedules`                   | `{}`                                 | Extra cadence groups (see below)                                       |
