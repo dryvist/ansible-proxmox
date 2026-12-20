@@ -135,7 +135,7 @@
         }
       }
     },
-    "node-c": {
+    "node-b": {
       "smb": {
         "group_name": "nas",
         "workgroup": "WORKGROUP",
