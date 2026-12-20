@@ -10,11 +10,11 @@
   },
   "ai-runner-01": {
    "node": "pve-w1700",
-   "vmid": 515020
+   "vmid": 500070
   },
   "ai-runner-pool-01": {
    "node": "pve-w5900",
-   "vmid": 515030
+   "vmid": 500080
   },
   "ansible": {
    "node": "pve-w1700",
@@ -54,15 +54,15 @@
   },
   "dify": {
    "node": "pve-w5900",
-   "vmid": 505010
+   "vmid": 500030
   },
-  "docker-504000": {
+  "docker-guest-alpha": {
    "node": "pve-w5900",
-   "vmid": 504000
+   "vmid": 500010
   },
-  "docker-504010": {
+  "docker-guest-beta": {
    "node": "pve-r540",
-   "vmid": 504010
+   "vmid": 500020
   },
   "docling-serve": {
    "node": "pve-r540",
@@ -122,7 +122,7 @@
   },
   "langflow": {
    "node": "pve-w5900",
-   "vmid": 505020
+   "vmid": 500040
   },
   "langfuse": {
    "node": "pve-r540",
@@ -130,7 +130,7 @@
   },
   "langgraph": {
    "node": "pve-w5900",
-   "vmid": 505040
+   "vmid": 500050
   },
   "lidarr": {
    "node": "pve-r540",
@@ -162,7 +162,7 @@
   },
   "llm-router-1": {
    "node": "pve-w5900",
-   "vmid": 512000
+   "vmid": 500060
   },
   "llm-router-2": {
    "node": "pve-r540",

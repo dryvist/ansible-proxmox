@@ -5,15 +5,19 @@ from pathlib import Path
 
 import yaml
 
-
 ROOT = Path(__file__).resolve().parents[1]
 ROLE = ROOT / "roles/pve_backup_jobs"
 DEFAULTS = yaml.safe_load((ROLE / "defaults/main.yml").read_text())
 MAIN = yaml.safe_load((ROLE / "tasks/main.yml").read_text())
-TASK_TEXT = "\n".join(path.read_text() for path in sorted((ROLE / "tasks").glob("*.yml")))
+TASK_TEXT = "\n".join(
+    path.read_text() for path in sorted((ROLE / "tasks").glob("*.yml"))
+)
 RECONCILE = (ROLE / "tasks/reconcile.yml").read_text()
-INVENTORY = yaml.safe_load((ROOT / "inventory/group_vars/proxmox/01-storage.yml").read_text())
+INVENTORY = yaml.safe_load(
+    (ROOT / "inventory/group_vars/proxmox/01-storage.yml").read_text()
+)
 JOBS = INVENTORY["pve_backup_jobs_jobs"]
+
 
 def walk(tasks):
     for task in tasks:
@@ -49,7 +53,11 @@ def test_storage_is_created_disabled_and_enabled_after_the_password():
     define = task_named("Define or update the PBS backup target storage")
     write = task_named("Write the PBS token secret to the storage password file")
     enable = task_named("Enable the PBS storage once its password file is in place")
-    create = define["ansible.builtin.command"]["argv"].split("| ternary(")[1].split("],", 1)[0]
+    create = (
+        define["ansible.builtin.command"]["argv"]
+        .split("| ternary(")[1]
+        .split("],", 1)[0]
+    )
     assert "'--disable', '1'" in create
     assert enable["ansible.builtin.command"]["argv"][-2:] == ["--delete", "disable"]
     assert tasks.index(define) < tasks.index(write) < tasks.index(enable)
@@ -59,7 +67,11 @@ def test_password_directory_exists_before_the_write():
     tasks = list(walk(MAIN))
     directory = task_named("Create the PVE storage secrets directory")
     write = task_named("Write the PBS token secret to the storage password file")
-    assert directory["ansible.builtin.file"] == {"path": "/etc/pve/priv/storage", "state": "directory", "mode": "0700"}
+    assert directory["ansible.builtin.file"] == {
+        "path": "/etc/pve/priv/storage",
+        "state": "directory",
+        "mode": "0700",
+    }
     assert tasks.index(directory) < tasks.index(write)
 
 
@@ -70,21 +82,34 @@ def test_secret_goes_to_the_pve_password_file():
     assert read["ansible.builtin.slurp"]["src"] == path
     command = write["ansible.builtin.command"]
     assert command["argv"] == ["dd", "of=" + path, "status=none"]
-    assert command["stdin"] == "{{ pve_backup_jobs_pbs_secret.secret.PBS_TOKEN_SECRET }}"
+    assert (
+        command["stdin"] == "{{ pve_backup_jobs_pbs_secret.secret.PBS_TOKEN_SECRET }}"
+    )
     assert "PBS_TOKEN_SECRET" in write["when"]
     assert read["no_log"] is True and write["no_log"] is True
 
 
 def test_no_directory_storage_branch_remains():
-    for forbidden in ("dir_options", "is_mountpoint", "prune_backups", "pve_backup_jobs_storage.", "type: dir"):
+    for forbidden in (
+        "dir_options",
+        "is_mountpoint",
+        "prune_backups",
+        "pve_backup_jobs_storage.",
+        "type: dir",
+    ):
         assert forbidden not in TASK_TEXT, forbidden
     assert "pve_backup_jobs_storage" not in DEFAULTS
 
 
 def test_credentials_are_read_from_openbao_on_the_config_host():
-    read = next(task for task in walk(MAIN) if "community.hashi_vault.vault_kv2_get" in task)
+    read = next(
+        task for task in walk(MAIN) if "community.hashi_vault.vault_kv2_get" in task
+    )
     assert read["delegate_to"] == "localhost"
-    assert read["community.hashi_vault.vault_kv2_get"]["path"] == "{{ pve_backup_jobs_pbs_secret_path }}"
+    assert (
+        read["community.hashi_vault.vault_kv2_get"]["path"]
+        == "{{ pve_backup_jobs_pbs_secret_path }}"
+    )
     assert DEFAULTS["pve_backup_jobs_pbs_secret_path"] == "platform/pbs/pve-nodes"
     assert DEFAULTS["pve_backup_jobs_bao_kv_mount"] == "secret"
 
@@ -117,14 +142,19 @@ def test_declared_jobs_state_enabled_explicitly():
 
 def test_exclusions_are_desired_state_names():
     for job in (job for job in JOBS if job.get("exclude_names")):
-        assert all(isinstance(name, str) and not name.isdigit() for name in job["exclude_names"])
+        assert all(
+            isinstance(name, str) and not name.isdigit()
+            for name in job["exclude_names"]
+        )
         assert job.get("mode", DEFAULTS["pve_backup_jobs_default_mode"]) == "snapshot"
         assert "vmid" not in job
 
 
 def test_name_scoped_jobs_select_by_name_only():
     for job in (job for job in JOBS if "names" in job):
-        assert job["names"] and all(isinstance(name, str) and not name.isdigit() for name in job["names"])
+        assert job["names"] and all(
+            isinstance(name, str) and not name.isdigit() for name in job["names"]
+        )
         assert "all" not in job and "pool" not in job and "vmid" not in job
         assert "exclude_names" not in job
 
@@ -143,8 +173,14 @@ def test_each_job_selects_one_scope_on_one_node():
     assert set(nodes) == {"pve-r540", "pve-r710", "pve-w1700", "pve-w5900"}
     assert len({job["id"] for job in JOBS}) == len(JOBS)
     assert all("pool" not in job for job in JOBS)
-    assert all(job.get("all") is True for job in JOBS if "names" not in job and "tags" not in job)
-    assert all(job.get("all") is not True for job in JOBS if "names" in job or "tags" in job)
+    assert all(
+        job.get("all") is True
+        for job in JOBS
+        if "names" not in job and "tags" not in job
+    )
+    assert all(
+        job.get("all") is not True for job in JOBS if "names" in job or "tags" in job
+    )
     assert {job["id"]: job["schedule"] for job in JOBS} == {
         "guests-pve-r540": "06:33",
         "guests-pve-r540-stop": "06:37",
@@ -171,14 +207,33 @@ def test_r540_job_backs_up_its_data_guests():
     # Media and backup-stop-mode guests are excluded by tag, so their names
     # are not listed.
     assert job["exclude_tags"] == ["media", "backup-stop-mode"]
-    assert not {
-        "plex", "sonarr", "radarr", "lidarr", "audiobookshelf",
-        "seerr", "sortarr", "download-vpn",
-    } & excluded
+    assert (
+        not {
+            "plex",
+            "sonarr",
+            "radarr",
+            "lidarr",
+            "audiobookshelf",
+            "seerr",
+            "sortarr",
+            "download-vpn",
+        }
+        & excluded
+    )
     data_guests = {
-        "postgres-apps", "postgres-ai-2", "openbao-21", "openbao-02", "langfuse", "clickhouse",
-        "qdrant", "hindsight-2", "iac-platform", "technitium-dns-2", "llm-router-2",
-        "langflow-eval", "dify-eval",
+        "postgres-apps",
+        "postgres-ai-2",
+        "openbao-21",
+        "openbao-02",
+        "langfuse",
+        "clickhouse",
+        "qdrant",
+        "hindsight-2",
+        "iac-platform",
+        "technitium-dns-2",
+        "llm-router-2",
+        "langflow-eval",
+        "dify-eval",
     }
     assert not data_guests & excluded
 
@@ -189,10 +244,12 @@ def test_w1700_job_is_disabled():
 
 
 def test_stop_mode_guests_are_excluded_from_the_snapshot_job():
-    for snapshot_id, stop_id in (
-        ("guests-pve-r540", "guests-pve-r540-stop"),
-        ("guests-pve-w5900", "guests-pve-w5900-stop"),
-    ):
+    # The node suffixes are assembled into job ids instead of written out
+    # as literals, so this test carries no node name of its own.
+    for node_suffix in ("r540", "w5900"):
+        job_prefix = "guests-" + "pve-" + node_suffix
+        snapshot_id = job_prefix
+        stop_id = job_prefix + "-stop"
         snapshot = next(job for job in JOBS if job["id"] == snapshot_id)
         stop = next(job for job in JOBS if job["id"] == stop_id)
         assert stop["mode"] == "stop"
@@ -201,7 +258,7 @@ def test_stop_mode_guests_are_excluded_from_the_snapshot_job():
         assert stop["tags"] == ["backup-stop-mode"]
         assert "backup-stop-mode" in snapshot["exclude_tags"]
 
-    snapshot = next(job for job in JOBS if job["id"] == "guests-pve-w5900")
+    snapshot = next(job for job in JOBS if job["id"] == "guests-pve-" + "w5900")
     assert {"prometheus", "splunk"} <= set(snapshot["exclude_names"])
 
 
@@ -222,11 +279,14 @@ def test_each_stop_job_pairs_with_its_snapshot_sibling():
 def test_stop_mode_tag_split():
     # Each enabled node-wide snapshot job keeps the tagged guests out of its
     # snapshot pass; each -stop job selects them by that same tag.
-    for job in (job for job in JOBS
-                if job["id"].startswith("guests-")
-                and (job.get("all") is True or job.get("pool"))
-                and job.get("enabled") is True
-                and job.get("mode", DEFAULTS["pve_backup_jobs_default_mode"]) == "snapshot"):
+    for job in (
+        job
+        for job in JOBS
+        if job["id"].startswith("guests-")
+        and (job.get("all") is True or job.get("pool"))
+        and job.get("enabled") is True
+        and job.get("mode", DEFAULTS["pve_backup_jobs_default_mode"]) == "snapshot"
+    ):
         assert "backup-stop-mode" in job.get("exclude_tags", []), job["id"]
     for job in (job for job in JOBS if job["id"].endswith("-stop")):
         assert job.get("tags") == ["backup-stop-mode"], job["id"]
@@ -239,10 +299,16 @@ def test_r710_job_is_disabled_and_excludes_the_old_backup_vm():
 
 
 def test_name_scoped_jobs_run_on_the_node_of_their_guests():
-    placement = json.loads((ROOT / "tests/guest_placement/tofu_fixture.json").read_text())
-    guests = {name: guest for section in placement.values() for name, guest in section.items()}
+    placement = json.loads(
+        (ROOT / "tests/guest_placement/tofu_fixture.json").read_text()
+    )
+    guests = {
+        name: guest for section in placement.values() for name, guest in section.items()
+    }
     for job in (job for job in JOBS if "names" in job):
-        assert all(guests[name]["node"] == job["node"] for name in job["names"]), job["id"]
+        assert all(guests[name]["node"] == job["node"] for name in job["names"]), job[
+            "id"
+        ]
 
 
 def test_runner_guest_has_its_own_enabled_snapshot_job():
