@@ -5,7 +5,7 @@
   gather_facts: false
 
   vars_files:
-    - ../../inventory/host_vars/node-d.yml
+    - ../../inventory/host_vars/pve-w5900.yml
 
   tasks:
     - name: Verify power-limit profile selection
