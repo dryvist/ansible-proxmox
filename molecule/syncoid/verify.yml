@@ -17,15 +17,15 @@
     ansible_virtualization_type: debian
     # The dataset the stub `zfs` reports present: the one path the guard may
     # destroy. Anything else must come back skipped (absent) or refused.
-    syncoid_retired_present_fixture: "bulk/replica/pve-r540/rpool/data/vm-515100-disk-0"
+    syncoid_retired_present_fixture: "bulk/replica/node-a/rpool/data/vm-515100-disk-0"
     # One refusal reason per entry, in order: wrong prefix, wildcard, snapshot
     # marker, '..' traversal, whitespace.
     syncoid_retired_bad_paths:
       - "bulk/vm-515100-disk-0"
-      - "bulk/replica/pve-r540/*"
-      - "bulk/replica/pve-r540/rpool/data/vm-515100-disk-0@snap"
+      - "bulk/replica/node-a/*"
+      - "bulk/replica/node-a/rpool/data/vm-515100-disk-0@snap"
       - "bulk/replica/../bulk"
-      - "bulk/replica/pve-r540/vm-515100-disk-0 with space"
+      - "bulk/replica/node-a/vm-515100-disk-0 with space"
 
   tasks:
     - name: Read the rendered syncoid wrapper
@@ -167,8 +167,8 @@
         # refusal cases below declare (a node namespace and its .../rpool).
         syncoid_retired_present_datasets:
           - "{{ syncoid_retired_present_fixture }}"
-          - "bulk/replica/pve-r540"
-          - "bulk/replica/pve-r540/rpool"
+          - "bulk/replica/node-a"
+          - "bulk/replica/node-a/rpool"
 
     - name: Reset the zfs stub command log
       ansible.builtin.copy:
@@ -218,7 +218,7 @@
       vars:
         syncoid_enabled: true
         syncoid_retired_replica_datasets:
-          - "bulk/replica/pve-r540/rpool/data/vm-515100-disk-1"
+          - "bulk/replica/node-a/rpool/data/vm-515100-disk-1"
 
     - name: Read the zfs stub command log for the absent-dataset case
       ansible.builtin.slurp:
@@ -231,7 +231,7 @@
           - not syncoid_retired_destroy.changed
           - >-
             (syncoid_retired_stub_log_absent.content | b64decode).splitlines()
-            == ['list -H -o name bulk/replica/pve-r540/rpool/data/vm-515100-disk-1']
+            == ['list -H -o name bulk/replica/node-a/rpool/data/vm-515100-disk-1']
         fail_msg: >-
           An absent dataset was not a clean skip. Stub log:
           {{ syncoid_retired_stub_log_absent.content | b64decode }}
@@ -253,34 +253,34 @@
     - name: Seed the zfs stub with the namespace children
       ansible.builtin.copy:
         content: |
-          bulk/replica/pve-r540 bulk/replica/pve-r540/rpool/data/vm-515100-disk-0
-          bulk/replica/pve-r540/rpool bulk/replica/pve-r540/rpool/data
+          bulk/replica/node-a bulk/replica/node-a/rpool/data/vm-515100-disk-0
+          bulk/replica/node-a/rpool bulk/replica/node-a/rpool/data
         dest: /tmp/syncoid-retired-children.txt
         mode: "0644"
 
     - name: Seed the zfs stub with a dataset that errors on list
       ansible.builtin.copy:
-        content: "bulk/replica/pve-r540/rpool/data/vm-515100-disk-2\n"
+        content: "bulk/replica/node-a/rpool/data/vm-515100-disk-2\n"
         dest: /tmp/syncoid-retired-error.txt
         mode: "0644"
 
     - name: Refuse each namespace path and the errored list
       ansible.builtin.include_tasks: tasks/verify_retired_destroy_refusal.yml
       loop:
-        - path: "bulk/replica/pve-r540"
+        - path: "bulk/replica/node-a"
           message: "has child datasets"
           log:
-            - "list -H -o name bulk/replica/pve-r540"
-            - "list -H -o name -r -d 1 -t filesystem,volume bulk/replica/pve-r540"
-        - path: "bulk/replica/pve-r540/rpool"
+            - "list -H -o name bulk/replica/node-a"
+            - "list -H -o name -r -d 1 -t filesystem,volume bulk/replica/node-a"
+        - path: "bulk/replica/node-a/rpool"
           message: "has child datasets"
           log:
-            - "list -H -o name bulk/replica/pve-r540/rpool"
-            - "list -H -o name -r -d 1 -t filesystem,volume bulk/replica/pve-r540/rpool"
-        - path: "bulk/replica/pve-r540/rpool/data/vm-515100-disk-2"
+            - "list -H -o name bulk/replica/node-a/rpool"
+            - "list -H -o name -r -d 1 -t filesystem,volume bulk/replica/node-a/rpool"
+        - path: "bulk/replica/node-a/rpool/data/vm-515100-disk-2"
           message: "ZFS LIST FAILED"
           log:
-            - "list -H -o name bulk/replica/pve-r540/rpool/data/vm-515100-disk-2"
+            - "list -H -o name bulk/replica/node-a/rpool/data/vm-515100-disk-2"
       loop_control:
         loop_var: syncoid_retired_case
 
@@ -297,6 +297,6 @@
         quiet: false
       vars:
         syncoid_retired_destroy_case_paths:
-          - "bulk/replica/pve-r540"
-          - "bulk/replica/pve-r540/rpool"
-          - "bulk/replica/pve-r540/rpool/data/vm-515100-disk-2"
+          - "bulk/replica/node-a"
+          - "bulk/replica/node-a/rpool"
+          - "bulk/replica/node-a/rpool/data/vm-515100-disk-2"

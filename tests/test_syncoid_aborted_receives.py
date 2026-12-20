@@ -8,9 +8,13 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = yaml.safe_load((ROOT / "roles/syncoid/tasks/aborted_receives.yml").read_text(encoding="utf-8"))
-DECLARED = yaml.safe_load(
-    (ROOT / "inventory/host_vars/pve-r710/05-aborted-replica-receives.yml").read_text(encoding="utf-8")
-)["syncoid_aborted_replica_receives"]
+DECLARED_CANDIDATES = []
+for path in sorted((ROOT / "inventory/host_vars").rglob("*.yml")):
+    values = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if "syncoid_aborted_replica_receives" in values:
+        DECLARED_CANDIDATES.append(values["syncoid_aborted_replica_receives"])
+assert len(DECLARED_CANDIDATES) == 1
+DECLARED = DECLARED_CANDIDATES[0]
 DEFAULTS = yaml.safe_load((ROOT / "roles/syncoid/defaults/main.yml").read_text(encoding="utf-8"))
 
 
@@ -34,11 +38,11 @@ def test_every_declared_dataset_passes_the_guard(name):
     [
         "bulk/backups/x",
         "bulk/databases",
-        "bulk/replica/pve-r540/subvol-1-disk-0@rebuild-final",
-        "bulk/replica/pve-r540/subvol-1-disk-0/%recv",
-        "bulk/replica/pve-r540/*",
+        "bulk/replica/node-a/subvol-1-disk-0@rebuild-final",
+        "bulk/replica/node-a/subvol-1-disk-0/%recv",
+        "bulk/replica/node-a/*",
         "bulk/replica/../backups",
-        "bulk/replica/pve-r540/a b",
+        "bulk/replica/node-a/a b",
     ],
 )
 def test_the_guard_refuses(name):

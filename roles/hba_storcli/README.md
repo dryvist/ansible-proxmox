@@ -13,7 +13,7 @@ Ships in the `ansible-proxmox` repository; applied via `playbooks/site.yml`
 or invoked directly:
 
 ```bash
-ansible-playbook playbooks/site.yml --limit pve-r540,localhost --tags hba_storcli
+ansible-playbook playbooks/site.yml --limit node-a,localhost --tags hba_storcli
 ```
 
 If `perccli64` is not already installed, the role downloads it itself from a

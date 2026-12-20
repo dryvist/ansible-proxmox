@@ -114,11 +114,11 @@ case "${0##*/}" in
         fi
         case "${2-}" in
             /cluster/resources)
-                printf '%s\\n' '[{"type":"lxc","vmid":123,"node":"pve-w1700"}]'
+                printf '%s\\n' '[{"type":"lxc","vmid":123,"node":"node-c"}]'
                 ;;
-            /nodes/pve-w1700/lxc/123/config)
+            /nodes/node-c/lxc/123/config)
                 if [ "$(state_value ct_exists)" != 1 ]; then
-                    printf '%s\\n' "Configuration file 'nodes/pve-w1700/lxc/123.conf' does not exist" >&2
+                    printf '%s\\n' "Configuration file 'nodes/node-c/lxc/123.conf' does not exist" >&2
                     exit 2
                 elif [ "$(state_value volume_owner)" = 123 ]; then
                     printf '%s\\n' '{"rootfs":"local-lvm:vm-123-disk-0,acl=1,size=8G,mountoptions=noatime","mp0":"local-zfs:vm-123-disk-1,mp=/data,backup=1","hostname":"oci-app","ostype":"debian","unprivileged":1,"digest":"test"}'
@@ -126,16 +126,16 @@ case "${0##*/}" in
                     printf '%s\\n' '{"rootfs":"local-lvm:vm-123-disk-0,acl=1,size=8G,mountoptions=noatime","hostname":"oci-app","ostype":"debian","unprivileged":1,"digest":"test"}'
                 fi
                 ;;
-            /nodes/pve-w1700/lxc/123/status/current)
+            /nodes/node-c/lxc/123/status/current)
                 if [ "$(state_value ct_exists)" != 1 ]; then
-                    printf '%s\\n' "Configuration file 'nodes/pve-w1700/lxc/123.conf' does not exist" >&2
+                    printf '%s\\n' "Configuration file 'nodes/node-c/lxc/123.conf' does not exist" >&2
                     exit 2
                 fi
                 printf '{"status":"%s"}\\n' "$(state_value ct_status)"
                 ;;
-            /nodes/pve-w1700/lxc/990000/config)
+            /nodes/node-c/lxc/990000/config)
                 if [ "$(state_value holder_exists)" != 1 ]; then
-                    printf '%s\\n' "Configuration file 'nodes/pve-w1700/lxc/990000.conf' does not exist" >&2
+                    printf '%s\\n' "Configuration file 'nodes/node-c/lxc/990000.conf' does not exist" >&2
                     exit 2
                 elif [ "$(state_value volume_owner)" = 990000 ]; then
                     printf '%s\\n' '{"rootfs":"local-lvm:vm-990000-disk-0,size=8G","mp0":"local-zfs:vm-123-disk-1,mp=/data,backup=1"}'
@@ -143,7 +143,7 @@ case "${0##*/}" in
                     printf '%s\\n' '{"rootfs":"local-lvm:vm-990000-disk-0,size=8G"}'
                 fi
                 ;;
-            /nodes/pve-w1700/lxc/123/snapshot)
+            /nodes/node-c/lxc/123/snapshot)
                 printf '%s\\n' '[{"name":"current"}]'
                 ;;
             /storage)
@@ -158,12 +158,12 @@ case "${0##*/}" in
                 ;;
             /cluster/replication)
                 if [ "$(state_value replication_exists)" = 1 ]; then
-                    printf '%s\\n' '[{"id":"123-0","source":"pve-w1700","target":"pve-w1701","enabled":1}]'
+                    printf '%s\\n' '[{"id":"123-0","source":"node-c","target":"pve-w1701","enabled":1}]'
                 else
                     printf '%s\\n' '[]'
                 fi
                 ;;
-            /cluster/ha/rules|/nodes/pve-w1700/replication)
+            /cluster/ha/rules|/nodes/node-c/replication)
                 printf '%s\\n' '[]'
                 ;;
             *)
@@ -277,7 +277,7 @@ def run_oci_app_upgrade(
         oci-test:
           ansible_connection: local
           ansible_become: false
-          proxmox_node_name: pve-w1700
+          proxmox_node_name: node-c
 """
         )
         environment = {

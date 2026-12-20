@@ -89,12 +89,12 @@
 - name: Select a representative Proxmox host outside the mapped set
   ansible.builtin.assert:
     that:
-      - groups['proxmox'] | difference(['pve-w5900']) | length > 0
+      - groups['proxmox'] | difference(['node-d']) | length > 0
     fail_msg: The inventory needs one Proxmox host outside the mapped set.
 
 - name: Select a representative Proxmox host outside the mapped set
   ansible.builtin.set_fact:
-    access_negative_host: "{{ (groups['proxmox'] | difference(['pve-w5900']) | first) }}"
+    access_negative_host: "{{ (groups['proxmox'] | difference(['node-d']) | first) }}"
 
 - name: Verify the same certificate is refused outside the mapped set
   ansible.builtin.command:

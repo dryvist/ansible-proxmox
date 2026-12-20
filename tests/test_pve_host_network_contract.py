@@ -71,16 +71,16 @@ class PveHostNetworkContractTest(unittest.TestCase):
         self.assertIn("item.name | default('', true) | trim | length > 0", handler["when"])
 
     def test_inventory_supplies_mac_and_stable_name_for_each_pinned_node(self):
-        host_vars = [
-            ROOT / "inventory/host_vars/pve-r540.yml",
-            ROOT / "inventory/host_vars/pve-r710/00-core.yml",
-            ROOT / "inventory/host_vars/pve-w5900.yml",
-            ROOT / "inventory/host_vars/pve-w1700/00-core.yml",
-        ]
+        host_vars_root = ROOT / "inventory/host_vars"
+        pinned = []
+        for path in sorted(host_vars_root.rglob("*.yml")):
+            values = read_yaml(path) or {}
+            if {"pve_host_network_uplink", "pve_host_network_uplink_mac"} <= set(values):
+                pinned.append(values)
 
-        for path in host_vars:
-            with self.subTest(path=path):
-                values = read_yaml(path)
+        self.assertEqual(len(pinned), 4)
+        for values in pinned:
+            with self.subTest():
                 self.assertRegex(values["pve_host_network_uplink"], NAME_PATTERN)
                 self.assertRegex(values["pve_host_network_uplink_mac"], MAC_PATTERN)
 
@@ -219,20 +219,23 @@ class PveHostNetworkContractTest(unittest.TestCase):
         self.assertNotRegex(serialized, r"\bansible\.builtin\.reboot\b")
 
     def test_wake_on_lan_uses_the_same_stable_alias(self):
-        for path in (
-            ROOT / "inventory/host_vars/pve-w5900.yml",
-            ROOT / "inventory/host_vars/pve-w1700/00-core.yml",
-        ):
-            with self.subTest(path=path):
-                values = read_yaml(path)
-                if values.get("wol_enable_enabled"):
-                    self.assertEqual(
-                        values["wol_enable_interface"],
-                        values["pve_host_network_uplink"],
-                    )
-                    self.assertEqual(
-                        values["wol_enable_mac"], "{{ pve_host_network_uplink_mac }}"
-                    )
+        host_vars_root = ROOT / "inventory/host_vars"
+        enabled = []
+        for path in sorted(host_vars_root.rglob("*.yml")):
+            values = read_yaml(path) or {}
+            if values.get("wol_enable_enabled"):
+                enabled.append(values)
+
+        self.assertEqual(len(enabled), 2)
+        for values in enabled:
+            with self.subTest():
+                self.assertEqual(
+                    values["wol_enable_interface"],
+                    values["pve_host_network_uplink"],
+                )
+                self.assertEqual(
+                    values["wol_enable_mac"], "{{ pve_host_network_uplink_mac }}"
+                )
 
     def test_wake_on_lan_resolves_the_current_name_from_the_pinned_mac(self):
         tasks = read_yaml(ROOT / "roles/wol_enable/tasks/main.yml")

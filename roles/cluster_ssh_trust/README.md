@@ -8,14 +8,14 @@ cluster. Two independent halves of that trust, both repaired here:
   this, root SSH between nodes (syncoid replication, `pvecm`, live migration)
   fails with _Host key verification failed_ — after a node rename/reinstall
   (`pve` renamed to `node-a`), or when a peer is trusted by name but native
-  migration connects by IP (observed live: `pve-w5900` -> `pve-r540` failed
+  migration connects by IP (observed live: `node-d` -> `node-a` failed
   by IP, worked by name).
 - Repairs the pmxcfs-shared `/etc/pve/priv/authorized_keys` if THIS node's
   own public key has dropped out of it. Current PVE gives every node its own
   per-node keypair (`/root/.ssh/id_rsa` is a real file, not a shared
   symlink); `pvecm updatecerts` is what folds each node's pubkey into that
   shared file. If a node's entry silently disappears from it — observed
-  live on `pve-w1700`, `id_rsa` itself untouched — the node can no longer
+  live on `node-c`, `id_rsa` itself untouched — the node can no longer
   authenticate outbound or be authenticated to, and native `qmigrate` fails
   with _Permission denied (publickey,password)_ / _Can't connect to
   destination address using public key_.
@@ -56,7 +56,7 @@ ansible-galaxy install -r requirements.yml
   every peer's management IP — the exact connection native migration/`pvecm`
   make — and fails closed if any peer is still unreachable. The two checks
   above can both pass while one specific peer pair is still broken (that is
-  exactly what `pve-w5900` -> `pve-r540` was), so this is the real proof,
+  exactly what `node-d` -> `node-a` was), so this is the real proof,
   not an inference from the other two.
 - A peer that Ansible already found unreachable gathering facts for this run
   (`cluster_ssh_trust_unreachable_peers`) is excluded from that by-IP proof,

@@ -1,377 +1,377 @@
 {
  "containers": {
   "agent-exec": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 515000
   },
   "agentgateway": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 516000
   },
   "ai-runner-01": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 515020
   },
   "ai-runner-pool-01": {
-   "node": "pve-w5900",
+   "node": "node-d",
    "vmid": 515030
   },
   "ansible": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 100
   },
   "apt-cacher-ng": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 106
   },
   "authelia": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 100050
   },
   "audiobookshelf": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 703050
   },
   "clickhouse": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 406000
   },
   "cribl-edge-01": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 423000
   },
   "cribl-edge-02": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 423010
   },
   "cribl-stream-01": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 425000
   },
   "cribl-stream-02": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 425010
   },
   "dify": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 505010
   },
   "docling-serve": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 505060
   },
   "download-vpn": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 725140
   },
   "glance": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 605050
   },
   "grafana": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 410040
   },
   "haproxy": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 421000
   },
   "hermes-agent": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 517000
   },
   "hermes-donna": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 517010
   },
   "hermes-ui": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 505050
   },
   "hindsight-1": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 518000
   },
   "hindsight-2": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 518010
   },
   "homarr": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 605030
   },
   "homeassistant": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 120
   },
   "homepage": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 605040
   },
   "idrac-kvm": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 251
   },
   "langflow": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 505020
   },
   "langfuse": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 405000
   },
   "langgraph": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 505040
   },
   "lidarr": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 715440
   },
   "llamaindex": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 515010
   },
   "llm-ada-lovelace-6X-16G": {
-   "node": "pve-w5900",
+   "node": "node-d",
    "vmid": 503020
   },
   "llm-blackwell-7-96GB-medium": {
-   "node": "pve-w5900",
+   "node": "node-d",
    "vmid": 503030
   },
   "llm-fast": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 503000
   },
   "llm-light": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 503010
   },
   "llm-redis-1": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 513000
   },
   "llm-router-1": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 512000
   },
   "llm-router-2": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 512010
   },
   "llm-router-3": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 512020
   },
   "mailpit": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 110
   },
   "mssql": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 130
   },
   "n8n": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 505030
   },
   "nautobot": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 605000
   },
   "nginx-proxy-manager": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 170
   },
   "ntfy": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 111
   },
   "open-webui": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 505000
   },
   "openbao-01": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 110040
   },
   "openbao-02": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 110140
   },
   "openbao-10": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 110010
   },
   "openbao-20": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 110020
   },
   "openbao-21": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 110021
   },
   "openbao-30": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 110030
   },
   "openbao-31": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 110031
   },
   "openbao-41": {
-   "node": "pve-w5900",
+   "node": "node-d",
    "vmid": 110041
   },
   "openbao-42": {
-   "node": "pve-w5900",
+   "node": "node-d",
    "vmid": 110042
   },
   "phoenix": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 407000
   },
   "plex": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 703040
   },
   "postgres": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 303000
   },
   "postgres-ai-1": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 519000
   },
   "postgres-ai-2": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 519010
   },
   "postgres-apps": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 602000
   },
   "prometheus": {
-   "node": "pve-w5900",
+   "node": "node-d",
    "vmid": 195
   },
   "pve-scripts-local": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 102
   },
   "qdrant": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 514000
   },
   "radarr": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 715340
   },
   "s3": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 202000
   },
   "seerr": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 736030
   },
   "sonarr": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 715240
   },
   "sortarr": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 736040
   },
   "splunk-mgmt": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 199
   },
   "squid": {
-   "node": "pve-w5900",
+   "node": "node-d",
    "vmid": 515040
   },
   "status": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 605060
   },
   "technitium-30": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 5310030
   },
   "technitium-dns-2": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 5310010
   },
   "traefik-10": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 100010
   },
   "traefik-30": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 100030
   },
   "unifi-metrics": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 415040
   },
   "vikunja": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 605010
   },
   "zammad": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 605020
   }
  },
  "docker_vms": {
   "docker-host": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 250
   },
   "docker-host-540": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 915100
   },
   "iac-platform": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 110130
   }
  },
  "splunk_vm": {
   "splunk": {
-   "node": "pve-w1700",
+   "node": "node-c",
    "vmid": 200
   }
  },
  "vms": {
   "docker-host": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 250
   },
   "docker-host-540": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 915100
   },
   "iac-platform": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 110130
   },
   "pbs": {
-   "node": "pve-r710",
+   "node": "node-b",
    "vmid": 240
   },
   "win10-vdi": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 995110
   },
   "win11-vdi": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 995111
   },
   "win25-vdi": {
-   "node": "pve-r540",
+   "node": "node-a",
    "vmid": 995112
   }
  }

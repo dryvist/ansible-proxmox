@@ -124,4 +124,4 @@
         fail_msg: >-
           roles/sanoid/tasks/main.yml must start by including syncoid's pvesr_guests.yml
           (tagged and applied sanoid), and that file must set syncoid_pvesr_guest_ids;
-          otherwise syncoid_jobs on pve-r710 cannot be evaluated by the sanoid role.
+          otherwise syncoid_jobs on node-b cannot be evaluated by the sanoid role.

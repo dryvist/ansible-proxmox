@@ -31,16 +31,16 @@ for a different guest, the job would silently protect that new guest instead.
 
 ```yaml
 # Fleet standard: every guest on one node.
-- id: guests-pve-r540
+- id: guests-node-a
   all: true
-  node: pve-r540
+  node: node-a
   storage: guests
   schedule: "06:00"
 
 # Scoped alternative: one pool on one node.
-- id: platform-pve-r540
+- id: platform-node-a
   pool: platform
-  node: pve-r540
+  node: node-a
   storage: guests
   schedule: "06:00"
 ```

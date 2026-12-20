@@ -28,8 +28,8 @@
           {%- endfor -%}
           {#- now inject the three real mismatches measured on 2026-09-09 -#}
           {%- set _ = m.update({
-                (tofu_data.containers['openbao-20'].vmid | string): 'pve-r710',
-                (tofu_data.containers['openbao-21'].vmid | string): 'pve-w1700'}) -%}
+                (tofu_data.containers['openbao-20'].vmid | string): 'node-b',
+                (tofu_data.containers['openbao-21'].vmid | string): 'node-c'}) -%}
           {{ m }}
 
     - name: Run the comparison exactly as the playbook does

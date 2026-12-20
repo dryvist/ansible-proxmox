@@ -8,9 +8,13 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = yaml.safe_load((ROOT / "roles/syncoid/tasks/retired_snapshots.yml").read_text(encoding="utf-8"))
-DECLARED = yaml.safe_load(
-    (ROOT / "inventory/host_vars/pve-r710/04-retired-replica-snapshots.yml").read_text(encoding="utf-8")
-)["syncoid_retired_replica_snapshots"]
+DECLARED_CANDIDATES = []
+for path in sorted((ROOT / "inventory/host_vars").rglob("*.yml")):
+    values = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if "syncoid_retired_replica_snapshots" in values:
+        DECLARED_CANDIDATES.append(values["syncoid_retired_replica_snapshots"])
+assert len(DECLARED_CANDIDATES) == 1
+DECLARED = DECLARED_CANDIDATES[0]
 
 
 def _accepted(name):
@@ -27,15 +31,15 @@ def test_every_declared_snapshot_passes_the_guard(name):
 @pytest.mark.parametrize(
     "name",
     [
-        "bulk/replica/pve-r540/subvol-1-disk-0@autosnap_2026-11-01_00:00:01_daily",
+        "bulk/replica/node-a/subvol-1-disk-0@autosnap_2026-11-01_00:00:01_daily",
         "bulk/backups/x@rebuild-final",
         "bulk/databases@rebuild-final",
-        "bulk/replica/pve-r540/subvol-1-disk-0",
-        "bulk/replica/pve-r540/*@rebuild-final",
-        "bulk/replica/pve-r540/subvol-1-disk-0@rebuild*",
+        "bulk/replica/node-a/subvol-1-disk-0",
+        "bulk/replica/node-a/*@rebuild-final",
+        "bulk/replica/node-a/subvol-1-disk-0@rebuild*",
         "bulk/replica/../backups@rebuild-final",
-        "bulk/replica/pve-r540/subvol-1-disk-0@a b",
-        "bulk/replica/pve-r540/subvol-1-disk-0@a@b",
+        "bulk/replica/node-a/subvol-1-disk-0@a b",
+        "bulk/replica/node-a/subvol-1-disk-0@a@b",
     ],
 )
 def test_the_guard_refuses(name):

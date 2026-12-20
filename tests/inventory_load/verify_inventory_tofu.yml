@@ -175,7 +175,7 @@
           Replica retention defaults, the lean template, or the job class
           overrides did not reach the inventory.
 
-    # The photos replica is pulled by pve-w1700 into backup/replica: exactly
+    # The photos replica is pulled by node-c into backup/replica: exactly
     # one Proxmox host may declare it, the pull excludes the immich cache
     # from the transfer and keeps --recursive a separate word (the sanoid
     # role splits options to decide recursive pruning), the backup node runs
@@ -205,7 +205,7 @@
           a cron trigger with replica pruning enabled, and the primary node
           must not declare it. Jobs seen: {{ photos_replica_jobs }}.
       vars:
-        photos_replica_host: pve-w1700
+        photos_replica_host: node-c
         photos_replica_jobs: >-
           {{ groups['proxmox'] | map('extract', hostvars)
              | selectattr('syncoid_jobs', 'defined')
@@ -223,7 +223,7 @@
           - hostvars[storage_source_host].sanoid_datasets['bulk/appdata'].recursive == 'yes'
           - "'bulk/home-videos' in hostvars[storage_source_host].sanoid_datasets"
           # The immich thumbnail cache under bulk/photos is machine-generated
-          # churn: no snapshots at the source, and the pve-w1700 replica pull
+          # churn: no snapshots at the source, and the node-c replica pull
           # excludes it from the transfer, so neither copy carries it.
           - hostvars[storage_source_host].sanoid_datasets['bulk/photos/immich-cache'].use_template == 'scratch'
           - "'bulk/object/subvol-902000-disk-1' in hostvars[storage_source_host].sanoid_datasets"

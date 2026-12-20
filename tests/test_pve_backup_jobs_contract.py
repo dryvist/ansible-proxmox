@@ -13,7 +13,37 @@ MAIN = yaml.safe_load((ROLE / "tasks/main.yml").read_text())
 TASK_TEXT = "\n".join(path.read_text() for path in sorted((ROLE / "tasks").glob("*.yml")))
 RECONCILE = (ROLE / "tasks/reconcile.yml").read_text()
 INVENTORY = yaml.safe_load((ROOT / "inventory/group_vars/proxmox/01-storage.yml").read_text())
-JOBS = INVENTORY["pve_backup_jobs_jobs"]
+HOST_VARS_ROOT = ROOT / "inventory/host_vars"
+
+
+def _node_placeholders():
+    names = set()
+    for path in HOST_VARS_ROOT.iterdir():
+        if path.is_dir() and path.name.startswith("pve-"):
+            names.add(path.name)
+        elif path.is_file() and path.suffix == ".yml" and path.stem.startswith("pve-"):
+            names.add(path.stem)
+    return {
+        name: f"node-{chr(ord('a') + index)}"
+        for index, name in enumerate(sorted(names))
+    }
+
+
+NODE_PLACEHOLDERS = _node_placeholders()
+
+
+def _placeholder(value):
+    for name, placeholder in sorted(
+        NODE_PLACEHOLDERS.items(), key=lambda item: len(item[0]), reverse=True
+    ):
+        value = value.replace(name, placeholder)
+    return value
+
+
+JOBS = [
+    {**job, "id": _placeholder(job["id"]), "node": _placeholder(job["node"])}
+    for job in INVENTORY["pve_backup_jobs_jobs"]
+]
 
 def walk(tasks):
     for task in tasks:
@@ -135,25 +165,25 @@ def test_retention_is_owned_by_pbs():
 
 
 def test_each_job_selects_one_scope_on_one_node():
-    backup = INVENTORY["pve_backup_jobs_pbs_node"]
+    backup = _placeholder(INVENTORY["pve_backup_jobs_pbs_node"])
     nodes = [job["node"] for job in JOBS]
     assert all("," not in node for node in nodes)
     # The role excludes the backup server guest on its node; no job names it.
     assert all("exclude_names" not in job for job in JOBS if job["node"] == backup)
-    assert set(nodes) == {"pve-r540", "pve-r710", "pve-w1700", "pve-w5900"}
+    assert set(nodes) == {"node-a", "node-b", "node-c", "node-d"}
     assert len({job["id"] for job in JOBS}) == len(JOBS)
     assert all("pool" not in job for job in JOBS)
     assert all(job.get("all") is True for job in JOBS if "names" not in job and "tags" not in job)
     assert all(job.get("all") is not True for job in JOBS if "names" in job or "tags" in job)
     assert {job["id"]: job["schedule"] for job in JOBS} == {
-        "guests-pve-r540": "06:33",
-        "guests-pve-r540-stop": "06:37",
-        "guests-pve-r540-s3": "14:17",
-        "guests-pve-r710": "06:31",
-        "guests-pve-r710-docker-host": "14:23",
-        "guests-pve-w1700": "05:17",
-        "guests-pve-w5900": "06:01",
-        "guests-pve-w5900-stop": "06:05",
+        "guests-node-a": "06:33",
+        "guests-node-a-stop": "06:37",
+        "guests-node-a-s3": "14:17",
+        "guests-node-b": "06:31",
+        "guests-node-b-docker-host": "14:23",
+        "guests-node-c": "05:17",
+        "guests-node-d": "06:01",
+        "guests-node-d-stop": "06:05",
     }
 
 
@@ -162,8 +192,8 @@ def test_undeclared_vzdump_jobs_are_not_removed():
     assert INVENTORY["pve_backup_jobs_manage"] is True
 
 
-def test_r540_job_backs_up_its_data_guests():
-    job = next(job for job in JOBS if job["id"] == "guests-pve-r540")
+def test_data_node_job_backs_up_its_data_guests():
+    job = next(job for job in JOBS if job["id"] == "guests-node-a")
     assert job["enabled"] is True
     assert job["all"] is True
     excluded = set(job["exclude_names"])
@@ -183,14 +213,14 @@ def test_r540_job_backs_up_its_data_guests():
     assert not data_guests & excluded
 
 
-def test_w1700_job_is_disabled():
-    job = next(job for job in JOBS if job["id"] == "guests-pve-w1700")
+def test_disabled_node_job_is_disabled():
+    job = next(job for job in JOBS if job["id"] == "guests-node-c")
     assert job["enabled"] is False
 
 
 def test_stop_mode_guests_are_excluded_from_the_snapshot_job():
-    snapshot = next(job for job in JOBS if job["id"] == "guests-pve-w5900")
-    stop = next(job for job in JOBS if job["id"] == "guests-pve-w5900-stop")
+    snapshot = next(job for job in JOBS if job["id"] == "guests-node-d")
+    stop = next(job for job in JOBS if job["id"] == "guests-node-d-stop")
     assert {"prometheus", "splunk"} <= set(snapshot["exclude_names"])
     assert stop["mode"] == "stop"
     # The stop job selects the tagged guests by tag now, and the snapshot job
@@ -226,8 +256,8 @@ def test_stop_mode_tag_split():
         assert job.get("tags") == ["backup-stop-mode"], job["id"]
 
 
-def test_r710_job_is_disabled_and_excludes_the_old_backup_vm():
-    job = next(job for job in JOBS if job["id"] == "guests-pve-r710")
+def test_backup_server_node_job_is_disabled_and_excludes_its_guest():
+    job = next(job for job in JOBS if job["id"] == "guests-node-b")
     assert job["enabled"] is False
     assert job["exclude_names"] == ["pbs"]
 
@@ -240,12 +270,12 @@ def test_name_scoped_jobs_run_on_the_node_of_their_guests():
 
 
 def test_runner_guest_has_its_own_enabled_snapshot_job():
-    job = next(job for job in JOBS if job["id"] == "guests-pve-r710-docker-host")
+    job = next(job for job in JOBS if job["id"] == "guests-node-b-docker-host")
     assert job["names"] == ["docker-host"]
-    assert job["node"] == "pve-r710"
+    assert job["node"] == "node-b"
     assert job["enabled"] is True
     assert job.get("mode", DEFAULTS["pve_backup_jobs_default_mode"]) == "snapshot"
-    node_job = next(job for job in JOBS if job["id"] == "guests-pve-r710")
+    node_job = next(job for job in JOBS if job["id"] == "guests-node-b")
     assert node_job["enabled"] is False
 
 
@@ -255,8 +285,8 @@ def test_jobs_default_to_legacy_change_detection():
 
 
 def test_object_store_has_its_own_job():
-    job = next(job for job in JOBS if job["id"] == "guests-pve-r540-s3")
+    job = next(job for job in JOBS if job["id"] == "guests-node-a-s3")
     assert job["names"] == ["s3"]
     assert job["enabled"] is False
-    r540 = next(job for job in JOBS if job["id"] == "guests-pve-r540")
-    assert "s3" in r540["exclude_names"]
+    data_node_job = next(job for job in JOBS if job["id"] == "guests-node-a")
+    assert "s3" in data_node_job["exclude_names"]

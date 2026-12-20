@@ -91,7 +91,7 @@ def test_failure_with_volume_on_holder_moves_it_back(
 ) -> None:
     # The first read after the move-out fails, before the destroy starts.
     result = run_oci_app_upgrade(
-        dry_run=False, fail="pvesh get /nodes/pve-w1700/lxc/123/config", fail_owner="990000"
+        dry_run=False, fail="pvesh get /nodes/node-c/lxc/123/config", fail_owner="990000"
     )
     assert result.returncode != 0, result.stdout
     logged_argv = [shlex.split(line) for line in oci_command_log.read_text().splitlines()]

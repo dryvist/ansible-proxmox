@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""Pin the photos replica location: pve-r710 must not pull it, pve-w1700 must.
+"""Pin the photos replica location and the source snapshot policy.
 
 The photos namespace on the storage node (``bulk/photos``) is irreplaceable
-personal data; its second copy is a syncoid pull on the always-on backup node
-pve-w1700, landing under ``backup/replica``. Two failure modes are refused
-here:
+personal data; its second copy is a syncoid pull on one backup node, landing
+under ``backup/replica``. Two failure modes are refused here:
 
-- any syncoid job under ``inventory/host_vars/pve-r710*`` whose name, source
-  or target names ``photos``. A second pull host silently forks the backup
-  story, and a replica whose job is gone ages in place while its local
-  autosnaps make it look current (the trap the r710 job list documents).
-- the pve-w1700 side being missing or misshapen: no job, wrong target
+- a second host declaring a photos pull, which silently forks the backup
+  story, and a replica whose job is gone aging in place while local autosnaps
+  make it look current;
+- the replica target being missing or misshapen: no job, wrong target
   namespace, no immich-cache exclusion from the pull, no pruning of the
   replica tree, or no snapshots-off policy for the cache at its source.
 
@@ -27,9 +25,7 @@ import unittest
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-R710_HOST_VARS = ROOT / "inventory" / "host_vars" / "pve-r710"
-W1700_HOST_VARS = ROOT / "inventory" / "host_vars" / "pve-w1700"
-R540_HOST_VARS = ROOT / "inventory" / "host_vars" / "pve-r540.yml"
+HOST_VARS_ROOT = ROOT / "inventory" / "host_vars"
 
 PHOTOS = "photos"
 
@@ -40,6 +36,13 @@ def _load(path):
 
 def _host_vars_files(directory):
     return sorted(directory.glob("*.yml"))
+
+
+def _host_vars_rows():
+    return [
+        (path, _load(path))
+        for path in sorted(HOST_VARS_ROOT.rglob("*.yml"))
+    ]
 
 
 def _declared_jobs(data):
@@ -74,29 +77,26 @@ def _normalized(text):
     return re.sub(r"\s+", " ", text)
 
 
-class PhotosReplicaOnW1700Test(unittest.TestCase):
-    def test_no_syncoid_job_references_photos_on_r710(self):
-        offenders = []
-        for path in _host_vars_files(R710_HOST_VARS):
-            for detail in _photos_references(_load(path)):
-                offenders.append(f"{path.relative_to(ROOT)}: {detail}")
+class PhotosReplicaLocationTest(unittest.TestCase):
+    def test_photos_replica_is_declared_on_only_one_host(self):
+        photo_hosts = {
+            path.parent
+            for path, data in _host_vars_rows()
+            if _photos_references(data)
+        }
         self.assertEqual(
-            offenders,
-            [],
-            "pve-r710 must not declare a photos replica job; the pull belongs "
-            "on pve-w1700 under backup/replica. Offenders: "
-            + "; ".join(offenders),
+            len(photo_hosts),
+            1,
+            "the photos replica declaration must belong to exactly one host",
         )
 
-    def test_w1700_pulls_photos_into_backup_replica(self):
-        jobs = []
-        for path in _host_vars_files(W1700_HOST_VARS):
-            jobs.extend(_declared_jobs(_load(path)))
+    def test_replica_target_pulls_photos_into_backup_replica(self):
+        jobs = [job for _, data in _host_vars_rows() for job in _declared_jobs(data)]
         photos_jobs = [job for job in jobs if job.get("name") == PHOTOS]
         self.assertEqual(
             len(photos_jobs),
             1,
-            f"expected exactly one photos job on pve-w1700, got {len(photos_jobs)}",
+            f"expected exactly one photos job, got {len(photos_jobs)}",
         )
         job = photos_jobs[0]
         self.assertEqual(
@@ -131,11 +131,23 @@ class PhotosReplicaOnW1700Test(unittest.TestCase):
                 f"exclude pattern {pattern!r} must not match {kept!r}",
             )
 
-    def test_w1700_prunes_its_replica_tree(self):
-        data = _load(W1700_HOST_VARS / "00-core.yml")
+    def test_replica_target_prunes_its_replica_tree(self):
+        photo_hosts = {
+            path.parent
+            for path, data in _host_vars_rows()
+            if any(job.get("name") == PHOTOS for job in _declared_jobs(data))
+        }
+        self.assertEqual(len(photo_hosts), 1)
+        core_files = [
+            data
+            for path, data in _host_vars_rows()
+            if path.parent in photo_hosts and path.name == "00-core.yml"
+        ]
+        self.assertEqual(len(core_files), 1)
+        data = core_files[0]
         self.assertTrue(
             data.get("sanoid_replica_retention_enabled"),
-            "pve-w1700 must prune the replica it receives, as the rack "
+            "the replica target must prune the data it receives, as other "
             "servers prune bulk/replica",
         )
         expression = _normalized(str(data.get("sanoid_datasets", "")))
@@ -143,8 +155,14 @@ class PhotosReplicaOnW1700Test(unittest.TestCase):
         self.assertIn("'replica_' ~ sanoid_replica_default_class", expression)
         self.assertIn("'recursive': 'yes'", expression)
 
-    def test_r540_takes_no_snapshots_of_the_immich_cache(self):
-        expression = _normalized(str(_load(R540_HOST_VARS).get("sanoid_datasets_node", "")))
+    def test_snapshot_source_takes_no_snapshots_of_the_immich_cache(self):
+        cache_configs = [
+            data
+            for _, data in _host_vars_rows()
+            if "bulk/photos/immich-cache" in str(data.get("sanoid_datasets_node", ""))
+        ]
+        self.assertEqual(len(cache_configs), 1)
+        expression = _normalized(str(cache_configs[0].get("sanoid_datasets_node", "")))
         self.assertIn(
             "'bulk/photos/immich-cache': {'use_template': 'scratch'}",
             expression,

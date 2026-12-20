@@ -1,7 +1,7 @@
 ---
 # A single unreachable cluster peer must not fail cluster_ssh_trust's by-IP
 # reachability proof -- and therefore the whole site converge -- for every
-# OTHER node (the pve-w5900-down incident this guards against). This loads
+# OTHER node (the node-d-down incident this guards against). This loads
 # the role's REAL defaults/main.yml, not a copy, so drift in the role fails
 # here instead of passing silently against a stale duplicate.
 #

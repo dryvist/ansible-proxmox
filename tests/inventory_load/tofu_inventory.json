@@ -3,7 +3,7 @@
   "cache_proxy_urls": {
     "apt_cache": ["http://cache-a.example.com:3142", "http://cache-b.example.com:3142"]
   },
-  "proxmox_node": "pve-r710",
+  "proxmox_node": "node-b",
   "proxmox_user": "root",
   "splunk_vm": {
     "splunk": {
@@ -14,7 +14,7 @@
       ],
       "hostname": "splunk-aio",
       "ip": "192.168.0.200",
-      "node": "pve-w1700",
+      "node": "node-c",
       "vmid": 90200
     }
   },
@@ -54,7 +54,7 @@
     "postgres-ai-1": {
       "ansible_connection": "community.proxmox.proxmox_pct_remote",
       "hostname": "postgres-ai-1",
-      "node": "pve-r710",
+      "node": "node-b",
       "pool_id": "test-only",
       "tags": ["container", "database"],
       "vmid": 999998,
@@ -64,7 +64,7 @@
       "ansible_connection": "community.proxmox.proxmox_pct_remote",
       "hostname": "s3",
       "ip": "192.168.0.20",
-      "node": "pve-w1700",
+      "node": "node-c",
       "pool_id": "infrastructure",
       "tags": ["container", "object-storage", "storage"],
       "vmid": 902000,
@@ -135,7 +135,7 @@
         }
       }
     },
-    "pve-w1700": {
+    "node-c": {
       "smb": {
         "group_name": "nas",
         "workgroup": "WORKGROUP",

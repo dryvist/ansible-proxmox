@@ -19,7 +19,7 @@ Create the named accounts that replace shared-`root` administration:
 Ships in the `ansible-proxmox` repository; applied via `playbooks/site.yml`:
 
 ```bash
-ansible-playbook playbooks/site.yml --limit pve-r540,localhost --tags local_identities
+ansible-playbook playbooks/site.yml --limit node-a,localhost --tags local_identities
 ```
 
 ## Why this exists

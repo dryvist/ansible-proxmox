@@ -25,9 +25,9 @@
     - name: Require the target node and signing inputs
       ansible.builtin.assert:
         that:
-          - "'pve-w5900' in groups['proxmox']"
-          - hostvars['pve-w5900'].local_identities_host_admin_enabled | bool
-          - hostvars['pve-w5900'].ssh_ca_trust_host_admin_guest_tags | length > 0
+          - "'node-d' in groups['proxmox']"
+          - hostvars['node-d'].local_identities_host_admin_enabled | bool
+          - hostvars['node-d'].ssh_ca_trust_host_admin_guest_tags | length > 0
           - lookup('ansible.builtin.env', 'SSH_ACCESS_MAC_HOST') | length > 0
           - lookup('ansible.builtin.env', 'SSH_KNOWN_HOSTS') | length > 0
           - lookup('ansible.builtin.env', 'VAULT_ADDR') | length > 0
@@ -41,7 +41,7 @@
     - name: Select the opted-in GPU guests from the published inventory
       ansible.builtin.set_fact:
         access_gpu_guests_json: >-
-          {%- set node = hostvars['pve-w5900'] -%}
+          {%- set node = hostvars['node-d'] -%}
           {%- set rows = namespace(items=[]) -%}
           {%- for guest in (hostvars['localhost'].tofu_data.containers | default({}, true) | dict2items) -%}
             {%- if guest.value.node | default('') == node.proxmox_node_name
@@ -75,13 +75,13 @@
           {{ [
                {
                  'name': 'pve_host',
-                 'host': hostvars['pve-w5900'].ansible_host,
-                 'login': hostvars['pve-w5900'].host_admin_user
+                 'host': hostvars['node-d'].ansible_host,
+                 'login': hostvars['node-d'].host_admin_user
                },
                {
                  'name': 'mac_studio',
                  'host': lookup('ansible.builtin.env', 'SSH_ACCESS_MAC_HOST'),
-                 'login': hostvars['pve-w5900'].host_admin_user
+                 'login': hostvars['node-d'].host_admin_user
                }
              ] + access_gpu_guests }}
 

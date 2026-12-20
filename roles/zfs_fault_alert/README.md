@@ -15,7 +15,7 @@ already reports would mean two sources of truth for one fact. That pipe
 general-purpose path and this role does not replace it.
 
 This role exists for one narrow case where that general path was judged
-insufficient: pve-w5900's rpool (single unmirrored consumer NVMe) threw
+insufficient: node-d's rpool (single unmirrored consumer NVMe) threw
 a real, signature-matched corruption-plus-hang event while SMART read
 `PASSED`. A log line nobody is actively reading is not a control for a
 fault at that severity -- so this publishes to the ntfy hub directly
