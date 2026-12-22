@@ -7,18 +7,12 @@
 # syncoid_jobs means the later-sorting file (this one) wins silently.
 
 syncoid_jobs:
-  # Database archive: the whole bulk/databases namespace, recursive, so every
-  # bulk/databases/<instance> child comes along. It carries logical dumps, not a
-  # live volume: a snapshot of a running cluster is inconsistent by
-  # construction, so the dump is the thing worth having on a second pool.
-  - name: "databases"
-    sanoid_replica_class: fast
-    source: "root@{{ proxmox_node_names.storage }}:bulk/databases"
-    target: "backup/replica/{{ proxmox_node_names.storage }}/databases"
-  # App config and state: the whole bulk/appdata namespace, recursive.
+  # App config and state: the whole bulk/appdata namespace, recursive. Both pulls
+  # cap their read rate so the storage node's disks keep room for its guests.
   - name: "appdata"
     sanoid_replica_class: slow
     source: "root@{{ proxmox_node_names.storage }}:bulk/appdata"
+    options: "--recursive --no-sync-snap --quiet --source-bwlimit=60m"
     target: "backup/replica/{{ proxmox_node_names.storage }}/appdata"
   # Personal files: the photos namespace off the storage node. Irreplaceable,
   # so it takes the slow replica retention class like the other personal-file
@@ -44,4 +38,4 @@ syncoid_jobs:
     target: "backup/replica/{{ proxmox_node_names.storage }}/photos"
     # --recursive stays its own word: the sanoid role splits options to decide
     # whether the target gets recursive pruning.
-    options: "--recursive --no-sync-snap --quiet --exclude=^bulk/photos/immich-cache"
+    options: "--recursive --no-sync-snap --quiet --source-bwlimit=60m --exclude=^bulk/photos/immich-cache"

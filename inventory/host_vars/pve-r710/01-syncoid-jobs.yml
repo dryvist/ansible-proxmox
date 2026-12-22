@@ -48,8 +48,9 @@ syncoid_pinned_jobs:
     sanoid_replica_class: week
     source: "root@{{ object_store_node }}:bulk/object/subvol-{{ object_store_vmid }}-disk-1"
     target: "bulk/replica/{{ object_store_node }}/subvol-{{ object_store_vmid }}-disk-1"
-  # The database archive and the app state replicate to pve-w1700 (its
-  # 01-syncoid-jobs.yml), never here; a test enforces this.
+  # The app state replicates to pve-w1700 (its 01-syncoid-jobs.yml), never here; a
+  # test enforces this. The database archive needs no pull: this node writes its
+  # own nightly dumps of the same databases (postgres_standby_jobs in 00-core.yml).
   # Personal files (home videos, music): irreplaceable, same pull pattern.
   # The photos namespace replicates to pve-w1700 (its 01-syncoid-jobs.yml),
   # never here; a test enforces this.
