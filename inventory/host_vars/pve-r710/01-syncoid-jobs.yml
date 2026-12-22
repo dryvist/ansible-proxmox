@@ -30,45 +30,8 @@ syncoid_pinned_jobs:
     target: >-
       {{ 'bulk/replica/' ~ splunk_node ~ '/' ~
          splunk_protected_disks_by_interface['virtio1'].path }}
-  # Object storage IS replicated: it owns no redundancy of its own. It runs as
-  # a single server process over one directory on one guest — no erasure set,
-  # no second instance — and it is the highest-consequence dataset on the
-  # estate: remote state, the desired-state object, the published inventory, and
-  # the bucket other backups are written INTO. A backup target with no copy of
-  # its own is the one that turns a disk failure into an unrecoverable one.
-  # When upstream distributed mode is production-ready and deployed as an
-  # erasure set, revisit this, but delete the job only in the same change that
-  # proves the replacement exists.
-  # Node and VMID come from the published inventory, like the splunk jobs
-  # above: this guest has already moved once, and a pull job naming a node it
-  # no longer runs on fails every cycle while the replica it left behind ages.
-  - name: "object-store"
-    schedule: hourly
-    # Seven dailies, no monthly: this replica is the guest's only second copy.
-    sanoid_replica_class: week
-    source: "root@{{ object_store_node }}:bulk/object/subvol-{{ object_store_vmid }}-disk-1"
-    target: "bulk/replica/{{ object_store_node }}/subvol-{{ object_store_vmid }}-disk-1"
-  # Database DR: pull the whole bulk/databases namespace off the storage node
-  # (recursive via default options, so every bulk/databases/<instance> child
-  # comes along). It carries the logical dump archive, not a live volume — a
-  # snapshot of a running cluster is inconsistent by construction, so the dump
-  # is the thing worth having on a second pool.
-  #
-  # The source node is fixed by design (the storage home), unlike the splunk
-  # jobs whose source node is derived from tofu; the prefix comes from
-  # proxmox_node_names.storage so the node name is never hard-coded, and it
-  # must follow the data.
-  - name: "databases"
-    sanoid_replica_class: fast
-    source: "root@{{ proxmox_node_names.storage }}:bulk/databases"
-    target: "bulk/replica/{{ proxmox_node_names.storage }}/databases"
-  # App config/state DR: pull the whole bulk/appdata namespace off the same
-  # storage node (recursive, so every bulk/appdata/<app> child comes along).
-  # Same pull pattern and parameterization as the databases job.
-  - name: "appdata"
-    sanoid_replica_class: slow
-    source: "root@{{ proxmox_node_names.storage }}:bulk/appdata"
-    target: "bulk/replica/{{ proxmox_node_names.storage }}/appdata"
+  # The object store, the database archive and the app state replicate to
+  # pve-w1700 (its 01-syncoid-jobs.yml), never here; a test enforces this.
   # Personal files (home videos, music): irreplaceable, same pull pattern.
   # The photos namespace replicates to pve-w1700 (its 01-syncoid-jobs.yml),
   # never here; a test enforces this.

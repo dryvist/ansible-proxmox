@@ -6,7 +6,56 @@
 # into syncoid_jobs below when it is activated: both files defining
 # syncoid_jobs means the later-sorting file (this one) wins silently.
 
+# Object store: the pull needs both the node it currently runs on and its
+# VMID. Both are published in the inventory, and this guest has already been
+# relocated once, so neither is written out here.
+object_store_node: >-
+  {{ ((containers_from_tofu | default({}))['s3'] | default({})).node
+     | mandatory('containers_from_tofu is unset, so the object-store node
+       cannot be resolved. Run playbooks/load_tofu.yml — it targets
+       localhost, so any --limit must include localhost. Refusing to guess a node.') }}
+
+object_store_vmid: >-
+  {{ ((containers_from_tofu | default({}))['s3'] | default({})).vmid
+     | mandatory('containers_from_tofu is unset, so the object-store VMID
+       cannot be resolved. Run playbooks/load_tofu.yml (see above). Refusing to guess a VMID.') }}
+
+# The object store wants a far tighter copy than the namespaces below, so it
+# has its own group. Off the hour, clear of the */4 run at minute 17.
+syncoid_extra_schedules:
+  hourly:
+    hour: "*"
+    minute: "37"
+
 syncoid_jobs:
+  # Database archive: the whole bulk/databases namespace, recursive, so every
+  # bulk/databases/<instance> child comes along. It carries logical dumps, not a
+  # live volume: a snapshot of a running cluster is inconsistent by
+  # construction, so the dump is the thing worth having on a second pool.
+  - name: "databases"
+    sanoid_replica_class: fast
+    source: "root@{{ proxmox_node_names.storage }}:bulk/databases"
+    target: "backup/replica/{{ proxmox_node_names.storage }}/databases"
+  # App config and state: the whole bulk/appdata namespace, recursive.
+  - name: "appdata"
+    sanoid_replica_class: slow
+    source: "root@{{ proxmox_node_names.storage }}:bulk/appdata"
+    target: "backup/replica/{{ proxmox_node_names.storage }}/appdata"
+  # Object storage owns no redundancy of its own: one server process over one
+  # directory on one guest. It holds remote state, the desired-state object, the
+  # published inventory and the bucket other backups are written INTO, so this
+  # copy is what turns a disk failure into a recoverable one. Delete the job
+  # only in the change that proves a replacement exists.
+  #
+  # The rate limit protects the source pool, which serves live guests, during a
+  # full send; an hourly increment never reaches it.
+  - name: "object-store"
+    schedule: hourly
+    # Seven dailies, no monthly: this replica is the guest's only second copy.
+    sanoid_replica_class: week
+    source: "root@{{ object_store_node }}:bulk/object/subvol-{{ object_store_vmid }}-disk-1"
+    target: "backup/replica/{{ object_store_node }}/subvol-{{ object_store_vmid }}-disk-1"
+    options: "--recursive --no-sync-snap --quiet --source-bwlimit=60m"
   # Personal files: the photos namespace off the storage node. Irreplaceable,
   # so it takes the slow replica retention class like the other personal-file
   # namespaces on the peer. The source node is the same tofu-derived one the

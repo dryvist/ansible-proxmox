@@ -42,18 +42,10 @@ syncoid_boot_poweroff_on_complete: false
 pve_r710_bulk_replica_quota: "1862G"
 
 # Ad-hoc ZFS properties for datasets this node's tofu contract has no slot for,
-# reconciled by zfs_pools with zfs get/set. Built as an expression because the
-# object-store key is derived — it is the same path the object-store syncoid
-# job pulls into (see 01-syncoid-jobs.yml), so a relocation or VMID renumber
-# flows through with no edit; dict keys are never templated in place. The
-# expression resolves containers_from_tofu, so like the syncoid jobs it fails
-# loudly instead of guessing when load_tofu has not run. The replica leaf is
-# created by the first pull, so the reservation lands from the converge after
-# the replica first exists.
+# reconciled by zfs_pools with zfs get/set.
 zfs_pools_vm_disk_properties_node: >-
   {{ {
        'bulk/replica': {'quota': pve_r710_bulk_replica_quota},
-       'bulk/replica/' ~ object_store_node ~ '/subvol-' ~ object_store_vmid ~ '-disk-1': {'reservation': '900G'},
        'bulk/backups': {'quota': '600G'},
        'bulk/subvol-110030-disk-0': {'reservation': '4G'},
        'bulk/subvol-110031-disk-0': {'reservation': '4G'},
@@ -111,21 +103,6 @@ splunk_node: >-
      | mandatory('splunk_vm_from_tofu is unset, so the Splunk node cannot be
        resolved. Run playbooks/load_tofu.yml (see splunk_vmid above).
        Refusing to guess a node.') }}
-
-# Object store: the pull below needs both the node it currently runs on and its
-# VMID. Both are published in the inventory, and this guest has already been
-# relocated once, so neither is written out here.
-object_store_node: >-
-  {{ ((containers_from_tofu | default({}))['s3'] | default({})).node
-     | mandatory('containers_from_tofu is unset, so the object-store node
-       cannot be resolved. Run playbooks/load_tofu.yml (see splunk_vmid above).
-       Refusing to guess a node.') }}
-
-object_store_vmid: >-
-  {{ ((containers_from_tofu | default({}))['s3'] | default({})).vmid
-     | mandatory('containers_from_tofu is unset, so the object-store VMID
-       cannot be resolved. Run playbooks/load_tofu.yml (see splunk_vmid above).
-       Refusing to guess a VMID.') }}
 
 # Node-specific Layer-1 protection (local ZFS snapshots via sanoid) for
 # postgres-ai-1's live PGDATA mount (mp0, the ai-VLAN Hindsight memory cluster's primary — see

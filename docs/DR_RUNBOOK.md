@@ -35,18 +35,20 @@ wake, or sleep step anywhere in this procedure.
 | -------------------------------------------------- | ----------------------- | -------------------- | ------------------------------------------------- |
 | `bulk/replica/<source-node>/vm-<id>-disk-0`        | SIEM VM OS disk         | P0                   | Whole-disk zvol                                   |
 | `bulk/replica/<source-node>/vm-<id>-disk-2`        | SIEM VM `/opt/splunk`   | P0 config / P3 index | Config **and** indexes share this disk — see note |
-| `bulk/replica/<source-node>/subvol-<id>-disk-1`    | object-storage (RustFS) | P0                   | The app-tarball store; carries a 900G reservation |
-| `bulk/replica/<source-node>/databases` (recursive) | `bulk/databases`        | P0                   | Postgres/SQLite archive namespace                 |
-| `bulk/replica/<source-node>/appdata` (recursive)   | `bulk/appdata`          | P1                   | App config/state (incl. media app identity)       |
+
+Three P0/P1 namespaces of the storage node replicate to the backup node's own
+pool instead:
+
+| Dataset (on the backup node)                         | Source                  | Class | Notes                                         |
+| ---------------------------------------------------- | ----------------------- | ----- | --------------------------------------------- |
+| `backup/replica/<source-node>/subvol-<id>-disk-1`    | object-storage (RustFS) | P0    | Hourly; app tarballs and remote state         |
+| `backup/replica/<source-node>/databases` (recursive) | `bulk/databases`        | P0    | Postgres/SQLite archive namespace             |
+| `backup/replica/<source-node>/appdata` (recursive)   | `bulk/appdata`          | P1    | App config/state (incl. media app identity)   |
 
 Replica capacity is bounded per namespace, not per pool: the replica
 namespace and the source `bulk/backups` namespace carry quotas, so each
 namespace's consumption stops at its own ceiling — a quota caps a dataset
-tree, not the pool itself. Freeing space for the object-store replica's
-reservation: run the retired-replica destroy first with `--tags syncoid`
-(the backup-dr leg) — site.yml converges zfs_pools before backup-dr, and
-zfs_pools warns and skips a reservation that does not fit yet, so the next
-converge after the destroy applies it.
+tree, not the pool itself.
 
 **Not replicated to `proxmox-3`** (by design — see
 [`DATA_PROTECTION_STANDARD.md`](DATA_PROTECTION_STANDARD.md) for the full
@@ -135,7 +137,7 @@ genuinely down (avoid split-brain — one writer, always).
 
    - **Container (subvol/bind-mount-backed, e.g. databases / appdata
      consumers):** clone the replica subvol (or a child of
-     `bulk/replica/.../appdata`) into the path the container bind-mounts,
+     `backup/replica/.../appdata`) into the path the container bind-mounts,
      recreate the CT definition, repoint its bind mount at the cloned
      dataset, then `pct start <ctid>`.
 

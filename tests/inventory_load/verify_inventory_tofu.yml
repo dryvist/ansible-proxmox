@@ -108,26 +108,16 @@
         fail_msg: >-
           The replica dataset must reach zfs_pools with its documented quota input.
 
-    # The reservation rides on the same derived key the object-store syncoid
-    # job pulls into, so it is asserted through that key rather than a literal
-    # path — a relocation or VMID renumber keeps both sides in step.
-    - name: Assert the object-store replica declares its reservation
+    - name: Assert the primary node declares its backup quota and reservations
       ansible.builtin.assert:
         that:
-          - >-
-            hostvars[inventory_primary_node].zfs_pools_vm_disk_properties[
-              'bulk/replica/' ~ hostvars[inventory_primary_node].object_store_node
-              ~ '/subvol-' ~ hostvars[inventory_primary_node].object_store_vmid ~ '-disk-1'
-            ].reservation == '900G'
           - hostvars[inventory_primary_node].zfs_pools_vm_disk_properties['bulk/backups'].quota == '600G'
           - >-
             ['bulk/subvol-110030-disk-0', 'bulk/subvol-110031-disk-0', 'bulk/subvol-5310030-disk-0']
             | map('extract', hostvars[inventory_primary_node].zfs_pools_vm_disk_properties)
             | map(attribute='reservation') | list == ['4G', '4G', '4G']
         fail_msg: >-
-          The object-store replica must reach zfs_pools with its reservation,
-          keyed by the same derived path its syncoid job pulls into, and the
-          backups namespace must reach zfs_pools with its quota.
+          The backups quota and the guest reservations must reach zfs_pools.
 
     - name: Assert cluster-wide replica retention defaults and job classes
       ansible.builtin.assert:
@@ -161,19 +151,36 @@
             ).sanoid_replica_class == 'lean'
           - >-
             (hostvars[inventory_primary_node].syncoid_jobs
-            | selectattr('name', 'eq', 'object-store') | first
-            ).sanoid_replica_class == 'week'
-          - >-
-            (hostvars[inventory_primary_node].syncoid_jobs
             | selectattr('name', 'eq', 'ct-405000-disk3') | first
             ).sanoid_replica_class == 'lean'
-          - >-
-            (hostvars[inventory_primary_node].syncoid_jobs
-            | selectattr('name', 'eq', 'databases') | first
-            ).sanoid_replica_class == 'fast'
         fail_msg: >-
           Replica retention defaults, the lean template, or the job class
           overrides did not reach the inventory.
+
+    # The storage node's irreplaceable namespaces have exactly one pull host.
+    # A second one silently forks the backup story.
+    - name: Assert the backup node alone pulls the storage namespaces
+      ansible.builtin.assert:
+        that:
+          - >-
+            hostvars[inventory_primary_node].syncoid_jobs | map(attribute='name')
+            | intersect(['object-store', 'databases', 'appdata']) | length == 0
+          - backup_node_jobs['databases'].source is match('^root@.+:bulk/databases$')
+          - backup_node_jobs['databases'].sanoid_replica_class == 'fast'
+          - backup_node_jobs['appdata'].source is match('^root@.+:bulk/appdata$')
+          - backup_node_jobs['appdata'].sanoid_replica_class == 'slow'
+          - backup_node_jobs['object-store'].source is match('^root@.+:bulk/object/subvol-[0-9]+-disk-1$')
+          - backup_node_jobs['object-store'].sanoid_replica_class == 'week'
+          - backup_node_jobs['object-store'].schedule in hostvars[photos_replica_host].syncoid_extra_schedules
+          - backup_node_jobs.values() | map(attribute='target') | reject('match', '^backup/replica/') | list | length == 0
+        fail_msg: >-
+          The object store, database archive and app state must be pulled by the
+          backup node into backup/replica, and by no other node.
+      vars:
+        photos_replica_host: pve-w1700
+        backup_node_jobs: >-
+          {{ dict(hostvars[photos_replica_host].syncoid_jobs | map(attribute='name')
+                  | zip(hostvars[photos_replica_host].syncoid_jobs)) }}
 
     # The photos replica is pulled by pve-w1700 into backup/replica: exactly
     # one Proxmox host may declare it, the pull excludes the immich cache
