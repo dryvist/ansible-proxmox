@@ -24,8 +24,9 @@ ansible-galaxy install -r requirements.yml
 - Configures only datasets assigned in `sanoid_datasets` or live `syncoid_jobs`
   targets when replica retention is enabled; templates alone take no snapshots.
 - Guest disk datasets named `vm-<vmid>-disk-<index>` or
-  `subvol-<vmid>-disk-<index>` under `rpool/data` use `rpool_guest`; other
-  datasets retain their configured template.
+  `subvol-<vmid>-disk-<index>` under `rpool/data` use `rpool_guest`, unless
+  they are assigned `scratch` (no snapshots); other datasets retain their
+  configured template.
 - Package install + timer are skipped under Docker so molecule can converge.
 
 ## Variables

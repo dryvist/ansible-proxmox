@@ -96,6 +96,7 @@
           - "'use_template = critical' in sanoid_conf_text"
           - sanoid_conf_block['[rpool/data/subvol-100-disk-0]'] == ['use_template = rpool_guest']
           - sanoid_conf_block['[rpool/data/vm-101-disk-1]'] == ['use_template = rpool_guest']
+          - sanoid_conf_block['[rpool/data/vm-102-disk-0]'] == ['use_template = scratch']
           - sanoid_conf_block['[bulk/appdata]'] == ['use_template = critical']
           # scratch dataset opts out of snapshots
           - "'[nvme1/siem/cribl-pq]' in sanoid_conf_text"

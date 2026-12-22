@@ -20,6 +20,8 @@
         use_template: critical
       "rpool/data/vm-101-disk-1":
         use_template: critical
+      "rpool/data/vm-102-disk-0":
+        use_template: scratch
       "bulk/appdata":
         use_template: critical
       "nvme1/siem/cribl-pq":
