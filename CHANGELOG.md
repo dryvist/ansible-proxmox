@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.77.1](https://github.com/dryvist/ansible-proxmox/compare/v2.77.0...v2.77.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **sanoid:** keep the scratch template on guest disks that opt out ([#1598](https://github.com/dryvist/ansible-proxmox/issues/1598)) ([3d98a03](https://github.com/dryvist/ansible-proxmox/commit/3d98a0317ecb778e53614922a872161a520a11c4))
+
 ## [2.77.0](https://github.com/dryvist/ansible-proxmox/compare/v2.76.1...v2.77.0) (2026-12-22)
 
 
