@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.78.1](https://github.com/dryvist/ansible-proxmox/compare/v2.78.0...v2.78.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **zfs_pools:** size one node's guest pool and keep scratch out of snapshots ([#1604](https://github.com/dryvist/ansible-proxmox/issues/1604)) ([8a6320a](https://github.com/dryvist/ansible-proxmox/commit/8a6320a7faf3b605c7182263af43d14eea562968))
+
 ## [2.78.0](https://github.com/dryvist/ansible-proxmox/compare/v2.77.1...v2.78.0) (2026-12-22)
 
 
