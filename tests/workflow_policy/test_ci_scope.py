@@ -43,7 +43,7 @@ class CiScopeContract(unittest.TestCase):
         gate = workflow["jobs"]["gate"]
         self.assertEqual(
             gate["uses"],
-            "JacobPEvans/.github-ai/.github/workflows/_ai-merge-gate-oidc.yml@v2",
+            "JacobPEvans/.github-ai/.github/workflows/_ai-merge-gate-oidc.yml@v4",
         )
         self.assertEqual(
             gate["permissions"],
