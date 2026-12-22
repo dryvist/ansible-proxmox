@@ -1,0 +1,11 @@
+---
+# The model files this node's RTX 4080 guest serves, by catalog name. The seed
+# copies only these to its store and removes every other GGUF file there.
+llm_model_store_seed_models_by_hostname:
+  llm-ada-lovelace-6X-16GB-embed:
+    - bartowski/MiMo-V2.6-Distill-Qwen-9B-GGUF
+    - ggml-org/GLM-OCR-GGUF
+    - ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF
+    - Nanbeige/Nanbeige4.3-3B-GGUF
+    - qwen3-asr-1-7b-audiocpp
+    - ming-3-0-tts-audiocpp
