@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.77.0](https://github.com/dryvist/ansible-proxmox/compare/v2.76.1...v2.77.0) (2026-12-22)
+
+
+### Features
+
+* **zfs_pools:** raise the guest data quota on one node to 1280G ([#1595](https://github.com/dryvist/ansible-proxmox/issues/1595)) ([a473fae](https://github.com/dryvist/ansible-proxmox/commit/a473faefd70afe820ba8c461076944c553648df8))
+
 ## [2.76.1](https://github.com/dryvist/ansible-proxmox/compare/v2.76.0...v2.76.1) (2026-12-19)
 
 

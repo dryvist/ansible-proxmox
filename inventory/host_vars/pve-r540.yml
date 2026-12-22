@@ -34,6 +34,8 @@ sanoid_timer_enabled: true
 #   otherwise snapshot (and the pve-w1700 replica would carry): `scratch`
 #   is the role's documented no-snapshot policy, and the replica pull
 #   excludes the dataset from the transfer too, so neither copy carries it.
+# - rpool/data/vm-915100-disk-*: the CI runner host's disks. Every job rewrites
+#   them, so snapshots would pin the churn on the SSD pool: `scratch`.
 # - the object store's data volume: `critical` for the same reason, and because
 #   it holds the remote state, the desired-state object, the published inventory
 #   and the bucket other backups are written into. Its dataset path is derived
@@ -54,6 +56,8 @@ sanoid_datasets_node: >-
        'bulk/home-videos': {'use_template': 'critical', 'recursive': 'yes'},
        'bulk/photos': {'use_template': 'critical', 'recursive': 'yes'},
        'bulk/photos/immich-cache': {'use_template': 'scratch'},
+       'rpool/data/vm-915100-disk-0': {'use_template': 'scratch'},
+       'rpool/data/vm-915100-disk-1': {'use_template': 'scratch'},
        'bulk/music': {'use_template': 'critical', 'recursive': 'yes'},
        'bulk/jdrive': {'use_template': 'critical', 'recursive': 'yes'},
        'bulk/object/subvol-' ~ object_store_vmid ~ '-disk-1': {'use_template': 'critical'}
@@ -130,6 +134,9 @@ postgres_standby_jobs: >-
 # bulk/appdata is declared in the tofu node_storage contract (quota and
 # properties), so it is not repeated here.
 zfs_pools_vm_disk_properties_node:
+  # The 2 TB mirror also carries the 150G root reservation, which leaves over 400G unallocated.
+  rpool/data:
+    quota: "1280G"
   bulk/replica:
     quota: "2T"
   bulk/vm-915100-disk-1:
