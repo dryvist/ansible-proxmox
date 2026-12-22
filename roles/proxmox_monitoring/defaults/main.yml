@@ -54,7 +54,7 @@ proxmox_monitoring_zfs_capacity_hysteresis_points: 2
 # that alert once per dataset (noise). bulk/data on the media node is the motivating
 # case: its quota caps torrent churn and this fires before writes start
 # failing at the quota wall.
-proxmox_monitoring_zfs_dataset_capacity_thresholds: [85, 90]
+proxmox_monitoring_zfs_dataset_capacity_thresholds: [85, 90, 95]
 
 # Deadman URL for the capacity monitor. Empty disables it entirely, because a
 # sensor that cannot reach anyone is indistinguishable from a healthy pool.
