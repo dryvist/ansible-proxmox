@@ -167,13 +167,30 @@
             (hostvars[inventory_primary_node].syncoid_jobs
             | selectattr('name', 'eq', 'ct-405000-disk3') | first
             ).sanoid_replica_class == 'lean'
-          - >-
-            (hostvars[inventory_primary_node].syncoid_jobs
-            | selectattr('name', 'eq', 'databases') | first
-            ).sanoid_replica_class == 'fast'
         fail_msg: >-
           Replica retention defaults, the lean template, or the job class
           overrides did not reach the inventory.
+
+    # The app state has exactly one pull host; a second one silently forks the
+    # backup story. The database archive has none: each side dumps on its own.
+    - name: Assert the backup node alone pulls the app state
+      ansible.builtin.assert:
+        that:
+          - >-
+            hostvars[inventory_primary_node].syncoid_jobs | map(attribute='name')
+            | intersect(['databases', 'appdata']) | length == 0
+          - "'databases' not in backup_node_jobs"
+          - backup_node_jobs['appdata'].source is match('^root@.+:bulk/appdata$')
+          - backup_node_jobs['appdata'].sanoid_replica_class == 'slow'
+          - backup_node_jobs.values() | map(attribute='target') | reject('match', '^backup/replica/') | list | length == 0
+        fail_msg: >-
+          The app state must be pulled by the backup node into backup/replica and
+          by no other node, and neither node may pull the storage node's archive.
+      vars:
+        photos_replica_host: pve-w1700
+        backup_node_jobs: >-
+          {{ dict(hostvars[photos_replica_host].syncoid_jobs | map(attribute='name')
+                  | zip(hostvars[photos_replica_host].syncoid_jobs)) }}
 
     # The photos replica is pulled by pve-w1700 into backup/replica: exactly
     # one Proxmox host may declare it, the pull excludes the immich cache
@@ -189,7 +206,7 @@
           - photos_replica_job.source is match('^root@.+:bulk/photos$')
           - "'--recursive' in photos_replica_job.options.split()"
           - >-
-            '--exclude-datasets=^bulk/photos/immich-cache'
+            '--exclude=^bulk/photos/immich-cache'
             in photos_replica_job.options.split()
           - photos_replica_job.sanoid_replica_class == 'slow'
           - "'replica_slow' in hostvars[photos_replica_host].sanoid_replica_templates"
