@@ -1,0 +1,7 @@
+---
+# Snapshot creation series for the replicas this node receives, so an alert can
+# read the age of the newest copy.
+pve_node_exporter_zfs_exporter_snapshot_collector: true
+pve_node_exporter_zfs_exporter_snapshot_excludes:
+  - '^rpool(/[^@]*)?@'
+  - '^backup/bulk(/[^@]*)?@'

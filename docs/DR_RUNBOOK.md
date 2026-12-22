@@ -36,8 +36,14 @@ wake, or sleep step anywhere in this procedure.
 | `bulk/replica/<source-node>/vm-<id>-disk-0`        | SIEM VM OS disk         | P0                   | Whole-disk zvol                                   |
 | `bulk/replica/<source-node>/vm-<id>-disk-2`        | SIEM VM `/opt/splunk`   | P0 config / P3 index | Config **and** indexes share this disk — see note |
 | `bulk/replica/<source-node>/subvol-<id>-disk-1`    | object-storage (RustFS) | P0                   | The app-tarball store; carries a 900G reservation |
-| `bulk/replica/<source-node>/databases` (recursive) | `bulk/databases`        | P0                   | Postgres/SQLite archive namespace                 |
-| `bulk/replica/<source-node>/appdata` (recursive)   | `bulk/appdata`          | P1                   | App config/state (incl. media app identity)       |
+
+The storage node's app state replicates to the backup node's own pool instead.
+The database archive has no replica: the storage node and the primary each write
+their own nightly dumps to `bulk/databases`.
+
+| Dataset (on the backup node)                         | Source                  | Class | Notes                                         |
+| ---------------------------------------------------- | ----------------------- | ----- | --------------------------------------------- |
+| `backup/replica/<source-node>/appdata` (recursive)   | `bulk/appdata`          | P1    | App config/state (incl. media app identity)   |
 
 Replica capacity is bounded per namespace, not per pool: the replica
 namespace and the source `bulk/backups` namespace carry quotas, so each
@@ -133,9 +139,9 @@ genuinely down (avoid split-brain — one writer, always).
      # first start; config is intact.
      ```
 
-   - **Container (subvol/bind-mount-backed, e.g. databases / appdata
+   - **Container (subvol/bind-mount-backed, e.g. appdata
      consumers):** clone the replica subvol (or a child of
-     `bulk/replica/.../appdata`) into the path the container bind-mounts,
+     `backup/replica/.../appdata`) into the path the container bind-mounts,
      recreate the CT definition, repoint its bind mount at the cloned
      dataset, then `pct start <ctid>`.
 

@@ -7,6 +7,13 @@
 # syncoid_jobs means the later-sorting file (this one) wins silently.
 
 syncoid_jobs:
+  # App config and state: the whole bulk/appdata namespace, recursive. Both pulls
+  # cap their read rate so the storage node's disks keep room for its guests.
+  - name: "appdata"
+    sanoid_replica_class: slow
+    source: "root@{{ proxmox_node_names.storage }}:bulk/appdata"
+    options: "--recursive --no-sync-snap --quiet --source-bwlimit=60m"
+    target: "backup/replica/{{ proxmox_node_names.storage }}/appdata"
   # Personal files: the photos namespace off the storage node. Irreplaceable,
   # so it takes the slow replica retention class like the other personal-file
   # namespaces on the peer. The source node is the same tofu-derived one the
@@ -15,8 +22,8 @@ syncoid_jobs:
   # The immich thumbnail cache under bulk/photos is machine-generated churn:
   # the source takes no snapshots of it (scratch template, pve-r540
   # host_vars), and this job excludes it from the pull so neither copy of the
-  # replica carries it. --exclude-datasets takes one regexp matched against
-  # full dataset names (syncoid >= 2.3; --exclude is deprecated). The
+  # replica carries it. --exclude takes one regexp matched against full
+  # dataset names; the packaged syncoid 2.2 has no --exclude-datasets. The
   # wrapper word-splits options unquoted into the shell, so the pattern may
   # only use shell-safe characters — no | ( ) $ — and anchors on the prefix:
   # it matches the cache dataset and everything under it. A sibling dataset
@@ -31,4 +38,4 @@ syncoid_jobs:
     target: "backup/replica/{{ proxmox_node_names.storage }}/photos"
     # --recursive stays its own word: the sanoid role splits options to decide
     # whether the target gets recursive pruning.
-    options: "--recursive --no-sync-snap --quiet --exclude-datasets=^bulk/photos/immich-cache"
+    options: "--recursive --no-sync-snap --quiet --source-bwlimit=60m --exclude=^bulk/photos/immich-cache"

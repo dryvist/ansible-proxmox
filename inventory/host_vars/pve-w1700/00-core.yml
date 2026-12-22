@@ -73,7 +73,7 @@ sanoid_datasets: >-
      | combine({'backup/replica': {'use_template': 'replica_' ~ sanoid_replica_default_class,
                                    'recursive': 'yes'}}) }}
 # Cross-node ZFS replication (PULL model, layer 2): this always-on node is the
-# backup node for the photos namespace (01-syncoid-jobs.yml). Wall-clock cron
+# backup node for the jobs in 01-syncoid-jobs.yml. Wall-clock cron
 # trigger and the */4 cadence, as the other always-on pull host runs; the role
 # default minute (17) is deliberately off the :00/:15/:30/:45 grid, so these
 # runs never collide with the sanoid snapshot window or this node's other cron
