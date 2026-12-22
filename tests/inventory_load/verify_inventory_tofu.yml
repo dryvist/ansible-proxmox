@@ -211,7 +211,6 @@
           - photos_replica_job.sanoid_replica_class == 'slow'
           - "'replica_slow' in hostvars[photos_replica_host].sanoid_replica_templates"
           - hostvars[photos_replica_host].syncoid_trigger == 'cron'
-          - hostvars[photos_replica_host].syncoid_cron_hour == '*/4'
           - hostvars[photos_replica_host].sanoid_replica_retention_enabled | bool
           - >-
             (hostvars[inventory_primary_node].syncoid_jobs

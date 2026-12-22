@@ -12,7 +12,7 @@ syncoid_jobs:
   - name: "appdata"
     sanoid_replica_class: slow
     source: "root@{{ proxmox_node_names.storage }}:bulk/appdata"
-    options: "--recursive --no-sync-snap --quiet --source-bwlimit=60m"
+    options: "--recursive --no-sync-snap --quiet --source-bwlimit=30m"
     target: "backup/replica/{{ proxmox_node_names.storage }}/appdata"
   # Personal files: the photos namespace off the storage node. Irreplaceable,
   # so it takes the slow replica retention class like the other personal-file
@@ -38,4 +38,4 @@ syncoid_jobs:
     target: "backup/replica/{{ proxmox_node_names.storage }}/photos"
     # --recursive stays its own word: the sanoid role splits options to decide
     # whether the target gets recursive pruning.
-    options: "--recursive --no-sync-snap --quiet --source-bwlimit=60m --exclude=^bulk/photos/immich-cache"
+    options: "--recursive --no-sync-snap --quiet --source-bwlimit=30m --exclude=^bulk/photos/immich-cache"
