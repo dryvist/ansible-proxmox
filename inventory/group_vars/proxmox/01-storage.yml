@@ -51,6 +51,14 @@ object_store_datastore: >-
      | mandatory('the object-store container publishes no .datastore, so its
        dataset root cannot be resolved. Apply tofu-proxmox first.') }}
 object_store_root: "{{ hostvars[object_store_node].pve_dataset_root_by_storage[object_store_datastore] }}"
+object_store_is_local: "{{ object_store_node == (proxmox_node_name | default(inventory_hostname)) }}"
+
+# Snapshot policy for the store's system and data disk on the node it runs on.
+# The rack servers snapshot every guest disk through their recursive pool entries.
+sanoid_object_store_datasets: >-
+  {{ {} if not object_store_is_local else
+     {pve_dataset_root_by_storage[object_store_datastore] ~ '/subvol-' ~ object_store_vmid ~ '-disk-0': {'use_template': 'critical'},
+      pve_dataset_root_by_storage[object_store_datastore] ~ '/subvol-' ~ object_store_vmid ~ '-disk-1': {'use_template': 'critical'}} }}
 
 # Splunk protected-disk policy. It applies on whichever node the published
 # inventory places the Splunk VM, so it follows a move with no edit.

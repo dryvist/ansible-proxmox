@@ -8,6 +8,9 @@
 - name: Verify generated syncoid inventory contracts
   import_playbook: verify_inventory_syncoid.yml
 
+- name: Verify the object store's second copy
+  import_playbook: verify_inventory_object_store.yml
+
 - name: Verify media backup guard contracts
   import_playbook: verify_media_no_backup.yml
 

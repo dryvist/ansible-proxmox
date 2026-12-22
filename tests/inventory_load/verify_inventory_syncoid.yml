@@ -15,22 +15,6 @@
       vars:
         syncoid_pvesr_guest_ids: []
 
-    # syncoid runs with --no-sync-snap, so a pull whose source has no snapshot
-    # policy on the node that holds it never sends anything.
-    - name: Assert the pulled object store is snapshotted on the node it is pulled from
-      ansible.builtin.assert:
-        that:
-          - store_sources | reject('match', '^root@' ~ object_store_node ~ ':') | list | length == 0
-          - >-
-            store_sources | map('regex_replace', '^.*:', '')
-            | difference(hostvars[object_store_node].sanoid_datasets.keys()) | length == 0
-        fail_msg: "Pulled without a snapshot policy at the source: {{ store_sources }}"
-      vars:
-        syncoid_pvesr_guest_ids: []
-        store_sources: >-
-          {{ syncoid_jobs | selectattr('name', 'match', '^object-store') | map(attribute='source') | list }}
-      when: syncoid_extra_schedules is defined and store_sources | length > 0
-
     # Per-fixture projections for the generated root-pool guest-disk jobs, so
     # each expected case (one job / no job) is asserted on exactly the jobs its
     # fixture guest produces. Evaluated on the syncoid target: the pinned jobs'

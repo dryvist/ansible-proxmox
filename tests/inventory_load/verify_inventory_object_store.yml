@@ -1,0 +1,26 @@
+---
+- name: Verify the object store's second copy
+  hosts: proxmox
+  connection: local
+  become: false
+  gather_facts: false
+
+  tasks:
+    # syncoid runs with --no-sync-snap, so a pull whose source has no snapshot
+    # policy on the node that holds it never sends anything.
+    - name: Assert every pulled disk of the object store is snapshotted where it runs
+      ansible.builtin.assert:
+        that:
+          - syncoid_object_store_jobs | difference(syncoid_jobs) | length == 0
+          - >-
+            syncoid_object_store_jobs | map(attribute='source')
+            | map('regex_replace', '^root@' ~ object_store_node ~ ':', '')
+            | difference(hostvars[object_store_node].sanoid_datasets.keys()) | length == 0
+      when: syncoid_object_store_jobs is defined
+
+    - name: Assert a node that runs the object store does not pull it from itself
+      ansible.builtin.assert:
+        that: syncoid_jobs | intersect(syncoid_object_store_jobs) | length == 0
+      vars:
+        object_store_node: "{{ inventory_hostname }}"
+      when: syncoid_object_store_jobs is defined

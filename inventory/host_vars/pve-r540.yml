@@ -61,9 +61,10 @@ syncoid_extra_schedules:
   hourly:
     hour: "*"
     minute: "37"
-syncoid_jobs:
-  # The object store runs as one server over one directory, so this pull is its
-  # only second copy: system disk and data, hourly.
+syncoid_jobs: "{{ syncoid_peer_jobs + ([] if object_store_is_local else syncoid_object_store_jobs) }}"
+# The object store runs as one server over one directory, so this pull is its
+# only second copy: system disk and data, hourly, from whichever other node runs it.
+syncoid_object_store_jobs:
   - name: object-store-system
     schedule: hourly
     sanoid_replica_class: week
@@ -74,6 +75,7 @@ syncoid_jobs:
     sanoid_replica_class: week
     source: "root@{{ object_store_node }}:{{ object_store_root }}/subvol-{{ object_store_vmid }}-disk-1"
     target: "bulk/replica/{{ object_store_node }}/subvol-{{ object_store_vmid }}-disk-1"
+syncoid_peer_jobs:
   - name: rpool-data
     source: "root@pve-r710:rpool/data"
     target: "bulk/replica/pve-r710/rpool/data"
