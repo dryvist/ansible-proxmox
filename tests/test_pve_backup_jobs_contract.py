@@ -146,15 +146,26 @@ def test_each_job_selects_one_scope_on_one_node():
     assert all(job.get("all") is True for job in JOBS if "names" not in job and "tags" not in job)
     assert all(job.get("all") is not True for job in JOBS if "names" in job or "tags" in job)
     assert {job["id"]: job["schedule"] for job in JOBS} == {
-        "guests-pve-r540": "06:33",
-        "guests-pve-r540-stop": "06:37",
+        "guests-pve-r540": "mon..sat 06:33",
+        "guests-pve-r540-stop": "mon..sat 06:23",
+        "guests-pve-r540-sunday": "sun 10:43",
+        "guests-pve-r540-sunday-stop": "sun 10:33",
         "guests-pve-r540-s3": "14:17",
         "guests-pve-r710": "06:31",
         "guests-pve-r710-docker-host": "14:23",
         "guests-pve-w1700": "05:17",
-        "guests-pve-w5900": "06:01",
-        "guests-pve-w5900-stop": "06:05",
+        "guests-pve-w5900": "mon..sat 06:01",
+        "guests-pve-w5900-stop": "mon..sat 06:05",
+        "guests-pve-w5900-sunday": "sun 10:37",
+        "guests-pve-w5900-sunday-stop": "sun 10:41",
     }
+
+
+def test_sunday_jobs_differ_from_their_weekday_job_only_in_time():
+    jobs = {job["id"]: job for job in JOBS}
+    for sunday in (job for job in JOBS if "-sunday" in job["id"]):
+        weekday = jobs[sunday["id"].replace("-sunday", "")]
+        assert {**sunday, "id": weekday["id"], "schedule": weekday["schedule"]} == weekday
 
 
 def test_undeclared_vzdump_jobs_are_not_removed():

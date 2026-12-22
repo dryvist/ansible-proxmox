@@ -121,17 +121,19 @@ pve_backup_jobs_mount_flag_exclude_vmids: >-
   {{ pve_backup_jobs_local_vmids | map('int')
      | difference(pve_backup_jobs_mount_flag_guests
                   | map('extract', containers_from_tofu, 'ansible_pct_vmid') | map('int')) | list }}
+# The enabled node jobs run Monday to Saturday in the morning. Their `sunday`
+# copies start after the weekly node upgrades, because one job holds one schedule.
 pve_backup_jobs_jobs:
   - id: guests-pve-r540
     all: true
     node: pve-r540
     storage: guests
-    schedule: "06:33"
+    schedule: "mon..sat 06:33"
     enabled: true
     # Evaluation, sandbox, stopped and media guests stay out of the PBS quota.
     # Media and backup-stop-mode guests are excluded by tag; the rest by name.
     # langflow-eval and dify-eval stay in until they are destroyed.
-    exclude_names:
+    exclude_names: &r540_exclude_names
       - sim-eval
       - ai-sandbox-01
       - nginx-proxy-manager
@@ -140,11 +142,13 @@ pve_backup_jobs_jobs:
       - win25-vdi
       # Its backup never finished and held the whole job; it gets a job of its own.
       - s3
-    exclude_tags:
+    exclude_tags: &r540_exclude_tags
       - media
       - backup-stop-mode
   # Backs up the backup-stop-mode tagged guests in stop mode.
-  - {id: guests-pve-r540-stop, tags: [backup-stop-mode], node: pve-r540, storage: guests, schedule: "06:37", enabled: true, mode: stop}
+  - {id: guests-pve-r540-stop, tags: [backup-stop-mode], node: pve-r540, storage: guests, schedule: "mon..sat 06:23", enabled: true, mode: stop}
+  - {id: guests-pve-r540-sunday-stop, tags: [backup-stop-mode], node: pve-r540, storage: guests, schedule: "sun 10:33", enabled: true, mode: stop}
+  - {id: guests-pve-r540-sunday, all: true, node: pve-r540, storage: guests, schedule: "sun 10:43", enabled: true, exclude_names: *r540_exclude_names, exclude_tags: *r540_exclude_tags}
   # Alone and after the node job has finished, so a backup that never finishes
   # holds no other guest.
   - {id: guests-pve-r540-s3, names: [s3], node: pve-r540, storage: guests, schedule: "14:17", enabled: false}
@@ -156,6 +160,8 @@ pve_backup_jobs_jobs:
   - {id: guests-pve-w1700, all: true, node: pve-w1700, storage: guests, schedule: "05:17", enabled: false}
   # FUSE guests back up in stop mode: a snapshot-mode filesystem freeze can
   # deadlock with FUSE (Proxmox pct docs, feature fuse).
-  - {id: guests-pve-w5900, all: true, node: pve-w5900, storage: guests, schedule: "06:01", enabled: true, exclude_names: [splunk, prometheus, llm-blackwell-7-96GB-medium], exclude_tags: [backup-stop-mode]}
+  - {id: guests-pve-w5900, all: true, node: pve-w5900, storage: guests, schedule: "mon..sat 06:01", enabled: true, exclude_names: [splunk, prometheus, llm-blackwell-7-96GB-medium], exclude_tags: [backup-stop-mode]}
   # Backs up the backup-stop-mode tagged guests in stop mode.
-  - {id: guests-pve-w5900-stop, tags: [backup-stop-mode], node: pve-w5900, storage: guests, schedule: "06:05", enabled: true, mode: stop}
+  - {id: guests-pve-w5900-stop, tags: [backup-stop-mode], node: pve-w5900, storage: guests, schedule: "mon..sat 06:05", enabled: true, mode: stop}
+  - {id: guests-pve-w5900-sunday, all: true, node: pve-w5900, storage: guests, schedule: "sun 10:37", enabled: true, exclude_names: [splunk, prometheus, llm-blackwell-7-96GB-medium], exclude_tags: [backup-stop-mode]}
+  - {id: guests-pve-w5900-sunday-stop, tags: [backup-stop-mode], node: pve-w5900, storage: guests, schedule: "sun 10:41", enabled: true, mode: stop}
