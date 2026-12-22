@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.79.1](https://github.com/dryvist/ansible-proxmox/compare/v2.79.0...v2.79.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **pve_node_exporter:** take download hashes from the release checksum file ([#1611](https://github.com/dryvist/ansible-proxmox/issues/1611)) ([bb55a9b](https://github.com/dryvist/ansible-proxmox/commit/bb55a9b189b16278063a0050bb7f5353c995c7b7))
+
 ## [2.79.0](https://github.com/dryvist/ansible-proxmox/compare/v2.78.1...v2.79.0) (2026-12-22)
 
 
