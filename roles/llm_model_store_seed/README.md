@@ -108,9 +108,9 @@ ansible-playbook -i inventory/hosts.yml playbooks/site.yml \
 
 ### Variables
 
-| Variable                                  | Default                            | Purpose                                                                         |
-| ----------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------- |
-| `llm_model_catalog_models`                | see `llm_model_catalog`'s defaults | Shared catalog; seeds entries with `hf_repo` (GGUF or safetensors tree)         |
-| `llm_model_store_seed_timeout`            | `3600`                             | Seconds allowed for the HF metadata lookup and model-file downloads             |
-| `llm_model_store_seed_models_by_hostname` | `{}`                               | Catalog model names per container hostname; a listed container keeps only these |
-| `llm_model_store_seed_file_mode`          | `"0644"`                           | Mode of each seeded model file                                                  |
+| Variable                                  | Default                            | Purpose                                                                 |
+| ----------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------- |
+| `llm_model_catalog_models`                | see `llm_model_catalog`'s defaults | Shared catalog; seeds entries with `hf_repo` (GGUF or safetensors tree) |
+| `llm_model_store_seed_timeout`            | `3600`                             | Seconds allowed for the HF metadata lookup and model-file downloads     |
+| `llm_model_store_seed_models_by_hostname` | `{}`                               | Catalog model names per container; a listed one keeps only these        |
+| `llm_model_store_seed_file_mode`          | `"0644"`                           | Mode of each seeded model file                                          |
