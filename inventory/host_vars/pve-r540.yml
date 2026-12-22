@@ -37,20 +37,6 @@ sanoid_timer_enabled: true
 # - rpool/data/vm-915100-disk-*: the CI runner host's disks. Every job rewrites
 #   them, so snapshots would pin the churn on the SSD pool: `scratch`. disk-0
 #   also prunes with zero retention, which removes every autosnap it carries.
-# - the object store's data volume: `critical` for the same reason, and because
-#   it holds the remote state, the desired-state object, the published inventory
-#   and the bucket other backups are written into. Its dataset path is derived
-#   from the published inventory rather than written out, so a renumbered VMID
-#   or a relocated guest flows through with no edit here.
-#
-# Built as an expression because one key is derived; same idiom as the splunk
-# and postgres datasets on the always-on node.
-object_store_vmid: >-
-  {{ ((containers_from_tofu | default({}))['s3'] | default({})).vmid
-     | mandatory('containers_from_tofu is unset, so the object-store VMID
-       cannot be resolved. Run playbooks/load_tofu.yml — it targets localhost,
-       so any --limit must include localhost. Refusing to guess a VMID.') }}
-
 sanoid_datasets_node: >-
   {{ {
        'bulk/appdata': {'use_template': 'critical', 'recursive': 'yes'},
@@ -63,8 +49,7 @@ sanoid_datasets_node: >-
        },
        'rpool/data/vm-915100-disk-1': {'use_template': 'scratch'},
        'bulk/music': {'use_template': 'critical', 'recursive': 'yes'},
-       'bulk/jdrive': {'use_template': 'critical', 'recursive': 'yes'},
-       'bulk/object/subvol-' ~ object_store_vmid ~ '-disk-1': {'use_template': 'critical'}
+       'bulk/jdrive': {'use_template': 'critical', 'recursive': 'yes'}
      } }}
 
 # This node pulls selected primary datasets from the other server. Keep the
@@ -72,7 +57,23 @@ sanoid_datasets_node: >-
 syncoid_enabled: true
 syncoid_trigger: cron
 syncoid_cron_hour: "*/4"
+syncoid_extra_schedules:
+  hourly:
+    hour: "*"
+    minute: "37"
 syncoid_jobs:
+  # The object store runs as one server over one directory, so this pull is its
+  # only second copy: system disk and data, hourly.
+  - name: object-store-system
+    schedule: hourly
+    sanoid_replica_class: week
+    source: "root@{{ object_store_node }}:{{ object_store_root }}/subvol-{{ object_store_vmid }}-disk-0"
+    target: "bulk/replica/{{ object_store_node }}/subvol-{{ object_store_vmid }}-disk-0"
+  - name: object-store
+    schedule: hourly
+    sanoid_replica_class: week
+    source: "root@{{ object_store_node }}:{{ object_store_root }}/subvol-{{ object_store_vmid }}-disk-1"
+    target: "bulk/replica/{{ object_store_node }}/subvol-{{ object_store_vmid }}-disk-1"
   - name: rpool-data
     source: "root@pve-r710:rpool/data"
     target: "bulk/replica/pve-r710/rpool/data"

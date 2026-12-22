@@ -4,8 +4,8 @@
 # This file declares host-local snapshot policy. Splunk's protected disks are
 # declared in group_vars/proxmox/ and follow its placement.
 #
-# Object storage is a single volume on the storage node's `bulk/object` dataset.
-# `sanoid` snapshots it, and the DR node pulls it hourly with `syncoid`.
+# The object store's disks are snapshotted here hourly, and the storage node pulls
+# them hourly with `syncoid`.
 
 # The `postgres` guest's mp0 (`/var/lib/postgresql`) carries BOTH the cluster's
 # PGDATA and `/var/lib/postgresql/backups`, the nightly per-database pg_dump
@@ -67,6 +67,10 @@ sanoid_datasets_json: >-
       guest volume, so there is no published VMID to resolve. -#}
   {{ ns.sep }}{{ 'rpool/data/nas' | to_json }}:
   {{- {'use_template': 'critical', 'hourly': 0} | to_json }}
+  {%- for disk in [0, 1] -%}
+  {{ ns.sep }}{{ (pve_dataset_root_by_storage[object_store_datastore] ~ '/subvol-' ~ object_store_vmid ~ '-disk-' ~ disk) | to_json }}:
+  {{- {'use_template': 'critical'} | to_json }}
+  {%- endfor %}
   }
 sanoid_datasets: >-
   {{ sanoid_splunk_datasets | combine(sanoid_datasets_json | from_json)
