@@ -267,6 +267,13 @@ jobs:
           ANSIBLE_LOCAL_TEMP=/tmp/ansible-tmp \
           ansible-playbook tests/llm_model_store_seed/verify_exclude_hostnames.yml -i localhost, -c local
 
+      # A store with its own model list loses only its undeclared GGUF files.
+      - name: Verify llm_model_store_seed removal of undeclared models
+        run: |
+          mkdir -p /tmp/ansible-tmp
+          ANSIBLE_LOCAL_TEMP=/tmp/ansible-tmp \
+          ansible-playbook tests/llm_model_store_seed/verify_remove_undeclared_models.yml -i localhost, -c local
+
       - name: Verify llm_model_store_seed attach on a protected container
         run: python3 tests/llm_model_store_seed/test_protected_attach.py
 

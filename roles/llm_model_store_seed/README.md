@@ -46,7 +46,11 @@ the backing volume, which is what this role does.
    `roles/pve_guest_evacuation_lxc_managed_volumes` already uses, because a
    managed mount_point's real backing dataset name only exists once Proxmox
    allocates it; it cannot be derived from the desired state alone.
-4. For every model in `llm_model_catalog_models` with `hf_repo`:
+4. For a container listed in `llm_model_store_seed_models_by_hostname`: removes
+   every GGUF file on its store that its list does not name, then seeds only
+   the listed models. An empty list, or a name without a GGUF entry in the
+   catalog, fails the run before anything is removed.
+5. For every model in `llm_model_catalog_models` with `hf_repo`:
    - A GGUF entry (`gguf` set): resolves the SHA-256 for each declared file
      from Hugging Face's LFS blob metadata at the model's pinned
      `hf_revision`, then fetches the GGUF and optional `mmproj_file` with
@@ -104,8 +108,9 @@ ansible-playbook -i inventory/hosts.yml playbooks/site.yml \
 
 ### Variables
 
-| Variable                         | Default                            | Purpose                                                                 |
-| -------------------------------- | ---------------------------------- | ----------------------------------------------------------------------- |
-| `llm_model_catalog_models`       | see `llm_model_catalog`'s defaults | Shared catalog; seeds entries with `hf_repo` (GGUF or safetensors tree) |
-| `llm_model_store_seed_timeout`   | `3600`                             | Seconds allowed for the HF metadata lookup and model-file downloads     |
-| `llm_model_store_seed_file_mode` | `"0644"`                           | Mode of each seeded model file                                          |
+| Variable                                  | Default                            | Purpose                                                                 |
+| ----------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------- |
+| `llm_model_catalog_models`                | see `llm_model_catalog`'s defaults | Shared catalog; seeds entries with `hf_repo` (GGUF or safetensors tree) |
+| `llm_model_store_seed_timeout`            | `3600`                             | Seconds allowed for the HF metadata lookup and model-file downloads     |
+| `llm_model_store_seed_models_by_hostname` | `{}`                               | Catalog model names per container; a listed one keeps only these        |
+| `llm_model_store_seed_file_mode`          | `"0644"`                           | Mode of each seeded model file                                          |

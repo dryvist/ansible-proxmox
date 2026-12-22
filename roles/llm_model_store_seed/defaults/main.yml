@@ -23,6 +23,11 @@ llm_model_store_seed_timeout: 3600
 # a models mount for them (e.g. a mount whose quota cannot hold the catalog).
 llm_model_store_seed_exclude_hostnames: []
 
+# Catalog model names per container hostname. A listed container gets only these
+# models, and every other GGUF file on its store is removed first. A container
+# without an entry gets the whole catalog and loses nothing.
+llm_model_store_seed_models_by_hostname: {}
+
 # File mode for a seeded model file. World-readable: llama-server runs as the
 # guest's own service user, and this file is only ever reached read-only
 # through the fabric's ro bind mount.
