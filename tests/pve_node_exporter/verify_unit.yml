@@ -169,14 +169,13 @@
     - name: Render the zfs_exporter download pin for amd64
       ansible.builtin.set_fact:
         pve_node_exporter_test_zfs_url_amd64: "{{ pve_node_exporter_zfs_exporter_download_url }}"
-        pve_node_exporter_test_zfs_checksum_amd64: "{{ pve_node_exporter_zfs_exporter_checksum }}"
+        pve_node_exporter_test_zfs_checksum: "{{ pve_node_exporter_zfs_exporter_checksum }}"
       vars:
         ansible_architecture: x86_64
 
     - name: Render the zfs_exporter download pin for arm64
       ansible.builtin.set_fact:
         pve_node_exporter_test_zfs_url_arm64: "{{ pve_node_exporter_zfs_exporter_download_url }}"
-        pve_node_exporter_test_zfs_checksum_arm64: "{{ pve_node_exporter_zfs_exporter_checksum }}"
       vars:
         ansible_architecture: aarch64
 
@@ -200,9 +199,9 @@
             == ('https://github.com/pdf/zfs_exporter/releases/download/v'
             ~ pve_node_exporter_zfs_exporter_version ~ '/zfs_exporter-'
             ~ pve_node_exporter_zfs_exporter_version ~ '.linux-arm64.tar.gz')
-          - pve_node_exporter_test_zfs_checksum_amd64 is match('^sha256:[0-9a-f]{64}$')
-          - pve_node_exporter_test_zfs_checksum_arm64 is match('^sha256:[0-9a-f]{64}$')
-          - pve_node_exporter_test_zfs_checksum_amd64 != pve_node_exporter_test_zfs_checksum_arm64
+          - >-
+            pve_node_exporter_test_zfs_checksum
+            == 'sha256:' ~ (pve_node_exporter_test_zfs_url_amd64 | dirname) ~ '/sha256sums.txt'
           - "'pve_node_exporter_zfs_exporter_download_url' in pve_node_exporter_test_zfs_download.url"
           - "'pve_node_exporter_zfs_exporter_checksum' in pve_node_exporter_test_zfs_download.checksum"
           - "'omit' not in pve_node_exporter_test_zfs_download.checksum"

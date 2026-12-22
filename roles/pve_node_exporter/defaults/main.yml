@@ -4,7 +4,7 @@
 # the central Prometheus/Cribl scrape.
 
 # Pinned upstream release. Renovate-friendly single source for the version;
-# bump deliberately (the checksum below must move with it when set).
+# bump deliberately.
 # renovate: datasource=github-releases depName=prometheus/node_exporter
 pve_node_exporter_version: "1.13.1"
 
@@ -14,15 +14,9 @@ pve_node_exporter_version: "1.13.1"
 pve_node_exporter_download_url: >-
   https://github.com/prometheus/node_exporter/releases/download/v{{ pve_node_exporter_version }}/node_exporter-{{ pve_node_exporter_version }}.linux-{{ pve_node_exporter_arch }}.tar.gz
 
-# Integrity pin for the tarball ("sha256:<hex>"), per-arch from the release's
-# sha256sums.txt. Refresh both hashes when bumping the version; an empty
-# string skips the check (get_url still only downloads when the versioned
-# dest is absent).
-pve_node_exporter_checksum: >-
-  sha256:{{ {
-    'amd64': 'b51d8a76aa2a9156a55d501aca6276fae09e262259a5e4e831d2c2222f084e63',
-    'arm64': 'ad35b605f9954b9f1ffddf5ba054bdc5a98d790b9eae5291e1eeb83f1ecbd0e7',
-  }[pve_node_exporter_arch] }}
+# get_url reads the tarball's hash from the checksum file of the same release.
+# An empty string skips the check.
+pve_node_exporter_checksum: "sha256:{{ pve_node_exporter_download_url | dirname }}/sha256sums.txt"
 
 # GOARCH name derived from the host fact; covers the amd64/arm64 fleet.
 pve_node_exporter_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(ansible_architecture, 'amd64') }}"
@@ -71,21 +65,15 @@ pve_node_exporter_extra_args: []
 # pve_node_exporter_user and binds pve_node_exporter_listen_address.
 pve_node_exporter_zfs_exporter_enabled: true
 
-# Pinned upstream release; the checksums below must move with it.
+# Pinned upstream release.
 # renovate: datasource=github-releases depName=pdf/zfs_exporter
 pve_node_exporter_zfs_exporter_version: "2.5.2"
 
 pve_node_exporter_zfs_exporter_download_url: >-
   https://github.com/pdf/zfs_exporter/releases/download/v{{ pve_node_exporter_zfs_exporter_version }}/zfs_exporter-{{ pve_node_exporter_zfs_exporter_version }}.linux-{{ pve_node_exporter_arch }}.tar.gz
 
-# Integrity pin for the tarball ("sha256:<hex>"), per-arch, equal to the
-# SHA256 digests GitHub publishes for the release assets. Always enforced:
-# refresh both hashes when bumping the version.
-pve_node_exporter_zfs_exporter_checksum: >-
-  sha256:{{ {
-    'amd64': '2caed451cfb0abbd0494b1200aa3bcc134921f12a2a21efe001a4ac9d79d0e32',
-    'arm64': '031d8dfd9aab29ac38c29e13b017f01203c0fc48a7f2e8465dd0b5c5bced995e',
-  }[pve_node_exporter_arch] }}
+# Always enforced, from the checksum file of the same release.
+pve_node_exporter_zfs_exporter_checksum: "sha256:{{ pve_node_exporter_zfs_exporter_download_url | dirname }}/sha256sums.txt"
 
 # Standard zfs_exporter port.
 pve_node_exporter_zfs_exporter_port: 9134

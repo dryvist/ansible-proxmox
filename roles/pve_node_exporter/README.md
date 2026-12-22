@@ -55,9 +55,9 @@ ansible-playbook -i inventory/hosts.yml playbooks/site.yml \
 
 | Variable                                       | Default                                         | Purpose                                              |
 | ---------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------- |
-| `pve_node_exporter_version`                    | `1.12.1`                                        | Pinned upstream release.                             |
+| `pve_node_exporter_version`                    | see defaults                                    | Pinned upstream release.                             |
 | `pve_node_exporter_download_url`               | GitHub releases URL                             | Override to a local mirror for offline converges.    |
-| `pve_node_exporter_checksum`                   | SHA256 per architecture                         | Verify the pinned release checksum.                  |
+| `pve_node_exporter_checksum`                   | release checksum file                           | Hash source for the download.                        |
 | `pve_node_exporter_listen_address`             | node's mgmt IP (`ansible_default_ipv4.address`) | Bind address.                                        |
 | `pve_node_exporter_port`                       | `9100`                                          | Listen port.                                         |
 | `pve_node_exporter_user`                       | `node-exporter`                                 | Service account.                                     |
@@ -109,9 +109,9 @@ An unset quota reports `0`.
 | Variable                                               | Default                              | Purpose                                             |
 | ------------------------------------------------------ | ------------------------------------ | --------------------------------------------------- |
 | `pve_node_exporter_zfs_exporter_enabled`               | `true`                               | Install and run zfs_exporter.                       |
-| `pve_node_exporter_zfs_exporter_version`               | `2.5.1`                              | Pinned upstream release.                            |
+| `pve_node_exporter_zfs_exporter_version`               | see defaults                         | Pinned upstream release.                            |
 | `pve_node_exporter_zfs_exporter_download_url`          | GitHub releases URL                  | Override to a local mirror for offline converges.   |
-| `pve_node_exporter_zfs_exporter_checksum`              | SHA256 per architecture              | Always verified; move it with the version.          |
+| `pve_node_exporter_zfs_exporter_checksum`              | release checksum file                | Always verified.                                    |
 | `pve_node_exporter_zfs_exporter_port`                  | `9134`                               | Listen port, on `pve_node_exporter_listen_address`. |
 | `pve_node_exporter_zfs_exporter_install_dir`           | `/opt/zfs_exporter`                  | Versioned install root.                             |
 | `pve_node_exporter_zfs_exporter_filesystem_properties` | Filesystem rows of the metrics table | Properties collected per filesystem.                |
