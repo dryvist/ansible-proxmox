@@ -1,6 +1,6 @@
 ---
 # Node hardware and power policy: BMC console, the power-off/power-on/wake
-# cycle, chassis power-restore, and the host GPU driver.
+# cycle, and chassis power-restore.
 #
 # Split out of site.yml, which imports it in the position this block held, so
 # role order is unchanged. The split is not cosmetic: site.yml is token-budgeted
@@ -58,11 +58,3 @@
     - role: idrac_power
       tags:
         - idrac_power
-
-    # NVIDIA host GPU driver, so LXC guests can be handed the card via device
-    # passthrough. Node membership in nvidia_gpu_nodes comes from the Tofu
-    # `nvidia-gpu` capability tag; the role fails loud if the tag has no card.
-    # Reports rather than takes the reboot the driver switch needs.
-    - role: nvidia_driver
-      tags:
-        - nvidia_driver
