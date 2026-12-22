@@ -73,13 +73,13 @@ sanoid_datasets: >-
      | combine({'backup/replica': {'use_template': 'replica_' ~ sanoid_replica_default_class,
                                    'recursive': 'yes'}}) }}
 # Cross-node ZFS replication (PULL model, layer 2): this always-on node is the
-# backup node for the jobs in 01-syncoid-jobs.yml. Wall-clock cron
-# trigger and the */4 cadence, as the other always-on pull host runs; the role
-# default minute (17) is deliberately off the :00/:15/:30/:45 grid, so these
-# runs never collide with the sanoid snapshot window or this node's other cron
-# lines.
+# backup node for the jobs in 01-syncoid-jobs.yml. The hours keep the copies
+# clear of everything else that loads the same disks: the pool scrub (from
+# 00:24), node and guest upgrades (02:00 to 09:00), the guest backups (from
+# 06:01), the backup store's garbage collection and verification (from 08:23)
+# and the afternoon guest backup (14:23), all UTC.
 syncoid_trigger: cron
-syncoid_cron_hour: "*/4"
+syncoid_cron_hour: "13,18,23"
 syncoid_boot_poweroff_on_complete: false
 
 # Prune the received replica the way the rack servers prune bulk/replica: the

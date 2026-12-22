@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.79.2](https://github.com/dryvist/ansible-proxmox/compare/v2.79.1...v2.79.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **syncoid:** keep replica pulls clear of other work on the backup pool ([#1614](https://github.com/dryvist/ansible-proxmox/issues/1614)) ([997c140](https://github.com/dryvist/ansible-proxmox/commit/997c1401dd4f472f3e1f29860e3f6677c782c21b))
+
 ## [2.79.1](https://github.com/dryvist/ansible-proxmox/compare/v2.79.0...v2.79.1) (2026-12-22)
 
 
