@@ -110,6 +110,7 @@
     {{
       sanoid_datasets | dict2items
       | selectattr('key', 'match', sanoid_rpool_guest_dataset_pattern)
+      | rejectattr('value.use_template', 'equalto', 'scratch')
       | list
     }}
   loop_control:
