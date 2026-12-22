@@ -147,7 +147,7 @@ def test_each_job_selects_one_scope_on_one_node():
     assert all(job.get("all") is not True for job in JOBS if "names" in job or "tags" in job)
     assert {job["id"]: job["schedule"] for job in JOBS} == {
         "guests-pve-r540": "06:33",
-        "guests-pve-r540-stop": "06:37",
+        "guests-pve-r540-stop": "06:23",
         "guests-pve-r540-s3": "14:17",
         "guests-pve-r710": "06:31",
         "guests-pve-r710-docker-host": "14:23",
