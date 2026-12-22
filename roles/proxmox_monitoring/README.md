@@ -134,7 +134,7 @@ exist is worse than no HA, because it reads green.
 | `proxmox_monitoring_zfs_capacity_deadman_url` | `""` | Deadman URL (secret); empty disables the capacity monitor |
 | `proxmox_monitoring_zfs_capacity_interval` | `15` | Capacity check cron interval (minutes) |
 | `proxmox_monitoring_zfs_capacity_thresholds` | `[50, 75, 85, 90, 94]` | Pool usage bands (%) that trigger alerts |
-| `proxmox_monitoring_zfs_dataset_capacity_thresholds` | `[85, 90]` | Quota'd-dataset usage bands (%; `used/quota`) |
+| `proxmox_monitoring_zfs_dataset_capacity_thresholds` | `[85, 90, 95]` | Quota'd-dataset usage bands (%; `used/quota`) |
 
 ## Usage
 
