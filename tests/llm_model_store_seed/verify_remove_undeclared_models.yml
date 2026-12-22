@@ -1,0 +1,83 @@
+---
+# ---------------------------------------------------------------------------
+# A store with its own model list keeps the declared GGUF and projector files,
+# loses every other GGUF file, and keeps files of any other type. A name that
+# the catalog doesn't have fails before anything is removed. Drives the role's
+# own task file (remove_undeclared_models.yml) against real files.
+# ---------------------------------------------------------------------------
+- name: Verify only undeclared GGUF files leave a store with its own model list
+  hosts: localhost
+  become: false
+  gather_facts: false
+
+  vars:
+    llm_model_catalog_models:
+      - {name: kept, gguf: kept.gguf, mmproj_file: mmproj-kept.gguf}
+      - {name: nested, gguf: sub/nested.gguf}
+      - {name: other, gguf: other.gguf}
+      - {name: tree-only}
+    llm_model_store_seed_store:
+      item: {hostname: llm-listed}
+      stdout: "{{ store.path }}\n"
+
+  tasks:
+    - name: Create a store directory
+      ansible.builtin.tempfile:
+        state: directory
+      register: store
+
+    - name: Create the nested model directory
+      ansible.builtin.file:
+        path: "{{ store.path }}/sub"
+        state: directory
+        mode: "0755"
+
+    - name: Create declared, undeclared and non-GGUF files
+      ansible.builtin.copy:
+        content: ""
+        dest: "{{ store.path }}/{{ item }}"
+        mode: "0644"
+      loop: [kept.gguf, mmproj-kept.gguf, sub/nested.gguf, other.gguf, sub/old.gguf, notes.txt]
+
+    - name: Run the removal with a name the catalog does not have
+      block:
+        - name: Remove with an unknown model name
+          ansible.builtin.include_tasks: ../../roles/llm_model_store_seed/tasks/remove_undeclared_models.yml
+          vars:
+            llm_model_store_seed_models_by_hostname: {llm-listed: [kept, unknown]}
+      rescue:
+        - name: Record the refusal
+          ansible.builtin.set_fact:
+            refused: true
+
+    - name: Find the files after the refused run
+      ansible.builtin.find:
+        paths: "{{ store.path }}"
+        recurse: true
+      register: after_refusal
+
+    - name: Run the removal with a valid list
+      ansible.builtin.include_tasks: ../../roles/llm_model_store_seed/tasks/remove_undeclared_models.yml
+      vars:
+        llm_model_store_seed_models_by_hostname: {llm-listed: [kept, nested]}
+
+    - name: Find the files after the removal
+      ansible.builtin.find:
+        paths: "{{ store.path }}"
+        recurse: true
+      register: after_removal
+
+    - name: Remove the store directory
+      ansible.builtin.file:
+        path: "{{ store.path }}"
+        state: absent
+
+    - name: Assert the refusal kept every file and the removal took only undeclared GGUF files
+      ansible.builtin.assert:
+        that:
+          - refused | default(false)
+          - after_refusal.files | length == 6
+          - >-
+            after_removal.files | map(attribute='path') | map('replace', store.path ~ '/', '') | sort
+            == ['kept.gguf', 'mmproj-kept.gguf', 'notes.txt', 'sub/nested.gguf']
+        quiet: true
