@@ -6,27 +6,6 @@
 # into syncoid_jobs below when it is activated: both files defining
 # syncoid_jobs means the later-sorting file (this one) wins silently.
 
-# Object store: the pull needs both the node it currently runs on and its
-# VMID. Both are published in the inventory, and this guest has already been
-# relocated once, so neither is written out here.
-object_store_node: >-
-  {{ ((containers_from_tofu | default({}))['s3'] | default({})).node
-     | mandatory('containers_from_tofu is unset, so the object-store node
-       cannot be resolved. Run playbooks/load_tofu.yml — it targets
-       localhost, so any --limit must include localhost. Refusing to guess a node.') }}
-
-object_store_vmid: >-
-  {{ ((containers_from_tofu | default({}))['s3'] | default({})).vmid
-     | mandatory('containers_from_tofu is unset, so the object-store VMID
-       cannot be resolved. Run playbooks/load_tofu.yml (see above). Refusing to guess a VMID.') }}
-
-# The object store wants a far tighter copy than the namespaces below, so it
-# has its own group. Off the hour, clear of the */4 run at minute 17.
-syncoid_extra_schedules:
-  hourly:
-    hour: "*"
-    minute: "37"
-
 syncoid_jobs:
   # Database archive: the whole bulk/databases namespace, recursive, so every
   # bulk/databases/<instance> child comes along. It carries logical dumps, not a
@@ -41,21 +20,6 @@ syncoid_jobs:
     sanoid_replica_class: slow
     source: "root@{{ proxmox_node_names.storage }}:bulk/appdata"
     target: "backup/replica/{{ proxmox_node_names.storage }}/appdata"
-  # Object storage owns no redundancy of its own: one server process over one
-  # directory on one guest. It holds remote state, the desired-state object, the
-  # published inventory and the bucket other backups are written INTO, so this
-  # copy is what turns a disk failure into a recoverable one. Delete the job
-  # only in the change that proves a replacement exists.
-  #
-  # The rate limit protects the source pool, which serves live guests, during a
-  # full send; an hourly increment never reaches it.
-  - name: "object-store"
-    schedule: hourly
-    # Seven dailies, no monthly: this replica is the guest's only second copy.
-    sanoid_replica_class: week
-    source: "root@{{ object_store_node }}:bulk/object/subvol-{{ object_store_vmid }}-disk-1"
-    target: "backup/replica/{{ object_store_node }}/subvol-{{ object_store_vmid }}-disk-1"
-    options: "--recursive --no-sync-snap --quiet --source-bwlimit=60m"
   # Personal files: the photos namespace off the storage node. Irreplaceable,
   # so it takes the slow replica retention class like the other personal-file
   # namespaces on the peer. The source node is the same tofu-derived one the
@@ -64,8 +28,8 @@ syncoid_jobs:
   # The immich thumbnail cache under bulk/photos is machine-generated churn:
   # the source takes no snapshots of it (scratch template, pve-r540
   # host_vars), and this job excludes it from the pull so neither copy of the
-  # replica carries it. --exclude-datasets takes one regexp matched against
-  # full dataset names (syncoid >= 2.3; --exclude is deprecated). The
+  # replica carries it. --exclude takes one regexp matched against full
+  # dataset names; the packaged syncoid 2.2 has no --exclude-datasets. The
   # wrapper word-splits options unquoted into the shell, so the pattern may
   # only use shell-safe characters — no | ( ) $ — and anchors on the prefix:
   # it matches the cache dataset and everything under it. A sibling dataset
@@ -80,4 +44,4 @@ syncoid_jobs:
     target: "backup/replica/{{ proxmox_node_names.storage }}/photos"
     # --recursive stays its own word: the sanoid role splits options to decide
     # whether the target gets recursive pruning.
-    options: "--recursive --no-sync-snap --quiet --exclude-datasets=^bulk/photos/immich-cache"
+    options: "--recursive --no-sync-snap --quiet --exclude=^bulk/photos/immich-cache"

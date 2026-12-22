@@ -114,7 +114,7 @@ class PhotosReplicaOnW1700Test(unittest.TestCase):
         self.assertIn("--recursive", options.split())
         # The wrapper word-splits options unquoted into the shell, so the
         # exclude pattern may only use shell-safe characters (no | ( ) $).
-        match = re.search(r"--exclude-datasets=(\S+)", options)
+        match = re.search(r"--exclude=(\S+)", options)
         self.assertIsNotNone(
             match,
             "the photos job must exclude the immich cache from the pull",
