@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.79.0](https://github.com/dryvist/ansible-proxmox/compare/v2.78.1...v2.79.0) (2026-12-22)
+
+
+### Features
+
+* **syncoid:** pull appdata on the backup node ([#1608](https://github.com/dryvist/ansible-proxmox/issues/1608)) ([d2f62b5](https://github.com/dryvist/ansible-proxmox/commit/d2f62b5f1381eff8371f5f2db5050c73e113abfa))
+
 ## [2.78.1](https://github.com/dryvist/ansible-proxmox/compare/v2.78.0...v2.78.1) (2026-12-22)
 
 
