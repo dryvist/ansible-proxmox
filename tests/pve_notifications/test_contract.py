@@ -67,7 +67,12 @@ def check():
     else:
         title_template = title_template[len(raw_start):-len(raw_end)]
 
-    separator = " — "
+    # PVE refuses to send a header value that is not ASCII.
+    if not title_template.isascii():
+        failures.append("the ntfy title template must be ASCII")
+
+    # ntfy decodes this RFC 2047 encoded word to " — ".
+    separator = " =?UTF-8?Q?=E2=80=94?= "
     if title_template.count(separator) != 1:
         failures.append("the ntfy title template must contain one stable/detail "
                         "separator")
