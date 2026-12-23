@@ -38,6 +38,13 @@ TASKS = {
 }
 
 
+class SysctlScope(unittest.TestCase):
+    def test_role_never_loads_every_sysctl_file(self):
+        files = [path for path in (ROOT / "roles/crash_diagnostics").rglob("*") if path.is_file()]
+        self.assertTrue(files)
+        self.assertEqual([str(path) for path in files if "sysctl --system" in path.read_text()], [])
+
+
 class MemtestCheckMode(unittest.TestCase):
     def test_boot_partition_writes_skip_check_mode(self):
         all_tasks = list(walk(MAIN_TASKS)) + list(walk(MEMTEST_TASKS)) + list(walk(ESP_TASKS))
