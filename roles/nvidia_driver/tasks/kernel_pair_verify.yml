@@ -35,7 +35,7 @@
   tags:
     - nvidia_driver
 
-- name: Read DKMS status for the selected NVIDIA kernel pair
+- name: Read DKMS status for the running kernel
   ansible.builtin.command:
     cmd: dkms status
   register: nvidia_driver_dkms_status
@@ -47,7 +47,7 @@
   tags:
     - nvidia_driver
 
-- name: Require the declared NVIDIA DKMS version to be installed for the pinned kernel
+- name: Require the declared NVIDIA DKMS version to be installed for the running kernel
   ansible.builtin.assert:
     that:
       - >-
@@ -63,7 +63,7 @@
       NVIDIA DKMS {{ nvidia_driver_version }} is installed for
       {{ nvidia_driver_kernel_version }}.
     fail_msg: >-
-      NVIDIA DKMS {{ nvidia_driver_version }} is not installed for the pinned
+      NVIDIA DKMS {{ nvidia_driver_version }} is not installed for the running
       kernel {{ nvidia_driver_kernel_version }}; refusing to continue.
   when:
     - nvidia_driver_enabled | bool
