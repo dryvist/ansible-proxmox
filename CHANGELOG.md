@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.81.2](https://github.com/dryvist/ansible-proxmox/compare/v2.81.1...v2.81.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **nvidia_driver:** follow the running kernel and leave the guest's power limit alone ([#1634](https://github.com/dryvist/ansible-proxmox/issues/1634)) ([fc17fc5](https://github.com/dryvist/ansible-proxmox/commit/fc17fc55c3fa5cdb6bb841b00bbfae5849141882))
+
 ## [2.81.1](https://github.com/dryvist/ansible-proxmox/compare/v2.81.0...v2.81.1) (2026-12-23)
 
 
