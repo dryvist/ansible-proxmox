@@ -38,10 +38,11 @@
     - crash_diagnostics
     - memtest
 
+# rmdir refuses a mount point and a directory with content, so it cannot delete boot files.
 - name: Remove leftover temporary boot mount point
-  ansible.builtin.file:
-    path: /tmp/ansible-boot-partition
-    state: absent
+  ansible.builtin.command:
+    argv: [rmdir, /tmp/ansible-boot-partition]
+    removes: /tmp/ansible-boot-partition
   tags:
     - crash_diagnostics
     - memtest
