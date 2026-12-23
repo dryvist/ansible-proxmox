@@ -41,7 +41,7 @@
     - file: fallback.yml
       name: Assert the supported KEX subset keeps a classical fallback
     - file: effective.yml
-      name: Assert the effective sshd config trusts the CA, principals map, key-only sign-in, and KEX order
+      name: Assert the effective sshd config trusts the CA, principals map, key-only sign-in, KEX order, and strong ciphers
   delegate_to: localhost
   become: false
 
