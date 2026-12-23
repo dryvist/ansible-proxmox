@@ -105,7 +105,7 @@
     ssh_ca_trust_host_cert_test_unreadable: >-
       {{ lookup('template', '../../../roles/ssh_ca_trust/templates/host_cert_needs_signing.j2', template_vars={
            'ssh_ca_trust_host_cert_present': true,
-           'ssh_ca_trust_host_cert_probe_text': ssh_ca_trust_host_cert_test_empty_read.stdout_lines[1:] | join('\n'),
+           'ssh_ca_trust_host_cert_probe_text': ssh_ca_trust_host_cert_test_empty_read.stdout,
            'ssh_ca_trust_host_cert_expected_principal': 'guest1.pve.molecule-test.example.com',
            'ssh_ca_trust_ca_trust_fetched_fp': 'SHA256:AAAAtestCAfingerprintAAAA',
            'ssh_ca_trust_host_cert_now': '2026-01-15T00:00:00',
