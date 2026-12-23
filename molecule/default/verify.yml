@@ -83,6 +83,18 @@
           - crash_diag_memory_logger.stat.executable
         fail_msg: "{{ crash_diagnostics_memory_logger_script }} is missing or not executable"
 
+    - name: Verify memory-config-logger has no ordering cycle
+      ansible.builtin.command:
+        argv:
+          - systemd-analyze
+          - verify
+          - /etc/systemd/system/memory-config-logger.service
+      register: crash_diag_memory_logger_unit
+      changed_when: false
+      failed_when: >-
+        crash_diag_memory_logger_unit.rc != 0
+        or 'ordering cycle' in crash_diag_memory_logger_unit.stderr
+
     - name: Verify mce-monitor script
       ansible.builtin.stat:
         path: "{{ crash_diagnostics_mce_monitor_script }}"
