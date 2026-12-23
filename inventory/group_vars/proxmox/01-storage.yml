@@ -165,7 +165,8 @@ pve_backup_jobs_jobs:
     exclude_names: [docker-504010, docling-serve]
     node: pve-r540
     storage: guests
-    schedule: "06:23"
+    # Not on Saturday: the weekly guest updates need the guests running.
+    schedule: "sun..fri 06:23"
     enabled: true
     mode: stop
     pbs_change_detection_mode: metadata
@@ -181,7 +182,8 @@ pve_backup_jobs_jobs:
   # FUSE guests back up in stop mode: a snapshot-mode filesystem freeze can
   # deadlock with FUSE (Proxmox pct docs, feature fuse).
   - {id: guests-pve-w5900, all: true, node: pve-w5900, storage: guests, schedule: "06:01", enabled: true, exclude_names: [splunk, prometheus, llm-blackwell-7-96GB-medium], exclude_tags: [backup-stop-mode]}
-  # Backs up the backup-stop-mode tagged guests in stop mode.
-  - {id: guests-pve-w5900-stop, tags: [backup-stop-mode], exclude_names: [llm-blackwell-7-96GB-medium], node: pve-w5900, storage: guests, schedule: "06:05", enabled: true, mode: stop}
+  # Backs up the backup-stop-mode tagged guests in stop mode. Not on Saturday:
+  # the weekly guest updates need the guests running.
+  - {id: guests-pve-w5900-stop, tags: [backup-stop-mode], exclude_names: [llm-blackwell-7-96GB-medium], node: pve-w5900, storage: guests, schedule: "sun..fri 06:05", enabled: true, mode: stop}
   # Rebuilt from code except for its benchmark results, so once a week is enough.
   - {id: guests-pve-w5900-llm, names: [llm-blackwell-7-96GB-medium], node: pve-w5900, storage: guests, schedule: "sun 06:05", enabled: true, mode: stop}

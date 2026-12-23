@@ -146,13 +146,13 @@ def test_each_job_selects_one_scope_on_one_node():
     assert all(job.get("all") is not True for job in JOBS if "names" in job or "tags" in job)
     assert {job["id"]: job["schedule"] for job in JOBS} == {
         "guests-pve-r540": "06:33",
-        "guests-pve-r540-stop": "06:23",
+        "guests-pve-r540-stop": "sun..fri 06:23",
         "guests-pve-r540-s3": "14:17",
         "guests-pve-r710": "06:31",
         "guests-pve-r710-docker-host": "14:23",
         "guests-pve-w1700": "05:17",
         "guests-pve-w5900": "06:01",
-        "guests-pve-w5900-stop": "06:05",
+        "guests-pve-w5900-stop": "sun..fri 06:05",
         "guests-pve-w5900-llm": "sun 06:05",
     }
 
@@ -263,6 +263,12 @@ def test_jobs_wait_with_the_defaults_and_stop_jobs_never_start_late():
         hour, minute = map(int, job["schedule"].split()[-1].split(":"))
         latest = hour * 60 + minute + DEFAULTS["pve_backup_jobs_default_lockwait_stop"]
         assert latest <= 11 * 60, job["id"]
+
+
+def test_no_stop_job_starts_on_the_day_of_the_guest_updates():
+    # Saturday. Proxmox's schedule-analyze confirms that both forms leave it out.
+    for job in (job for job in JOBS if job.get("mode") == "stop"):
+        assert job["schedule"].split()[0] in {"sun..fri", "sun"}, job["id"]
 
 
 def test_weekly_guest_is_in_no_nightly_job():
