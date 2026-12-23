@@ -95,6 +95,14 @@
       tags:
         - always
 
+    # Here as well as in the role, because the roles before it change the node.
+    - name: Refuse a node this playbook cannot upgrade
+      ansible.builtin.include_role:
+        name: pve_upgrade
+        tasks_from: refuse_gpu
+      tags:
+        - pve_upgrade
+
   roles:
     - role: pve_repositories
       tags:

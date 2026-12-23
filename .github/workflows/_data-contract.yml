@@ -106,6 +106,13 @@ jobs:
       - name: Verify pve_proxman_operator gates and resume conditions
         run: python3 tests/test_proxman_operator.py
 
+      # No container has a boot loader or a card, so the rules are read from the tasks.
+      - name: Verify the driver role follows the running kernel and the old upgrade refuses GPU nodes
+        run: python3 -m pytest -q tests/test_nvidia_kernel_follow_contract.py
+
+      - name: Verify the tuning file loads after Proxmox's own sysctl file
+        run: python3 -m pytest -q tests/test_kernel_tuning_sysctl_order.py
+
       - name: Verify crash diagnostics memtest check-mode guards
         run: python3 tests/test_crash_diagnostics_memtest_check_mode.py
 

@@ -9,6 +9,7 @@ pve_backup_jobs_fixture_state_after_create:
     mode: snapshot
     compress: zstd
     pbs-change-detection-mode: metadata
+    lockwait: 60
     comment: ""
     prune-backups: {keep-daily: "7", keep-weekly: "4"}
   - id: fixture-new
@@ -22,6 +23,7 @@ pve_backup_jobs_fixture_state_after_create:
     mode: snapshot
     compress: zstd
     pbs-change-detection-mode: metadata
+    lockwait: 60
     comment: ""
     prune-backups: {keep-daily: "7", keep-weekly: "4"}
   - id: fixture-insync
@@ -35,6 +37,7 @@ pve_backup_jobs_fixture_state_after_create:
     mode: snapshot
     compress: zstd
     pbs-change-detection-mode: metadata
+    lockwait: 60
     comment: ""
     prune-backups: {keep-daily: "3"}
   - id: fixture-cdm-change
@@ -48,6 +51,7 @@ pve_backup_jobs_fixture_state_after_create:
     mode: snapshot
     compress: zstd
     pbs-change-detection-mode: data
+    lockwait: 60
     comment: ""
     prune-backups: {keep-daily: "3"}
   - id: fixture-cdm-insync
@@ -61,6 +65,7 @@ pve_backup_jobs_fixture_state_after_create:
     mode: snapshot
     compress: zstd
     pbs-change-detection-mode: data
+    lockwait: 60
     comment: ""
     prune-backups: {keep-daily: "3"}
   - id: fixture-mode-change
@@ -74,6 +79,7 @@ pve_backup_jobs_fixture_state_after_create:
     mode: stop
     compress: zstd
     pbs-change-detection-mode: metadata
+    lockwait: 20
     comment: ""
     prune-backups: {keep-daily: "3"}
   - id: fixture-unpin
@@ -85,6 +91,7 @@ pve_backup_jobs_fixture_state_after_create:
     mode: snapshot
     compress: zstd
     pbs-change-detection-mode: metadata
+    lockwait: 60
     comment: ""
     prune-backups: {keep-daily: "7", keep-weekly: "4"}
   - id: fixture-all
@@ -97,6 +104,7 @@ pve_backup_jobs_fixture_state_after_create:
     mode: snapshot
     compress: zstd
     pbs-change-detection-mode: metadata
+    lockwait: 60
     comment: ""
     prune-backups: {keep-daily: "7", keep-weekly: "4"}
   - id: fixture-cdm
@@ -108,5 +116,6 @@ pve_backup_jobs_fixture_state_after_create:
     mode: snapshot
     compress: zstd
     pbs-change-detection-mode: data
+    lockwait: 30
     comment: ""
     prune-backups: {keep-daily: "7", keep-weekly: "4"}

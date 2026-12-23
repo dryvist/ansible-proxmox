@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.81.2](https://github.com/dryvist/ansible-proxmox/compare/v2.81.1...v2.81.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **nvidia_driver:** follow the running kernel and leave the guest's power limit alone ([#1634](https://github.com/dryvist/ansible-proxmox/issues/1634)) ([fc17fc5](https://github.com/dryvist/ansible-proxmox/commit/fc17fc55c3fa5cdb6bb841b00bbfae5849141882))
+
+## [2.81.1](https://github.com/dryvist/ansible-proxmox/compare/v2.81.0...v2.81.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **crash_diagnostics:** use default boot ordering for the memory logger ([#1630](https://github.com/dryvist/ansible-proxmox/issues/1630)) ([6847c09](https://github.com/dryvist/ansible-proxmox/commit/6847c095cafab1fb4b5afe860a396abdfed79ba7))
+* **inventory:** one hung-task limit for all nodes, scrub window for one pool ([#1629](https://github.com/dryvist/ansible-proxmox/issues/1629)) ([3d3261c](https://github.com/dryvist/ansible-proxmox/commit/3d3261c6fff4d60675861bf3b9d5a22311dcd8c9))
+
+## [2.81.0](https://github.com/dryvist/ansible-proxmox/compare/v2.80.1...v2.81.0) (2026-12-23)
+
+
+### Features
+
+* **playbooks:** leave package sources and the GPU driver to upgrades ([#1621](https://github.com/dryvist/ansible-proxmox/issues/1621)) ([84b60c7](https://github.com/dryvist/ansible-proxmox/commit/84b60c7324ae1c8e12b3291740eefc7607d21681))
+
 ## [2.80.1](https://github.com/dryvist/ansible-proxmox/compare/v2.80.0...v2.80.1) (2026-12-23)
 
 

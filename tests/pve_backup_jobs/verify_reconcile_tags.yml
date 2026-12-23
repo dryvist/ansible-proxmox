@@ -11,6 +11,8 @@
     pve_backup_jobs_default_mode: snapshot
     pve_backup_jobs_default_compress: zstd
     pve_backup_jobs_default_pbs_change_detection_mode: metadata
+    pve_backup_jobs_default_lockwait: 60
+    pve_backup_jobs_default_lockwait_stop: 20
     pve_backup_jobs_default_prune: keep-all=1
     pve_backup_jobs_prune_unmanaged: true
     pve_backup_jobs_pbs_server: fixture-pbs-server
@@ -37,6 +39,12 @@
         fixture-stop-app:
           vmid: 4310
           tags: [backup-stop-mode]
+        fixture-stop-excluded:
+          vmid: 4313
+          tags: [backup-stop-mode]
+        fixture-stop-sandbox:
+          vmid: 4314
+          tags: [backup-stop-mode, sandbox]
         fixture-renumbered-app:
           vmid: 4312
           tags: [backup-stop-renumbered]
@@ -100,9 +108,12 @@
         schedule: "06:30"
         enabled: false
       # Does not exist yet. The tag alone selects the guests: a tagged
-      # container and a tagged VM, in one sorted vmid list.
+      # container and a tagged VM, in one sorted vmid list, without the two
+      # guests that are excluded by name and by tag.
       - id: fixture-tags-select
         tags: [backup-stop-mode]
+        exclude_names: [fixture-stop-excluded]
+        exclude_tags: [sandbox]
         node: fixture-node-e
         storage: fixture-backup-store
         schedule: "06:50"
@@ -130,7 +141,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
-        comment: ""
+        lockwait: 60
         prune-backups: { keep-all: "1" }
       - id: fixture-no-tags
         type: vzdump
@@ -143,7 +154,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
-        comment: ""
+        lockwait: 60
         prune-backups: { keep-all: "1" }
       - id: fixture-tags-renumbered
         type: vzdump
@@ -155,7 +166,7 @@
         mode: stop
         compress: zstd
         pbs-change-detection-mode: metadata
-        comment: ""
+        lockwait: 20
         prune-backups: { keep-all: "1" }
     # The state after the first converge: the union is applied to the existing
     # job, the renumbered job is updated to the current VMID, the four new
@@ -172,7 +183,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
-        comment: ""
+        lockwait: 60
         prune-backups: { keep-all: "1" }
       - id: fixture-tags-only
         type: vzdump
@@ -185,7 +196,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
-        comment: ""
+        lockwait: 60
         prune-backups: { keep-all: "1" }
       - id: fixture-no-tags
         type: vzdump
@@ -198,7 +209,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
-        comment: ""
+        lockwait: 60
         prune-backups: { keep-all: "1" }
       - id: fixture-backup-node-all
         type: vzdump
@@ -211,7 +222,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
-        comment: ""
+        lockwait: 60
         prune-backups: { keep-all: "1" }
       - id: fixture-no-exclusions
         type: vzdump
@@ -223,7 +234,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
-        comment: ""
+        lockwait: 60
         prune-backups: { keep-all: "1" }
       - id: fixture-tags-select
         type: vzdump
@@ -235,7 +246,7 @@
         mode: stop
         compress: zstd
         pbs-change-detection-mode: metadata
-        comment: ""
+        lockwait: 20
         prune-backups: { keep-all: "1" }
       - id: fixture-tags-renumbered
         type: vzdump
@@ -247,7 +258,7 @@
         mode: stop
         compress: zstd
         pbs-change-detection-mode: metadata
-        comment: ""
+        lockwait: 20
         prune-backups: { keep-all: "1" }
 
   tasks:
@@ -258,34 +269,8 @@
       ansible.builtin.set_fact:
         tofu_data: "{{ pve_backup_jobs_tags_tofu_fixture }}"
 
-    - name: Create the stub directory
-      ansible.builtin.file:
-        path: "{{ pve_backup_jobs_stub_dir }}"
-        state: directory
-        mode: "0755"
-
-    - name: Write the fixture job set the stub serves
-      ansible.builtin.copy:
-        content: "{{ pve_backup_jobs_fixture_state | to_json }}"
-        dest: "{{ pve_backup_jobs_stub_dir }}/state.json"
-        mode: "0644"
-
-    - name: Reset the recorded command log
-      ansible.builtin.copy:
-        content: ""
-        dest: "{{ pve_backup_jobs_stub_dir }}/commands.log"
-        mode: "0644"
-
-    - name: Install the pvesh stub
-      ansible.builtin.copy:
-        content: |
-          #!/bin/sh
-          # Serves the fixture on `get`, records everything else verbatim.
-          printf '%s\n' "$*" >> {{ pve_backup_jobs_stub_dir }}/commands.log
-          [ "$1" = get ] && cat {{ pve_backup_jobs_stub_dir }}/state.json
-          exit 0
-        dest: "{{ pve_backup_jobs_stub_dir }}/pvesh"
-        mode: "0755"
+    - name: Prepare the stub and its fixture state
+      ansible.builtin.include_tasks: reconcile_setup.yml
 
     - name: Run the role's own reconcile against the stub
       ansible.builtin.include_role:
@@ -349,7 +334,8 @@
         that:
           # The tagged container and the tagged VM are selected, in one
           # sorted vmid list, in stop mode as declared.
-          - "'--vmid 4310,4311' in pve_backup_jobs_selection_create"
+          - "'--vmid 4310,4311 ' in pve_backup_jobs_selection_create"
+          - "'--exclude' not in pve_backup_jobs_selection_create"
           - "'--mode stop' in pve_backup_jobs_selection_create"
           # Guests without the tag are not selected: the sandbox-tagged
           # container and the untagged VM are absent, the lookalike tag

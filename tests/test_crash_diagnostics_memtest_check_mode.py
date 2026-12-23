@@ -1,6 +1,10 @@
 """Pin check-mode guards, per-ESP resolution and legacy cleanup of the memtest install."""
 
+import json
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
 import yaml
@@ -32,6 +36,13 @@ TASKS = {
     task
     for task in list(walk(MAIN_TASKS)) + list(walk(MEMTEST_TASKS)) + list(walk(ESP_TASKS))
 }
+
+
+class SysctlScope(unittest.TestCase):
+    def test_role_never_loads_every_sysctl_file(self):
+        files = [path for path in (ROOT / "roles/crash_diagnostics").rglob("*") if path.is_file()]
+        self.assertTrue(files)
+        self.assertEqual([str(path) for path in files if "sysctl --system" in path.read_text()], [])
 
 
 class MemtestCheckMode(unittest.TestCase):
@@ -113,6 +124,28 @@ class MemtestEspMount(unittest.TestCase):
         self.assertIn("Remove temporary mount point for boot ESP", always_names)
 
 
+class MemtestMountPointRemoval(unittest.TestCase):
+    def test_removal_keeps_a_directory_with_content(self):
+        for name, path in (
+            ("Remove leftover temporary boot mount point", LEGACY_MOUNT_PATH),
+            ("Remove temporary mount point for boot ESP", "{{ crash_diagnostics_esp_mount }}"),
+        ):
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                boot_file = Path(tmp, "mount", "vmlinuz")
+                boot_file.parent.mkdir()
+                boot_file.touch()
+                task = json.loads(json.dumps(TASKS[name]).replace(path, str(boot_file.parent)))
+                playbook = Path(tmp, "play.yml")
+                playbook.write_text(json.dumps([{"hosts": "localhost", "gather_facts": False, "become": False, "tasks": [task]}]))
+                run = subprocess.run(
+                    ["ansible-playbook", "-i", "localhost,", "-c", "local",
+                     "-e", f"ansible_python_interpreter={sys.executable}", str(playbook)],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertTrue(boot_file.exists(), "the removal deleted the content")
+                self.assertIn("Directory not empty", run.stdout, run.stderr)
+
+
 class MemtestLegacyCleanup(unittest.TestCase):
     def test_legacy_fstab_entry_is_removed_from_fstab_only(self):
         cleanup = TASKS["Remove legacy fstab entry for the temporary boot mount"]
@@ -126,8 +159,7 @@ class MemtestLegacyCleanup(unittest.TestCase):
         remove = TASKS["Remove leftover temporary boot mount point"]
         self.assertEqual(unmount["ansible.posix.mount"]["state"], "unmounted")
         self.assertEqual(unmount["ansible.posix.mount"]["path"], LEGACY_MOUNT_PATH)
-        self.assertEqual(remove["ansible.builtin.file"]["path"], LEGACY_MOUNT_PATH)
-        self.assertEqual(remove["ansible.builtin.file"]["state"], "absent")
+        self.assertEqual(remove["ansible.builtin.command"]["argv"], ["rmdir", LEGACY_MOUNT_PATH])
         self.assertNotIn("when", unmount)
         self.assertNotIn("when", remove)
 

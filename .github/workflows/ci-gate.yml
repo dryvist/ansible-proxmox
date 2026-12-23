@@ -146,6 +146,8 @@ jobs:
           - 'tests/test_crash_diagnostics_memtest_check_mode.py'
           - 'tests/test_fan_control_check_mode.py'
           - 'tests/test_fan_control_publisher.py'
+          - 'tests/test_kernel_tuning_sysctl_order.py'
+          - 'tests/test_nvidia_kernel_follow_contract.py'
           - 'tests/test_oci_app_upgrade_contract.py'
           - 'tests/test_oci_app_upgrade_rescue.py'
           - 'tests/test_oci_app_upgrade_rescue_failures.py'
@@ -217,7 +219,6 @@ jobs:
           - 'roles/nvidia_driver/**'
           - 'roles/hardware_facts/tasks/lspci.yml'
           - 'molecule/nvidia_driver/**'
-          - 'tests/nvidia_driver/**'
         postgres_standby:
           - 'roles/postgres_standby/**'
           - 'molecule/postgres_standby/**'
