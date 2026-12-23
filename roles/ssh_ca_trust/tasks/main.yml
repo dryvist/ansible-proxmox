@@ -183,6 +183,8 @@
       # (ssh-certificate-authority ADR). Late-numbered to win drop-in merges.
       TrustedUserCAKeys {{ ssh_ca_trust_ca_file }}
       AuthorizedPrincipalsFile {{ ssh_ca_trust_principals_dir }}/%u
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
       {% if ssh_ca_trust_host_cert_enabled | bool %}
       HostCertificate {{ ssh_ca_trust_host_cert_path }}
       {% endif %}
@@ -214,23 +216,27 @@
     - ansible_virtualization_type != 'docker'
   tags: [ssh_ca_trust]
 
-- name: Assert the effective sshd config trusts the CA, principals map, and KEX order
+- name: Assert the effective sshd config trusts the CA, principals map, key-only sign-in, and KEX order
   ansible.builtin.assert:
     that:
       - ("trustedusercakeys " ~ ssh_ca_trust_ca_file) in ssh_ca_trust_effective.stdout
       - ("authorizedprincipalsfile " ~ ssh_ca_trust_principals_dir ~ "/%u") in ssh_ca_trust_effective.stdout
       - (not (ssh_ca_trust_host_cert_enabled | bool)) or (("hostcertificate " ~ ssh_ca_trust_host_cert_path) in ssh_ca_trust_effective.stdout)
       # Check mode reads the existing config: the new drop-in is not written.
+      - ansible_check_mode or 'passwordauthentication no' in ssh_ca_trust_effective.stdout_lines
+      - ansible_check_mode or 'kbdinteractiveauthentication no' in ssh_ca_trust_effective.stdout_lines
       - >-
         not (ssh_ca_trust_kex_enabled | bool)
         or ansible_check_mode
         or (("kexalgorithms " ~ (ssh_ca_trust_kex_subset | join(',')))
             in ssh_ca_trust_effective.stdout_lines)
     fail_msg: >-
-      sshd -T does not show the CA trust directives — another config fragment
-      is overriding the drop-in. Effective config must win before certs work.
-      With KEX enabled outside check mode, the complete effective allow-list
-      must equal the supported subset in preferred order.
+      sshd -T does not show the CA trust or key-only sign-in directives
+      (PasswordAuthentication no, KbdInteractiveAuthentication no) — another
+      config fragment is overriding the drop-in. Effective config must win
+      before certs work and password sign-in stays disabled. With KEX enabled
+      outside check mode, the complete effective allow-list must equal the
+      supported subset in preferred order.
   when:
     - ssh_ca_trust_enabled | bool
     - ansible_virtualization_type != 'docker'
