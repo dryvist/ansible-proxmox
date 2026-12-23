@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.81.1](https://github.com/dryvist/ansible-proxmox/compare/v2.81.0...v2.81.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **crash_diagnostics:** use default boot ordering for the memory logger ([#1630](https://github.com/dryvist/ansible-proxmox/issues/1630)) ([6847c09](https://github.com/dryvist/ansible-proxmox/commit/6847c095cafab1fb4b5afe860a396abdfed79ba7))
+* **inventory:** one hung-task limit for all nodes, scrub window for one pool ([#1629](https://github.com/dryvist/ansible-proxmox/issues/1629)) ([3d3261c](https://github.com/dryvist/ansible-proxmox/commit/3d3261c6fff4d60675861bf3b9d5a22311dcd8c9))
+
 ## [2.81.0](https://github.com/dryvist/ansible-proxmox/compare/v2.80.1...v2.81.0) (2026-12-23)
 
 
