@@ -246,6 +246,18 @@
     - ansible_virtualization_type != 'docker'
   tags: [ssh_ca_trust]
 
+# The first name both sides know wins, and Proxmox puts AES-CTR first. ChaCha20
+# is as fast without AES instructions in the processor, AES-256 is not.
+- name: Prefer ChaCha20 for migration and replication between the nodes
+  ansible.builtin.lineinfile:
+    path: /root/.ssh/config
+    regexp: '^Ciphers '
+    line: Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes256-ctr
+  when:
+    - ssh_ca_trust_enabled | bool
+    - ansible_virtualization_type != 'docker'
+  tags: [ssh_ca_trust]
+
 # Lockout guard: humans stay on static authorized_keys by design. Refuse to
 # proceed if root has no static key to fall back on — a bad CA rollout must
 # never be able to strand the host.
