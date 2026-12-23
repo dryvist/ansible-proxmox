@@ -149,6 +149,7 @@ pve_backup_jobs_jobs:
       - freellmapi
       - immich-valkey
       - llamaindex
+      - openproject
       - pve-scripts-local
       - splunk-sh
       # Its backup never finished and held the whole job; it gets a job of its own.
