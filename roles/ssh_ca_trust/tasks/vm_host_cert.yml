@@ -66,11 +66,8 @@
   ansible.builtin.set_fact:
     ssh_ca_trust_vm_host_cert_needs_signing: >-
       {{ lookup('template', 'host_cert_needs_signing.j2', template_vars={
-           'ssh_ca_trust_host_cert_present': ssh_ca_trust_vm_host_cert_probe_data.startswith('PRESENT\n'),
-           'ssh_ca_trust_host_cert_probe_text': (
-             ssh_ca_trust_vm_host_cert_probe_data.split('\n', 1)[1]
-             if ssh_ca_trust_vm_host_cert_probe_data.startswith('PRESENT\n') else ''
-           ),
+           'ssh_ca_trust_host_cert_present': ssh_ca_trust_vm_host_cert_probe_data.startswith('PRESENT'),
+           'ssh_ca_trust_host_cert_probe_text': ssh_ca_trust_vm_host_cert_probe_data,
            'ssh_ca_trust_host_cert_expected_principal': (ssh_ca_trust_vm_host_cert_name ~ '.' ~ ssh_ca_trust_host_cert_domain) | lower,
            'ssh_ca_trust_ca_trust_fetched_fp': ssh_ca_trust_fetched_fp.stdout,
            'ssh_ca_trust_host_cert_now': ssh_ca_trust_host_cert_now,

@@ -40,6 +40,25 @@
         current_volids: ["local-zfs:vm-102-cloudinit"]
         allowed_storages: []
         expected: free
+      - name: attached-in-second-config-volume
+        volid: local-zfs:vm-110-cloudinit
+        storage_id: local-zfs
+        storage_shared: false
+        storage_nodes: "node-a,node-b"
+        local_node: node-a
+        vmid: "110"
+        vm_config_paths:
+          - /etc/pve/nodes/node-b/qemu-server/110.conf
+        owner_node: node-b
+        owner_config_text: "name: vm-110\n"
+        local_config_texts:
+          - "name: vm-201\n"
+          - "ide2: local-zfs:vm-110-cloudinit,media=cdrom\n"
+        online_nodes: [node-a, node-b]
+        active_tasks: []
+        current_volids: ["local-zfs:vm-110-cloudinit"]
+        allowed_storages: []
+        expected: keep
       - name: unknown-vmid-volume
         volid: local-zfs:vm-103-cloudinit
         storage_id: local-zfs
