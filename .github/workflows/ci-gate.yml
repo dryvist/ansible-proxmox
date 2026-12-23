@@ -146,6 +146,7 @@ jobs:
           - 'tests/test_crash_diagnostics_memtest_check_mode.py'
           - 'tests/test_fan_control_check_mode.py'
           - 'tests/test_fan_control_publisher.py'
+          - 'tests/test_kernel_tuning_sysctl_order.py'
           - 'tests/test_nvidia_kernel_follow_contract.py'
           - 'tests/test_oci_app_upgrade_contract.py'
           - 'tests/test_oci_app_upgrade_rescue.py'
