@@ -1,0 +1,10 @@
+---
+- name: Refuse a node with the NVIDIA driver before any change
+  ansible.builtin.assert:
+    that: not (nvidia_driver_enabled | default(false) | bool)
+    fail_msg: >-
+      This role does not build the NVIDIA module for a new kernel. Upgrade this
+      node with the role jacobpevans.proxmox.upgrade.
+    quiet: true
+  tags:
+    - pve_upgrade
