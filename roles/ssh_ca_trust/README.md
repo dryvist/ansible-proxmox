@@ -24,7 +24,10 @@ unless a group flips rollout on for that host class.
 3. Writes `/etc/ssh/trusted-user-ca-keys.pem` (multi-key: CA rotation appends
    the new issuer via `ssh_ca_trust_extra_ca_keys` first, drops the old after
    cert-TTL drain), the per-user `AuthorizedPrincipalsFile` map under
-   `/etc/ssh/principals/`, and a late-numbered `sshd_config.d` drop-in.
+   `/etc/ssh/principals/`, and a late-numbered `sshd_config.d` drop-in. The
+   drop-in also turns off sign-in by typed password over SSH
+   (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`); console
+   sign-in is not affected.
 4. Proves the **effective** config (`sshd -T`) resolves to the CA directives,
    and that a static root key still authenticates (human lockout guard).
 5. On opted-in PVE host groups, pushes the same client trust into every
