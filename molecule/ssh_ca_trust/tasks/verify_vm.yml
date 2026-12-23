@@ -88,6 +88,54 @@
       - "'argv: [qm, config' in ssh_ca_trust_vm_guest_text"
       - "'-- hostname' not in ssh_ca_trust_vm_host_cert_text"
       - "\"regex_findall('(?m)^name:\" in ssh_ca_trust_vm_host_cert_text"
+      - "\"startswith('PRESENT')\" in ssh_ca_trust_vm_host_cert_text"
     fail_msg: >-
       VM guest writes must use stdin, validate sshd before reload, roll back
       invalid staged files, reload without restart, and remain check-mode safe.
+
+# A stand-in for qm runs the guest command in this container and answers in the
+# guest agent's JSON. /tmp is noexec here.
+- name: Create a directory for the qm stand-in and a trust file
+  ansible.builtin.tempfile:
+    path: /var/tmp
+    state: directory
+  register: ssh_ca_trust_vm_test_dir
+
+- name: Write the qm stand-in
+  ansible.builtin.copy:
+    dest: "{{ ssh_ca_trust_vm_test_dir.path }}/qm"
+    mode: "0755"
+    content: |
+      #!/usr/bin/env python3
+      import json, subprocess, sys
+      command = sys.argv[sys.argv.index("--") + 1:]
+      result = subprocess.run(command, capture_output=True, text=True)
+      print(json.dumps({"exitcode": result.returncode, "exited": 1, "out-data": result.stdout}))
+
+- name: Write a trust file with two lines
+  ansible.builtin.copy:
+    dest: "{{ ssh_ca_trust_vm_test_dir.path }}/debian"
+    mode: "0644"
+    content: "ansible\nsemaphore\n"
+
+- name: Start with no recorded change
+  ansible.builtin.set_fact:
+    ssh_ca_trust_vm_rollback_files: []
+    ssh_ca_trust_vm_dropin_changed: false
+
+- name: Compare the unchanged trust file with the tasks of the role
+  ansible.builtin.include_tasks:
+    file: ../../../roles/ssh_ca_trust/tasks/vm_file.yml
+    apply:
+      environment:
+        PATH: "{{ ssh_ca_trust_vm_test_dir.path }}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+  vars:
+    ssh_ca_trust_vm_id: "100"
+    ssh_ca_trust_vm_file:
+      path: "{{ ssh_ca_trust_vm_test_dir.path }}/debian"
+      content: "ansible\nsemaphore\n"
+
+- name: Assert an unchanged trust file is recognized
+  ansible.builtin.assert:
+    that: not (ssh_ca_trust_vm_file_needs_write | bool)
+    fail_msg: An unchanged VM trust file is written again.

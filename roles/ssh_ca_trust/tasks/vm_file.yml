@@ -37,23 +37,24 @@
     ssh_ca_trust_vm_file_out_data: "{{ (ssh_ca_trust_vm_file_read.stdout | from_json).get('out-data', '') }}"
     ssh_ca_trust_vm_file_present: "{{ ((ssh_ca_trust_vm_file_read.stdout | from_json).get('out-data', '')).startswith('PRESENT:') }}"
     ssh_ca_trust_vm_file_mode: >-
-      {{ (((ssh_ca_trust_vm_file_read.stdout | from_json).get('out-data', '').split('\n', 1)[0]
+      {{ (((ssh_ca_trust_vm_file_read.stdout | from_json).get('out-data', '').splitlines()[0]
            | regex_replace('^PRESENT:', '')).split(':')[0])
          if ((ssh_ca_trust_vm_file_read.stdout | from_json).get('out-data', '')).startswith('PRESENT:') else '' }}
     ssh_ca_trust_vm_file_owner: >-
-      {{ (((ssh_ca_trust_vm_file_read.stdout | from_json).get('out-data', '').split('\n', 1)[0]
+      {{ (((ssh_ca_trust_vm_file_read.stdout | from_json).get('out-data', '').splitlines()[0]
            | regex_replace('^PRESENT:', '')).split(':')[1])
          if ((ssh_ca_trust_vm_file_read.stdout | from_json).get('out-data', '')).startswith('PRESENT:') else '' }}
     ssh_ca_trust_vm_file_group: >-
-      {{ (((ssh_ca_trust_vm_file_read.stdout | from_json).get('out-data', '').split('\n', 1)[0]
+      {{ (((ssh_ca_trust_vm_file_read.stdout | from_json).get('out-data', '').splitlines()[0]
            | regex_replace('^PRESENT:', '')).split(':')[2])
          if ((ssh_ca_trust_vm_file_read.stdout | from_json).get('out-data', '')).startswith('PRESENT:') else '' }}
   no_log: true
 
+# Inside {{ }} Ansible passes a '\n' on as two characters, so the marker line is cut off by its length.
 - name: Extract the current VM file content
   ansible.builtin.set_fact:
     ssh_ca_trust_vm_file_current_content: >-
-      {{ (ssh_ca_trust_vm_file_out_data.split('\n', 1)[1] if '\n' in ssh_ca_trust_vm_file_out_data else '')
+      {{ ssh_ca_trust_vm_file_out_data[(ssh_ca_trust_vm_file_out_data.splitlines()[0] | length) + 1:]
          if ssh_ca_trust_vm_file_present | bool else '' }}
   no_log: true
 
