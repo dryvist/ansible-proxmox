@@ -96,7 +96,6 @@ syncoid_retired_replica_datasets:
   - "bulk/replica/pve-r540/rpool/data/subvol-102-disk-0"
   - "bulk/replica/pve-r540/rpool/data/subvol-110140-disk-0"
   - "bulk/replica/pve-r540/rpool/data/subvol-170-disk-0"
-  - "bulk/replica/pve-r540/rpool/data/subvol-407000-disk-0"
   - "bulk/replica/pve-r540/rpool/data/subvol-427000-disk-0"
   - "bulk/replica/pve-r540/rpool/data/subvol-504010-disk-0"
   - "bulk/replica/pve-r540/rpool/data/subvol-505060-disk-0"
@@ -133,8 +132,6 @@ syncoid_retired_replica_datasets:
   - "bulk/replica/pve-r540/rpool/data/vm-995112-disk-1"
   - "bulk/replica/pve-r540/rpool/data/vm-995112-disk-2"
   - "bulk/replica/pve-r540/subvol-110021-disk-1"
-  - "bulk/replica/pve-r540/subvol-405000-disk-2"
-  - "bulk/replica/pve-r540/subvol-405000-disk-3"
   - "bulk/replica/pve-r540/subvol-512010-disk-1"
   - "bulk/replica/pve-r540/subvol-514000-disk-2"
   - "bulk/replica/pve-r540/subvol-515010-disk-2"
@@ -153,9 +150,12 @@ syncoid_retired_replica_datasets:
   - "bulk/replica/pve-r540/rpool/data/base-9212-disk-1"
   - "bulk/replica/pve-r540/rpool/data/base-9212-disk-2"
 
-# Replicas without a job that stay: personal files, and a volume whose guest is
-# gone.
+# Replicas without a job that stay: personal files, a volume whose guest is
+# gone, and trace stores, which are kept for auditing.
 syncoid_kept_replica_datasets:
+  - "bulk/replica/pve-r540/subvol-405000-disk-2"
+  - "bulk/replica/pve-r540/subvol-405000-disk-3"
+  - "bulk/replica/pve-r540/rpool/data/subvol-407000-disk-0"
   - "bulk/replica/pve-r540/rpool/data/nas"
   - "bulk/replica/pve-r540/rpool/data/subvol-110041-disk-0"
   - "bulk/replica/pve-r540/photos"
