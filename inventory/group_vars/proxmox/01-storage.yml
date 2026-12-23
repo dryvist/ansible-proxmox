@@ -143,8 +143,9 @@ pve_backup_jobs_jobs:
     exclude_tags:
       - media
       - backup-stop-mode
-  # Backs up the backup-stop-mode tagged guests in stop mode.
-  - {id: guests-pve-r540-stop, tags: [backup-stop-mode], node: pve-r540, storage: guests, schedule: "06:37", enabled: true, mode: stop}
+  # Backs up the backup-stop-mode tagged guests in stop mode, before the longer
+  # node job: one node runs one backup job at a time.
+  - {id: guests-pve-r540-stop, tags: [backup-stop-mode], node: pve-r540, storage: guests, schedule: "06:23", enabled: true, mode: stop}
   # Alone and after the node job has finished, so a backup that never finishes
   # holds no other guest.
   - {id: guests-pve-r540-s3, names: [s3], node: pve-r540, storage: guests, schedule: "14:17", enabled: false}
