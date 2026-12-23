@@ -31,14 +31,20 @@
 - name: Resolve the unflagged-mount scope
   ansible.builtin.include_tasks: mount_flags_scope.yml
 
+# The helper keeps the protection setting of a container, which refuses disk changes.
 - name: Set backup=1 on each unflagged mount point
-  ansible.builtin.command: >-
-    pct set {{ item.vmid }}
-    --{{ item.key }} {{ item.value }},backup=1
+  ansible.builtin.include_role:
+    name: pve_lxc_protected_pct_set
+    apply:
+      tags:
+        - pve_backup_jobs
+  vars:
+    pve_lxc_protected_pct_set_vmid: "{{ item.vmid }}"
+    pve_lxc_protected_pct_set_option: "--{{ item.key }}"
+    pve_lxc_protected_pct_set_value: "{{ item.value }},backup=1"
   loop: "{{ pve_backup_jobs_unflagged_mounts | default([]) }}"
   loop_control:
     label: "{{ item.vmid }} {{ item.key }}"
-  changed_when: true
 
 - name: Report the mounts whose flag is pending until their guest next stops
   ansible.builtin.debug:
