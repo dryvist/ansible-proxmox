@@ -111,8 +111,15 @@
   tags:
     - nvidia_driver
 
-- name: Select headers and boot kernel for the NVIDIA DKMS pair
-  ansible.builtin.include_tasks: kernel_pair_select.yml
+- name: Install the kernel headers DKMS builds against
+  ansible.builtin.apt:
+    name: "{{ nvidia_driver_header_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: "{{ nvidia_driver_apt_cache_valid_time | int }}"
+  when:
+    - nvidia_driver_enabled | bool
+    - ansible_virtualization_type | default('') != 'docker'
   tags:
     - nvidia_driver
 
@@ -154,7 +161,7 @@
   tags:
     - nvidia_driver
 
-- name: Remove excluded DKMS series and assert the selected NVIDIA kernel pair
+- name: Remove excluded DKMS series and assert the module for the running kernel
   ansible.builtin.include_tasks: kernel_pair_verify.yml
   tags:
     - nvidia_driver

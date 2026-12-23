@@ -1,5 +1,5 @@
 ---
-# Optional NVIDIA power cap, or the factory default when no cap is declared.
+# Optional NVIDIA power cap. Without one the live limit is left alone.
 
 # Persistence mode and any power limit reset at every reboot and at every
 # driver unload/reload (nvidia-smi's own docs), so a cap is only durable as a
@@ -143,15 +143,13 @@
     - nvidia_driver
     - nvidia_driver_power_limit
 
-# No cap declared: the factory default applies. A cap set by an earlier
-# converge stays live until the next reboot, so remove its boot unit and reset
-# each GPU to the default limit the driver reports.
-- name: Return the GPU power limit to the factory default when no cap is declared
+# No cap declared: this host does not own the limit, so only its own unit goes.
+# A guest that uses the card may have set the live value.
+- name: Remove the power-limit unit when no cap is declared
   when:
     - nvidia_driver_enabled | bool
     - nvidia_driver_power_limit_w is none
     - ansible_virtualization_type | default('') != 'docker'
-    - "'nouveau' not in nvidia_driver_lsmod.stdout"
   tags:
     - nvidia_driver
     - nvidia_driver_power_limit
@@ -174,42 +172,3 @@
         path: /etc/systemd/system/nvidia-power-limit.service
         state: absent
       notify: Reload systemd after removing an NVIDIA unit
-
-    - name: Read each GPU's live and default power limits
-      ansible.builtin.command:
-        cmd: nvidia-smi --query-gpu=index,power.limit,power.default_limit --format=csv,noheader,nounits
-      register: nvidia_driver_power_limit_defaults
-      changed_when: false
-      # Read-only; a check run needs the live value to preview the driver state.
-      check_mode: false
-
-    - name: Reset GPUs whose live power limit differs from the default
-      ansible.builtin.command:
-        argv:
-          - nvidia-smi
-          - -i
-          - "{{ item.split(',')[0] | trim }}"
-          - -pl
-          - "{{ item.split(',')[2] | trim }}"
-      loop: "{{ nvidia_driver_power_limit_defaults.stdout_lines }}"
-      loop_control:
-        label: "GPU {{ item.split(',')[0] | trim }}: {{ item.split(',')[1] | trim }} -> {{ item.split(',')[2] | trim }} W"
-      when: ((item.split(',')[1] | float) - (item.split(',')[2] | float)) | abs > 1
-      changed_when: true
-
-    - name: Read back the live power limits after the reset
-      ansible.builtin.command:
-        cmd: nvidia-smi --query-gpu=power.limit,power.default_limit --format=csv,noheader,nounits
-      register: nvidia_driver_power_limit_reset_readback
-      changed_when: false
-
-    - name: Assert every GPU runs at its default power limit
-      ansible.builtin.assert:
-        that:
-          - ((item.split(',')[0] | float) - (item.split(',')[1] | float)) | abs <= 1
-        fail_msg: "GPU power limit {{ item.split(',')[0] | trim }} W is not its default {{ item.split(',')[1] | trim }} W."
-      loop: "{{ nvidia_driver_power_limit_reset_readback.stdout_lines | default([]) }}"
-      loop_control:
-        label: "{{ item | trim }} W (live,default)"
-      # The read-back follows a reset that --check skips.
-      when: not ansible_check_mode
