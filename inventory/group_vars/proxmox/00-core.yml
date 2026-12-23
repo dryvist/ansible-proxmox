@@ -112,6 +112,9 @@ kernel_tuning_dirty_ratio: 10
 kernel_tuning_dirty_background_ratio: 5
 kernel_tuning_overcommit_memory: 0
 
+# A storage command may take minutes on a busy disk; with hung_task_panic a shorter limit restarts the node.
+crash_diagnostics_hung_task_timeout_secs: 600
+
 # Kernel Tuning - Boot Parameters (AMD Zen1 stability)
 # Boot params go to /etc/kernel/cmdline (UEFI) or GRUB (BIOS); crash_diagnostics GRUB params merge.
 # For UEFI systems, only kernel_tuning manages /etc/kernel/cmdline.
