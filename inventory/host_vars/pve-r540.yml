@@ -83,6 +83,11 @@ syncoid_jobs:
     source: "root@pve-r710:bulk/databases"
     target: "bulk/replica/pve-r710/databases"
 
+# Personal files whose jobs are gone.
+syncoid_kept_replica_datasets:
+  - "bulk/replica/pve-r710/jdrive"
+  - "bulk/replica/pve-r710/timemachine"
+
 # Prune received autosnap snapshots on replica targets, matching the retention
 # policy already enabled on the other server.
 sanoid_replica_retention_enabled: true

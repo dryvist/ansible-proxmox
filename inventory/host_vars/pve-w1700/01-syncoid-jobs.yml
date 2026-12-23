@@ -6,6 +6,8 @@
 # into syncoid_jobs below when it is activated: both files defining
 # syncoid_jobs means the later-sorting file (this one) wins silently.
 
+syncoid_replica_root: backup/replica
+
 syncoid_jobs:
   # App config and state: the whole bulk/appdata namespace, recursive. Both pulls
   # cap their read rate so the storage node's disks keep room for its guests.

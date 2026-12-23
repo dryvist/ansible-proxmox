@@ -1,4 +1,18 @@
 ---
 # Replica datasets whose saved interrupted receive the syncoid role aborts once.
 # Drop an entry once a converge reports it NONE.
-syncoid_aborted_replica_receives: []
+syncoid_aborted_replica_receives:
+  - "bulk/replica/pve-r540/appdata"
+  - "bulk/replica/pve-r540/appdata/ai-trader"
+  - "bulk/replica/pve-r540/appdata/audiobookshelf"
+  - "bulk/replica/pve-r540/appdata/immich"
+  - "bulk/replica/pve-r540/appdata/lidarr"
+  - "bulk/replica/pve-r540/appdata/plex"
+  - "bulk/replica/pve-r540/appdata/prowlarr"
+  - "bulk/replica/pve-r540/appdata/radarr"
+  - "bulk/replica/pve-r540/appdata/seerr"
+  - "bulk/replica/pve-r540/appdata/sonarr"
+  - "bulk/replica/pve-r540/appdata/sortarr"
+  - "bulk/replica/pve-r540/appdata/twenty"
+  - "bulk/replica/pve-r540/databases"
+  - "bulk/replica/pve-r540/rpool/data/subvol-407000-disk-0"

@@ -52,6 +52,8 @@ set up out of band. The role schedules replication; it does not distribute keys.
 | `syncoid_enabled`                           | `true`                               | Master enable                                                          |
 | `syncoid_jobs`                              | `[]`                                 | List of `{ name, source, target, options?, schedule? }`; empty = inert |
 | `syncoid_retired_replica_datasets`          | `[]`                                 | Literal `bulk/replica/…` paths destroyed when their pull job is gone   |
+| `syncoid_kept_replica_datasets`             | `[]`                                 | Replicas without a job that stay                                       |
+| `syncoid_replica_root`                      | `bulk/replica`                       | Every leaf below it needs a job, a retirement or a keep entry          |
 | `syncoid_default_options`                   | `--recursive --no-sync-snap --quiet` | Applied when a job omits `options`                                     |
 | `syncoid_cron_hour` / `syncoid_cron_minute` | `2` / `17`                           | Schedule for the `default` group                                       |
 | `syncoid_extra_schedules`                   | `{}`                                 | Extra cadence groups (see below)                                       |
@@ -152,6 +154,9 @@ and its own snapshots; it never touches a parent.
 ```bash
 ./scripts/run-ansible.sh playbooks/site.yml --tags syncoid
 ```
+
+A replica that no job, retirement or keep entry names fails the converge, so
+removing a job always decides what happens to the copy it leaves behind.
 
 ## Why `syncoid_healthcheck_url` is load-bearing
 

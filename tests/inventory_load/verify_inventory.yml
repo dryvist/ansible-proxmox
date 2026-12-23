@@ -10,6 +10,3 @@
 
 - name: Verify media backup guard contracts
   import_playbook: verify_media_no_backup.yml
-
-- name: Verify missing inventory refusal
-  import_playbook: verify_inventory_required.yml

@@ -3,14 +3,6 @@
 # Package install + cron are Docker-skipped; the wrapper still renders so
 # molecule can verify the generated commands.
 
-# Read existing pvesr jobs before syncoid_jobs is first evaluated: a guest that
-# declares ha_replication_target in the published inventory but has no active
-# pvesr job in the cluster still needs its root-pool syncoid pull.
-- name: Read guests with an active pvesr replication job
-  ansible.builtin.import_tasks: pvesr_guests.yml
-  tags:
-    - syncoid
-
 - name: Install sanoid (provides syncoid)
   ansible.builtin.apt:
     name: "{{ syncoid_package }}"
@@ -64,6 +56,14 @@
   tags:
     - syncoid
 
+# Abort declared interrupted receives first: a saved receive's <dataset>/%recv
+# clone blocks the dataset and snapshot destroys below.
+- name: Abort declared interrupted replica receives
+  ansible.builtin.import_tasks: aborted_receives.yml
+  tags:
+    - syncoid
+    - syncoid_aborted_receives
+
 # Destroy replicas whose pull job is gone (syncoid_retired_replica_datasets).
 # Runs after the wrapper renders, so a dataset is only destroyed once nothing
 # this role renders can pull it again.
@@ -71,14 +71,6 @@
   ansible.builtin.import_tasks: retired_datasets.yml
   tags:
     - syncoid
-
-# Abort declared interrupted receives first: a saved receive's <dataset>/%recv
-# clone blocks the snapshot destroy below.
-- name: Abort declared interrupted replica receives
-  ansible.builtin.import_tasks: aborted_receives.yml
-  tags:
-    - syncoid
-    - syncoid_aborted_receives
 
 - name: Destroy retired replica snapshots
   ansible.builtin.import_tasks: retired_snapshots.yml
@@ -315,5 +307,11 @@
     - /etc/systemd/system/syncoid-restore-check.timer
   when: not (syncoid_restore_check_wants | bool)
   notify: Reload systemd daemon
+  tags:
+    - syncoid
+
+# Last, so a leftover replica never keeps the declared jobs from being set up.
+- name: Refuse replicas that nothing declares
+  ansible.builtin.import_tasks: undeclared_datasets.yml
   tags:
     - syncoid

@@ -2,8 +2,9 @@
 # Retired replica datasets (syncoid_retired_replica_datasets): destroy
 # replicas whose pull job is gone. Declared literally in host_vars, never
 # discovered, and validated before anything runs — an entry naming anything
-# outside bulk/replica/, or carrying a wildcard, a snapshot marker, '..' or
-# whitespace, fails the converge instead of reaching zfs.
+# outside bulk/replica/, carrying a wildcard, a snapshot marker, '..' or
+# whitespace, or naming a declared job's target fails the converge instead of
+# reaching zfs.
 
 - name: Refuse a retired replica dataset path that is not a literal replica leaf
   ansible.builtin.assert:
@@ -14,10 +15,11 @@
       - "'@' not in item"
       - "'..' not in item"
       - item is not search('\\s')
+      - item not in (syncoid_jobs | map(attribute='target') | list)
     fail_msg: >-
       syncoid_retired_replica_datasets entries must be literal dataset paths
       under bulk/replica/ with no wildcard, no snapshot marker, no '..' and no
-      whitespace; refused: {{ item | quote }}
+      whitespace, and never the target of a declared job; refused: {{ item | quote }}
     quiet: true
   loop: "{{ syncoid_retired_replica_datasets }}"
   when: syncoid_enabled
