@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.80.1](https://github.com/dryvist/ansible-proxmox/compare/v2.80.0...v2.80.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **pve_backup_jobs:** start the stop-mode job before the node job ([#1622](https://github.com/dryvist/ansible-proxmox/issues/1622)) ([691d458](https://github.com/dryvist/ansible-proxmox/commit/691d458cbb51b4d2dabf6a3e9e3451f5f440f1f8))
+* **pve_notifications:** send the title separator as an encoded word ([#1623](https://github.com/dryvist/ansible-proxmox/issues/1623)) ([078075f](https://github.com/dryvist/ansible-proxmox/commit/078075f127fa72747e08aacc6bf6d23bcdfc3531))
+
 ## [2.80.0](https://github.com/dryvist/ansible-proxmox/compare/v2.79.2...v2.80.0) (2026-12-22)
 
 
