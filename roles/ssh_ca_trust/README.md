@@ -93,3 +93,7 @@ before installation, and `sshd -T` must report the complete selected list.
 Check mode still queries support and checks the fallback, but cannot verify
 the unwritten list against the effective configuration. Disabling KEX
 management omits the directive from the shared drop-in.
+
+The drop-in also takes AES-128, AES-192, SHA-1, SHA-256 and UMAC out of
+OpenSSH's default ciphers and MACs. AES-256, ChaCha20 and SHA-512 remain, and
+a newer OpenSSH keeps its own additions.

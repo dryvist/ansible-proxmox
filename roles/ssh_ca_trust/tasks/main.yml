@@ -191,6 +191,9 @@
       {% if ssh_ca_trust_kex_enabled | bool %}
       KexAlgorithms {{ ssh_ca_trust_kex_subset | join(',') }}
       {% endif %}
+      # Taken out of OpenSSH's own lists, so AES-256, ChaCha20 and SHA-512 stay.
+      Ciphers -aes128-*,aes192-*
+      MACs -hmac-sha1*,hmac-sha2-256*,umac-*
     owner: root
     group: root
     mode: "0644"
@@ -216,7 +219,7 @@
     - ansible_virtualization_type != 'docker'
   tags: [ssh_ca_trust]
 
-- name: Assert the effective sshd config trusts the CA, principals map, key-only sign-in, and KEX order
+- name: Assert the effective sshd config trusts the CA, principals map, key-only sign-in, KEX order, and strong ciphers
   ansible.builtin.assert:
     that:
       - ("trustedusercakeys " ~ ssh_ca_trust_ca_file) in ssh_ca_trust_effective.stdout
@@ -225,6 +228,7 @@
       # Check mode reads the existing config: the new drop-in is not written.
       - ansible_check_mode or 'passwordauthentication no' in ssh_ca_trust_effective.stdout_lines
       - ansible_check_mode or 'kbdinteractiveauthentication no' in ssh_ca_trust_effective.stdout_lines
+      - ansible_check_mode or ssh_ca_trust_effective.stdout is not search('(?m)^(ciphers .*aes1(28|92)-|macs .*(sha1|sha2-256|umac))')
       - >-
         not (ssh_ca_trust_kex_enabled | bool)
         or ansible_check_mode
