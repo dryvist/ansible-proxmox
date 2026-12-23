@@ -31,6 +31,7 @@
   check_mode: false
   no_log: true
 
+# An unreadable certificate prints nothing, and the decision below replaces it.
 - name: Read the VM's current host-certificate validity
   ansible.builtin.command:
     argv:
@@ -44,7 +45,7 @@
       - >-
         if [ -f "$1" ]; then
           printf 'PRESENT\n';
-          ssh-keygen -Lf "$1";
+          ssh-keygen -Lf "$1" || true;
         else
           printf 'ABSENT\n';
         fi
