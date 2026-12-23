@@ -12,6 +12,7 @@ Optimizes VM and memory management parameters:
 - **vm.vfs_cache_pressure**: Optimize directory/inode cache retention
 - **vm.dirty_ratio** and **vm.dirty_background_ratio**: NVMe-optimized writeback
 - **vm.overcommit_memory**: Memory allocation heuristic
+- **net.bridge.bridge-nf-call-iptables** and **-ip6tables**: 1 where `kernel_tuning_bridge_filter` is true, for nodes with the Proxmox firewall
 
 ### Boot Parameter Management (Proxmox-specific)
 

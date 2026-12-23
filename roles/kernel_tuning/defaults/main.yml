@@ -24,8 +24,12 @@ kernel_tuning_dirty_background_ratio: 5
 # Memory overcommit - heuristic (default, safe for homelab)
 kernel_tuning_overcommit_memory: 0
 
-# Sysctl config file path
-kernel_tuning_sysctl_file: /etc/sysctl.d/10-proxmox-tuning.conf
+# Let iptables see bridged guest traffic. True on nodes where pve-firewall is on.
+kernel_tuning_bridge_filter: false
+
+# Sysctl config file path. For a key in two files the later file name wins, so
+# this name sorts after Proxmox's own 10-pve.conf.
+kernel_tuning_sysctl_file: /etc/sysctl.d/60-proxmox-tuning.conf
 
 # ------------------------------------------------------------------------------
 # Proxmox Boot Parameters (written to /etc/kernel/cmdline)

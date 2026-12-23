@@ -22,7 +22,7 @@
 
     - name: Verify sysctl configuration file exists
       ansible.builtin.stat:
-        path: /etc/sysctl.d/10-proxmox-tuning.conf
+        path: /etc/sysctl.d/60-proxmox-tuning.conf
       register: sysctl_file
       failed_when: not sysctl_file.stat.exists
 
