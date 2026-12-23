@@ -144,7 +144,6 @@
     reload: false
   loop: "{{ crash_diagnostics_sysctl_settings }}"
   register: crash_diagnostics_sysctl_result
-  notify: Reload sysctl
   # Skipped in containers: these are real-kernel settings (nmi_watchdog, etc.)
   # that a container cannot persist, so sysctl_set re-reports "changed" every
   # run (non-idempotent under molecule). Real nodes apply them idempotently.

@@ -50,6 +50,22 @@
       value: "{{ kernel_tuning_dirty_background_ratio }}"
     - name: vm.overcommit_memory
       value: "{{ kernel_tuning_overcommit_memory }}"
+    # pve-firewall needs 1 to filter guest traffic, and 10-pve.conf sets 0.
+    - name: net.bridge.bridge-nf-call-iptables
+      value: "1"
+      enabled: "{{ kernel_tuning_bridge_filter }}"
+    - name: net.bridge.bridge-nf-call-ip6tables
+      value: "1"
+      enabled: "{{ kernel_tuning_bridge_filter }}"
+  when: item.enabled | default(true) | bool
+  tags:
+    - kernel_tuning
+    - sysctl
+
+- name: Remove the tuning file that sorts before 10-pve.conf
+  ansible.builtin.file:
+    path: /etc/sysctl.d/10-proxmox-tuning.conf
+    state: absent
   tags:
     - kernel_tuning
     - sysctl

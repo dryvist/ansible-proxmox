@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.82.0](https://github.com/dryvist/ansible-proxmox/compare/v2.81.2...v2.82.0) (2026-12-23)
+
+
+### Features
+
+* **pve_backup_jobs:** back up every guest that needs it, every night ([#1638](https://github.com/dryvist/ansible-proxmox/issues/1638)) ([8af1d1f](https://github.com/dryvist/ansible-proxmox/commit/8af1d1f4bd5e45e16edbcb1af52d46f24876fb81))
+
+
+### Bug Fixes
+
+* **crash_diagnostics:** apply only the role's own kernel settings ([#1639](https://github.com/dryvist/ansible-proxmox/issues/1639)) ([5e341c5](https://github.com/dryvist/ansible-proxmox/commit/5e341c5b7c60ed0887853c4965e37117e130a0d7))
+* **crash_diagnostics:** remove temporary mount points with rmdir ([#1637](https://github.com/dryvist/ansible-proxmox/issues/1637)) ([9419739](https://github.com/dryvist/ansible-proxmox/commit/9419739cfd3aca092a911c3039e6a6af021c5b65))
+* **inventory:** start no stop-mode backup on the day of the guest updates ([#1641](https://github.com/dryvist/ansible-proxmox/issues/1641)) ([e4ba913](https://github.com/dryvist/ansible-proxmox/commit/e4ba913aeabdd020fc35b53a501be8397b6ef5fd))
+* **kernel_tuning:** keep the bridge filter on when sysctl files load ([#1640](https://github.com/dryvist/ansible-proxmox/issues/1640)) ([7e1094c](https://github.com/dryvist/ansible-proxmox/commit/7e1094cad44e536a4d76cbf3e2e8d4ffd742fe71))
+* **pve_backup_jobs:** set the backup flag on protected containers ([#1642](https://github.com/dryvist/ansible-proxmox/issues/1642)) ([874cf94](https://github.com/dryvist/ansible-proxmox/commit/874cf94d31653eef03b1cac21e80d0b6ab270e63))
+
 ## [2.81.2](https://github.com/dryvist/ansible-proxmox/compare/v2.81.1...v2.81.2) (2026-12-23)
 
 

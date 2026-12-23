@@ -118,7 +118,6 @@ def test_declared_jobs_state_enabled_explicitly():
 def test_exclusions_are_desired_state_names():
     for job in (job for job in JOBS if job.get("exclude_names")):
         assert all(isinstance(name, str) and not name.isdigit() for name in job["exclude_names"])
-        assert job.get("mode", DEFAULTS["pve_backup_jobs_default_mode"]) == "snapshot"
         assert "vmid" not in job
 
 
@@ -147,13 +146,14 @@ def test_each_job_selects_one_scope_on_one_node():
     assert all(job.get("all") is not True for job in JOBS if "names" in job or "tags" in job)
     assert {job["id"]: job["schedule"] for job in JOBS} == {
         "guests-pve-r540": "06:33",
-        "guests-pve-r540-stop": "06:23",
+        "guests-pve-r540-stop": "sun..fri 06:23",
         "guests-pve-r540-s3": "14:17",
         "guests-pve-r710": "06:31",
         "guests-pve-r710-docker-host": "14:23",
         "guests-pve-w1700": "05:17",
         "guests-pve-w5900": "06:01",
-        "guests-pve-w5900-stop": "06:05",
+        "guests-pve-w5900-stop": "sun..fri 06:05",
+        "guests-pve-w5900-llm": "sun 06:05",
     }
 
 
@@ -249,9 +249,33 @@ def test_runner_guest_has_its_own_enabled_snapshot_job():
     assert node_job["enabled"] is False
 
 
-def test_jobs_default_to_legacy_change_detection():
+def test_only_one_node_uses_metadata_change_detection():
     assert INVENTORY["pve_backup_jobs_default_pbs_change_detection_mode"] == "legacy"
-    assert all("pbs_change_detection_mode" not in job for job in JOBS)
+    for job in JOBS:
+        expected = "metadata" if job["node"] == "pve-r540" else None
+        assert job.get("pbs_change_detection_mode") == expected, job["id"]
+
+
+def test_jobs_wait_with_the_defaults_and_stop_jobs_never_start_late():
+    assert all("lockwait" not in job for job in JOBS)
+    assert not [key for key in INVENTORY if "lockwait" in key]
+    for job in (job for job in JOBS if job.get("mode") == "stop"):
+        hour, minute = map(int, job["schedule"].split()[-1].split(":"))
+        latest = hour * 60 + minute + DEFAULTS["pve_backup_jobs_default_lockwait_stop"]
+        assert latest <= 11 * 60, job["id"]
+
+
+def test_no_stop_job_starts_on_the_day_of_the_guest_updates():
+    # Saturday. Proxmox's schedule-analyze confirms that both forms leave it out.
+    for job in (job for job in JOBS if job.get("mode") == "stop"):
+        assert job["schedule"].split()[0] in {"sun..fri", "sun"}, job["id"]
+
+
+def test_weekly_guest_is_in_no_nightly_job():
+    weekly = next(job for job in JOBS if job["id"] == "guests-pve-w5900-llm")
+    assert weekly["mode"] == "stop"
+    nightly = [job for job in JOBS if job["node"] == weekly["node"] and job is not weekly]
+    assert all(set(weekly["names"]) <= set(job["exclude_names"]) for job in nightly)
 
 
 def test_object_store_has_its_own_job():

@@ -68,7 +68,8 @@
         path: "{{ crash_diagnostics_esp_mount }}"
         state: unmounted
 
+    # rmdir refuses a mount point and a directory with content, so it cannot delete boot files.
     - name: Remove temporary mount point for boot ESP
-      ansible.builtin.file:
-        path: "{{ crash_diagnostics_esp_mount }}"
-        state: absent
+      ansible.builtin.command:
+        argv: [rmdir, "{{ crash_diagnostics_esp_mount }}"]
+        removes: "{{ crash_diagnostics_esp_mount }}"
