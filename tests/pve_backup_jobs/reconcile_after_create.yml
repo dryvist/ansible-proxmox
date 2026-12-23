@@ -79,7 +79,7 @@ pve_backup_jobs_fixture_state_after_create:
     mode: stop
     compress: zstd
     pbs-change-detection-mode: metadata
-    lockwait: 60
+    lockwait: 20
     comment: ""
     prune-backups: {keep-daily: "3"}
   - id: fixture-unpin

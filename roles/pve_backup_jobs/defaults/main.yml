@@ -46,7 +46,8 @@ pve_backup_jobs_config_host: ""
 #             legacy | data | metadata. Written to the job as the
 #             pbs-change-detection-mode option. Container backups to the PBS
 #             storage read it; VM backups ignore it
-#   lockwait  minutes the job waits for another backup on its node to finish
+#   lockwait  minutes the job waits for another backup on its node to finish.
+#             The default depends on the mode
 #   comment   free text shown in the UI
 #
 # Empty here. The live list is environment data, declared in
@@ -111,6 +112,9 @@ pve_backup_jobs_default_pbs_change_detection_mode: metadata
 # gives up. Longer than the longest measured run (1188 minutes), and shorter
 # than a day, so a daily job stops waiting before its own next start.
 pve_backup_jobs_default_lockwait: 1200
+# A job in stop mode switches its guests off, so it waits only this long. A
+# start at 06:23 UTC then happens before 11:00 UTC or not at all.
+pve_backup_jobs_default_lockwait_stop: 270
 # Retention belongs to PBS. A datastore prune job removes snapshots for every
 # writer at once. vzdump pruning would apply per job and see only the snapshots
 # that one job wrote. keep-all=1 stops vzdump from pruning.

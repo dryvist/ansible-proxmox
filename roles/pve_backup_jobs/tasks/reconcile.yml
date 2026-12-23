@@ -73,7 +73,11 @@
       pbs_change_detection_mode: >-
         {{ item.pbs_change_detection_mode
            | default(pve_backup_jobs_default_pbs_change_detection_mode) }}
-      lockwait: "{{ item.lockwait | default(pve_backup_jobs_default_lockwait) | string }}"
+      lockwait: >-
+        {{ item.lockwait
+           | default((item.mode | default(pve_backup_jobs_default_mode) == 'stop')
+                     | ternary(pve_backup_jobs_default_lockwait_stop, pve_backup_jobs_default_lockwait))
+           | string }}
       comment: "{{ item.comment | default('') }}"
       vmid: >-
         {{ (item.tags is defined)

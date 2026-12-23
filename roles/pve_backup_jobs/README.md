@@ -96,7 +96,9 @@ that job lives on the PBS server.
 
 One node runs one backup job at a time. `lockwait` is the number of minutes a job
 waits for the one before it, then it fails and backs up nothing. Jobs that omit
-the field get `pve_backup_jobs_default_lockwait`.
+the field get `pve_backup_jobs_default_lockwait`, or in stop mode the shorter
+`pve_backup_jobs_default_lockwait_stop`, so that a late job does not switch
+guests off in the day.
 
 ## Backup target
 

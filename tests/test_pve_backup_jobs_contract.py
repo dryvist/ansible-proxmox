@@ -256,9 +256,13 @@ def test_only_one_node_uses_metadata_change_detection():
         assert job.get("pbs_change_detection_mode") == expected, job["id"]
 
 
-def test_every_job_waits_with_the_one_default():
+def test_jobs_wait_with_the_defaults_and_stop_jobs_never_start_late():
     assert all("lockwait" not in job for job in JOBS)
-    assert "pve_backup_jobs_default_lockwait" not in INVENTORY
+    assert not [key for key in INVENTORY if "lockwait" in key]
+    for job in (job for job in JOBS if job.get("mode") == "stop"):
+        hour, minute = map(int, job["schedule"].split()[-1].split(":"))
+        latest = hour * 60 + minute + DEFAULTS["pve_backup_jobs_default_lockwait_stop"]
+        assert latest <= 11 * 60, job["id"]
 
 
 def test_weekly_guest_is_in_no_nightly_job():

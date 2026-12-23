@@ -12,6 +12,7 @@
     pve_backup_jobs_default_compress: zstd
     pve_backup_jobs_default_pbs_change_detection_mode: metadata
     pve_backup_jobs_default_lockwait: 60
+    pve_backup_jobs_default_lockwait_stop: 20
     pve_backup_jobs_default_prune: keep-all=1
     pve_backup_jobs_prune_unmanaged: true
     pve_backup_jobs_pbs_server: fixture-pbs-server
@@ -141,7 +142,6 @@
         compress: zstd
         pbs-change-detection-mode: metadata
         lockwait: 60
-        comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-no-tags
         type: vzdump
@@ -155,7 +155,6 @@
         compress: zstd
         pbs-change-detection-mode: metadata
         lockwait: 60
-        comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-tags-renumbered
         type: vzdump
@@ -167,8 +166,7 @@
         mode: stop
         compress: zstd
         pbs-change-detection-mode: metadata
-        lockwait: 60
-        comment: ""
+        lockwait: 20
         prune-backups: { keep-all: "1" }
     # The state after the first converge: the union is applied to the existing
     # job, the renumbered job is updated to the current VMID, the four new
@@ -186,7 +184,6 @@
         compress: zstd
         pbs-change-detection-mode: metadata
         lockwait: 60
-        comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-tags-only
         type: vzdump
@@ -200,7 +197,6 @@
         compress: zstd
         pbs-change-detection-mode: metadata
         lockwait: 60
-        comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-no-tags
         type: vzdump
@@ -214,7 +210,6 @@
         compress: zstd
         pbs-change-detection-mode: metadata
         lockwait: 60
-        comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-backup-node-all
         type: vzdump
@@ -228,7 +223,6 @@
         compress: zstd
         pbs-change-detection-mode: metadata
         lockwait: 60
-        comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-no-exclusions
         type: vzdump
@@ -241,7 +235,6 @@
         compress: zstd
         pbs-change-detection-mode: metadata
         lockwait: 60
-        comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-tags-select
         type: vzdump
@@ -253,8 +246,7 @@
         mode: stop
         compress: zstd
         pbs-change-detection-mode: metadata
-        lockwait: 60
-        comment: ""
+        lockwait: 20
         prune-backups: { keep-all: "1" }
       - id: fixture-tags-renumbered
         type: vzdump
@@ -266,8 +258,7 @@
         mode: stop
         compress: zstd
         pbs-change-detection-mode: metadata
-        lockwait: 60
-        comment: ""
+        lockwait: 20
         prune-backups: { keep-all: "1" }
 
   tasks:
@@ -278,34 +269,8 @@
       ansible.builtin.set_fact:
         tofu_data: "{{ pve_backup_jobs_tags_tofu_fixture }}"
 
-    - name: Create the stub directory
-      ansible.builtin.file:
-        path: "{{ pve_backup_jobs_stub_dir }}"
-        state: directory
-        mode: "0755"
-
-    - name: Write the fixture job set the stub serves
-      ansible.builtin.copy:
-        content: "{{ pve_backup_jobs_fixture_state | to_json }}"
-        dest: "{{ pve_backup_jobs_stub_dir }}/state.json"
-        mode: "0644"
-
-    - name: Reset the recorded command log
-      ansible.builtin.copy:
-        content: ""
-        dest: "{{ pve_backup_jobs_stub_dir }}/commands.log"
-        mode: "0644"
-
-    - name: Install the pvesh stub
-      ansible.builtin.copy:
-        content: |
-          #!/bin/sh
-          # Serves the fixture on `get`, records everything else verbatim.
-          printf '%s\n' "$*" >> {{ pve_backup_jobs_stub_dir }}/commands.log
-          [ "$1" = get ] && cat {{ pve_backup_jobs_stub_dir }}/state.json
-          exit 0
-        dest: "{{ pve_backup_jobs_stub_dir }}/pvesh"
-        mode: "0755"
+    - name: Prepare the stub and its fixture state
+      ansible.builtin.include_tasks: reconcile_setup.yml
 
     - name: Run the role's own reconcile against the stub
       ansible.builtin.include_role:

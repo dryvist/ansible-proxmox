@@ -49,6 +49,7 @@
           - "'--pbs-change-detection-mode data' in pve_backup_jobs_cdm_change"
           - "'fixture-cdm-insync' not in pve_backup_jobs_commands"
           - "'--mode stop' in pve_backup_jobs_mode_change"
+          - "'--lockwait 20' in pve_backup_jobs_mode_change"
           - "'fixture-mode-change' in pve_backup_jobs_commands"
           - "'--enabled 1' not in pve_backup_jobs_commands"
           - "'fixture-insync' not in pve_backup_jobs_commands"
