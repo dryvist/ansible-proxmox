@@ -31,11 +31,13 @@
   register: ssh_ca_trust_host_cert_stat
   tags: [ssh_ca_trust]
 
+# An unreadable certificate prints nothing, and the decision below replaces it.
 - name: Read the existing host certificate's validity
   ansible.builtin.command:
     cmd: ssh-keygen -Lf {{ ssh_ca_trust_host_cert_path }}
   register: ssh_ca_trust_host_cert_probe
   changed_when: false
+  failed_when: false
   # Read-only; a check run needs the real value to preview the trust rollout.
   check_mode: false
   when: ssh_ca_trust_host_cert_stat.stat.exists

@@ -84,6 +84,34 @@
            'ssh_ca_trust_host_cert_renew_before_days': 45,
          }) | trim }}
 
+- name: Create an empty certificate file
+  ansible.builtin.tempfile:
+    suffix: -cert.pub
+  register: ssh_ca_trust_host_cert_test_empty_file
+
+- name: Read the empty certificate with the command the VM step runs in a guest
+  vars:
+    ssh_ca_trust_host_cert_test_vm_argv: >-
+      {{ (lookup('file', '../../../roles/ssh_ca_trust/tasks/vm_host_cert.yml') | from_yaml
+          | selectattr('name', 'equalto', "Read the VM's current host-certificate validity")
+          | first)['ansible.builtin.command'].argv }}
+  ansible.builtin.command:
+    argv: "{{ (ssh_ca_trust_host_cert_test_vm_argv | list)[5:-1] + [ssh_ca_trust_host_cert_test_empty_file.path] }}"
+  register: ssh_ca_trust_host_cert_test_empty_read
+  changed_when: false
+
+- name: Render the host-cert decision — unreadable certificate (expect sign)
+  ansible.builtin.set_fact:
+    ssh_ca_trust_host_cert_test_unreadable: >-
+      {{ lookup('template', '../../../roles/ssh_ca_trust/templates/host_cert_needs_signing.j2', template_vars={
+           'ssh_ca_trust_host_cert_present': true,
+           'ssh_ca_trust_host_cert_probe_text': ssh_ca_trust_host_cert_test_empty_read.stdout_lines[1:] | join('\n'),
+           'ssh_ca_trust_host_cert_expected_principal': 'guest1.pve.molecule-test.example.com',
+           'ssh_ca_trust_ca_trust_fetched_fp': 'SHA256:AAAAtestCAfingerprintAAAA',
+           'ssh_ca_trust_host_cert_now': '2026-01-15T00:00:00',
+           'ssh_ca_trust_host_cert_renew_before_days': 45,
+         }) | trim }}
+
 - name: Assert every host-cert renewal-decision fixture rendered the expected outcome
   ansible.builtin.assert:
     that:
@@ -92,11 +120,13 @@
       - ssh_ca_trust_host_cert_test_expiring == 'True'
       - ssh_ca_trust_host_cert_test_wrong_principal == 'True'
       - ssh_ca_trust_host_cert_test_ca_mismatch == 'True'
+      - ssh_ca_trust_host_cert_test_unreadable == 'True'
     fail_msg: >-
       host_cert_needs_signing.j2 did not decide correctly: absent={{ ssh_ca_trust_host_cert_test_absent }}
       valid={{ ssh_ca_trust_host_cert_test_valid }} expiring={{ ssh_ca_trust_host_cert_test_expiring }}
       wrong_principal={{ ssh_ca_trust_host_cert_test_wrong_principal }}
       ca_mismatch={{ ssh_ca_trust_host_cert_test_ca_mismatch }}
+      unreadable={{ ssh_ca_trust_host_cert_test_unreadable }}
 
 # SECURITY regression: the LXC host-cert principal must be sourced from
 # `pct config` (the PVE-node-side container config a guest cannot write
