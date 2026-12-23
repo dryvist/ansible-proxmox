@@ -13,6 +13,7 @@
     pve_backup_jobs_default_mode: snapshot
     pve_backup_jobs_default_compress: zstd
     pve_backup_jobs_default_pbs_change_detection_mode: metadata
+    pve_backup_jobs_default_lockwait: 60
     pve_backup_jobs_default_prune: keep-daily=7,keep-weekly=4
     pve_backup_jobs_prune_unmanaged: true
     pve_backup_jobs_tofu_guest_map:
@@ -65,6 +66,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: {keep-daily: "7", keep-weekly: "4"}
       - id: fixture-from-all-to-names
@@ -77,6 +79,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: {keep-daily: "7", keep-weekly: "4"}
       - id: fixture-to-all
@@ -89,6 +92,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: {keep-daily: "7", keep-weekly: "4"}
       - id: fixture-names-insync
@@ -101,6 +105,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: {keep-daily: 3}
     pve_backup_jobs_fixture_state_after_create:
@@ -114,6 +119,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: {keep-daily: "7", keep-weekly: "4"}
       - id: fixture-from-all-to-names
@@ -126,6 +132,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: {keep-daily: "7", keep-weekly: "4"}
       - id: fixture-to-all
@@ -138,6 +145,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: {keep-daily: "7", keep-weekly: "4"}
       - id: fixture-names-insync
@@ -150,6 +158,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: {keep-daily: 3}
       - id: fixture-names-create
@@ -162,6 +171,7 @@
         mode: stop
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: {keep-daily: "7", keep-weekly: "4"}
 

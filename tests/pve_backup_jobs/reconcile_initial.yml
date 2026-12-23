@@ -22,6 +22,7 @@ pve_backup_jobs_fixture_state:
     mode: snapshot
     compress: zstd
     pbs-change-detection-mode: metadata
+    lockwait: 60
     comment: ""
     prune-backups: {keep-daily: 3}
   - id: fixture-cdm-change
@@ -35,6 +36,7 @@ pve_backup_jobs_fixture_state:
     mode: snapshot
     compress: zstd
     pbs-change-detection-mode: metadata
+    lockwait: 60
     comment: ""
     prune-backups: {keep-daily: 3}
   - id: fixture-cdm-insync
@@ -48,6 +50,7 @@ pve_backup_jobs_fixture_state:
     mode: snapshot
     compress: zstd
     pbs-change-detection-mode: data
+    lockwait: 60
     comment: ""
     prune-backups: {keep-daily: 3}
   - id: fixture-mode-change
@@ -61,6 +64,7 @@ pve_backup_jobs_fixture_state:
     mode: snapshot
     compress: zstd
     pbs-change-detection-mode: metadata
+    lockwait: 60
     comment: ""
     prune-backups: {keep-daily: 3}
   - id: fixture-orphan

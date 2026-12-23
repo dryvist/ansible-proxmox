@@ -44,6 +44,7 @@
            '--mode', pve_backup_jobs_desired.mode,
            '--compress', pve_backup_jobs_desired.compress,
            '--pbs-change-detection-mode', pve_backup_jobs_desired.pbs_change_detection_mode,
+           '--lockwait', pve_backup_jobs_desired.lockwait,
            '--comment', pve_backup_jobs_desired.comment,
            '--prune-backups', item.prune | default(pve_backup_jobs_default_prune)]
         + (((pve_backup_jobs_desired.exclude | length) > 0)
@@ -72,25 +73,29 @@
       pbs_change_detection_mode: >-
         {{ item.pbs_change_detection_mode
            | default(pve_backup_jobs_default_pbs_change_detection_mode) }}
+      lockwait: "{{ item.lockwait | default(pve_backup_jobs_default_lockwait) | string }}"
       comment: "{{ item.comment | default('') }}"
       vmid: >-
         {{ (item.tags is defined)
-           | ternary(pve_backup_jobs_selected_tag_vmids,
+           | ternary(pve_backup_jobs_selected_tag_vmids | difference(pve_backup_jobs_excluded_vmids),
                      item.names | default([])
                      | map('extract', pve_backup_jobs_tofu_guest_map)
                      | map(attribute='vmid') | map('int') | unique | list | sort)
            | unique | list | sort }}
-      exclude: >-
-        {{ ((item.exclude_names | default([])
-             | map('extract', pve_backup_jobs_tofu_guest_map)
-             | map(attribute='vmid') | map('int') | list)
-            + pve_backup_jobs_tag_vmids
-            + ([pve_backup_jobs_pbs_guest_vmid | int]
-               if (pve_backup_jobs_pbs_node | length > 0
-                   and item.node | default('') == pve_backup_jobs_pbs_node
-                   and item.names is not defined
-                   and pve_backup_jobs_pbs_guest_vmid | int > 0) else []))
-           | unique | list | sort }}
+      # PVE takes an exclude list only with all or a pool. A tag selection
+      # leaves the excluded guests out of its vmid list instead.
+      exclude: "{{ (item.tags is defined) | ternary([], pve_backup_jobs_excluded_vmids) }}"
+    pve_backup_jobs_excluded_vmids: >-
+      {{ ((item.exclude_names | default([])
+           | map('extract', pve_backup_jobs_tofu_guest_map)
+           | map(attribute='vmid') | map('int') | list)
+          + pve_backup_jobs_tag_vmids
+          + ([pve_backup_jobs_pbs_guest_vmid | int]
+             if (pve_backup_jobs_pbs_node | length > 0
+                 and item.node | default('') == pve_backup_jobs_pbs_node
+                 and item.names is not defined
+                 and pve_backup_jobs_pbs_guest_vmid | int > 0) else []))
+         | unique | list | sort }}
     # Guests carrying an excluded tag, from the same map the names resolve
     # against. subelements yields one (guest, tag) pair per tag a guest carries;
     # keeping the pairs whose tag is declared selects the guests to exclude.
@@ -125,6 +130,7 @@
       pbs_change_detection_mode: >-
         {{ pve_backup_jobs_found['pbs-change-detection-mode']
            | default('', true) | string }}
+      lockwait: "{{ pve_backup_jobs_found.lockwait | default('', true) | string }}"
       comment: "{{ pve_backup_jobs_found.comment | default('', true) | string }}"
       vmid: >-
         {{ pve_backup_jobs_found.vmid | default('', true) | string

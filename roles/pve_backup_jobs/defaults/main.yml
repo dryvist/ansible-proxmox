@@ -21,8 +21,9 @@ pve_backup_jobs_config_host: ""
 #             with pool, all and tags
 #   tags      tofu tags; every guest in tofu_data carrying at least one of them
 #             is selected, resolved to current VMIDs like names, at the same
-#             point. Matched exactly. Exclusive with pool, all, names and both
-#             exclude lists. A tag that matches no guest is not an error: like
+#             point. Matched exactly. Exclusive with pool, all and names. The
+#             exclude lists take guests out of the selection.
+#             A tag that matches no guest is not an error: like
 #             names that resolve to nothing, the job simply selects no guest.
 #   node      the ONE node that runs this job. vzdump matches a single node
 #             name (PVE format pve-node). Required: a job with no node also
@@ -45,6 +46,7 @@ pve_backup_jobs_config_host: ""
 #             legacy | data | metadata. Written to the job as the
 #             pbs-change-detection-mode option. Container backups to the PBS
 #             storage read it; VM backups ignore it
+#   lockwait  minutes the job waits for another backup on its node to finish
 #   comment   free text shown in the UI
 #
 # Empty here. The live list is environment data, declared in
@@ -105,6 +107,10 @@ pve_backup_jobs_default_mode: snapshot
 pve_backup_jobs_default_compress: zstd
 # Change detection for container backups to the PBS storage. VMs ignore it.
 pve_backup_jobs_default_pbs_change_detection_mode: metadata
+# One node runs one backup job at a time, and a job that waits longer than this
+# gives up. Longer than the longest measured run (1188 minutes), and shorter
+# than a day, so a daily job stops waiting before its own next start.
+pve_backup_jobs_default_lockwait: 1200
 # Retention belongs to PBS. A datastore prune job removes snapshots for every
 # writer at once. vzdump pruning would apply per job and see only the snapshots
 # that one job wrote. keep-all=1 stops vzdump from pruning.

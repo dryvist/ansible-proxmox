@@ -11,6 +11,7 @@
     pve_backup_jobs_default_mode: snapshot
     pve_backup_jobs_default_compress: zstd
     pve_backup_jobs_default_pbs_change_detection_mode: metadata
+    pve_backup_jobs_default_lockwait: 60
     pve_backup_jobs_default_prune: keep-all=1
     pve_backup_jobs_prune_unmanaged: true
     pve_backup_jobs_pbs_server: fixture-pbs-server
@@ -37,6 +38,12 @@
         fixture-stop-app:
           vmid: 4310
           tags: [backup-stop-mode]
+        fixture-stop-excluded:
+          vmid: 4313
+          tags: [backup-stop-mode]
+        fixture-stop-sandbox:
+          vmid: 4314
+          tags: [backup-stop-mode, sandbox]
         fixture-renumbered-app:
           vmid: 4312
           tags: [backup-stop-renumbered]
@@ -100,9 +107,12 @@
         schedule: "06:30"
         enabled: false
       # Does not exist yet. The tag alone selects the guests: a tagged
-      # container and a tagged VM, in one sorted vmid list.
+      # container and a tagged VM, in one sorted vmid list, without the two
+      # guests that are excluded by name and by tag.
       - id: fixture-tags-select
         tags: [backup-stop-mode]
+        exclude_names: [fixture-stop-excluded]
+        exclude_tags: [sandbox]
         node: fixture-node-e
         storage: fixture-backup-store
         schedule: "06:50"
@@ -130,6 +140,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-no-tags
@@ -143,6 +154,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-tags-renumbered
@@ -155,6 +167,7 @@
         mode: stop
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: { keep-all: "1" }
     # The state after the first converge: the union is applied to the existing
@@ -172,6 +185,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-tags-only
@@ -185,6 +199,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-no-tags
@@ -198,6 +213,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-backup-node-all
@@ -211,6 +227,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-no-exclusions
@@ -223,6 +240,7 @@
         mode: snapshot
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-tags-select
@@ -235,6 +253,7 @@
         mode: stop
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: { keep-all: "1" }
       - id: fixture-tags-renumbered
@@ -247,6 +266,7 @@
         mode: stop
         compress: zstd
         pbs-change-detection-mode: metadata
+        lockwait: 60
         comment: ""
         prune-backups: { keep-all: "1" }
 
@@ -349,7 +369,8 @@
         that:
           # The tagged container and the tagged VM are selected, in one
           # sorted vmid list, in stop mode as declared.
-          - "'--vmid 4310,4311' in pve_backup_jobs_selection_create"
+          - "'--vmid 4310,4311 ' in pve_backup_jobs_selection_create"
+          - "'--exclude' not in pve_backup_jobs_selection_create"
           - "'--mode stop' in pve_backup_jobs_selection_create"
           # Guests without the tag are not selected: the sandbox-tagged
           # container and the untagged VM are absent, the lookalike tag
