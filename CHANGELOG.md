@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.84.0](https://github.com/dryvist/ansible-proxmox/compare/v2.83.2...v2.84.0) (2026-12-23)
+
+
+### Features
+
+* **ssh_ca_trust:** offer only the strongest ciphers and MACs ([#1654](https://github.com/dryvist/ansible-proxmox/issues/1654)) ([9b8d1e9](https://github.com/dryvist/ansible-proxmox/commit/9b8d1e957e861d35609eceae56a2a05123a8da45))
+
 ## [2.83.2](https://github.com/dryvist/ansible-proxmox/compare/v2.83.1...v2.83.2) (2026-12-23)
 
 
