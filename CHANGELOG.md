@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.85.0](https://github.com/dryvist/ansible-proxmox/compare/v2.84.0...v2.85.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** remove the unused agent jobs ([#1657](https://github.com/dryvist/ansible-proxmox/issues/1657)) ([f5e0e86](https://github.com/dryvist/ansible-proxmox/commit/f5e0e86b885ea76d801c353b11c1ef4d6eaeeb7c))
+
 ## [2.84.0](https://github.com/dryvist/ansible-proxmox/compare/v2.83.2...v2.84.0) (2026-12-23)
 
 
