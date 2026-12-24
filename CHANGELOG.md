@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.87.0](https://github.com/dryvist/ansible-proxmox/compare/v2.86.0...v2.87.0) (2026-12-24)
+
+
+### Features
+
+* **sanoid:** shorten snapshot retention of high-churn guests ([#1663](https://github.com/dryvist/ansible-proxmox/issues/1663)) ([80ef7b7](https://github.com/dryvist/ansible-proxmox/commit/80ef7b7f68e91578a2a2f59899a7e59869755146))
+
 ## [2.86.0](https://github.com/dryvist/ansible-proxmox/compare/v2.85.0...v2.86.0) (2026-12-24)
 
 
