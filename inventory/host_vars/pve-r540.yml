@@ -37,6 +37,11 @@ sanoid_timer_enabled: true
 # - rpool/data/vm-915100-disk-*: the CI runner host's disks. Every job rewrites
 #   them, so snapshots would pin the churn on the SSD pool: `scratch`. disk-0
 #   also prunes with zero retention, which removes every autosnap it carries.
+# - rpool/data/vm-515100-disk-*: the agent sandbox. Its disks are disposable and
+#   have no replica: no snapshots, zero retention.
+# - rpool/data/vm-110130-disk-*, rpool/data/subvol-407000-disk-0: guests that
+#   rewrite much of their disk. Seven dailies and the hourlies; no weeklies or
+#   monthlies.
 # - the object store's data volume: `critical` for the same reason, and because
 #   it holds the remote state, the desired-state object, the published inventory
 #   and the bucket other backups are written into. Its dataset path is derived
@@ -62,6 +67,17 @@ sanoid_datasets_node: >-
          'hourly': 0, 'daily': 0, 'weekly': 0, 'monthly': 0, 'yearly': 0
        },
        'rpool/data/vm-915100-disk-1': {'use_template': 'scratch'},
+       'rpool/data/vm-515100-disk-0': {
+         'use_template': 'scratch', 'autoprune': 'yes', 'frequently': 0,
+         'hourly': 0, 'daily': 0, 'weekly': 0, 'monthly': 0, 'yearly': 0
+       },
+       'rpool/data/vm-515100-disk-1': {
+         'use_template': 'scratch', 'autoprune': 'yes', 'frequently': 0,
+         'hourly': 0, 'daily': 0, 'weekly': 0, 'monthly': 0, 'yearly': 0
+       },
+       'rpool/data/vm-110130-disk-0': {'use_template': 'rpool_guest', 'weekly': 0, 'monthly': 0},
+       'rpool/data/vm-110130-disk-1': {'use_template': 'rpool_guest', 'weekly': 0, 'monthly': 0},
+       'rpool/data/subvol-407000-disk-0': {'use_template': 'rpool_guest', 'weekly': 0, 'monthly': 0},
        'bulk/music': {'use_template': 'critical', 'recursive': 'yes'},
        'bulk/jdrive': {'use_template': 'critical', 'recursive': 'yes'},
        'bulk/object/subvol-' ~ object_store_vmid ~ '-disk-1': {'use_template': 'critical'}
