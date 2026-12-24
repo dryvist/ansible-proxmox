@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.86.0](https://github.com/dryvist/ansible-proxmox/compare/v2.85.0...v2.86.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** call the shared agent workflows at v4 ([#1660](https://github.com/dryvist/ansible-proxmox/issues/1660)) ([323b903](https://github.com/dryvist/ansible-proxmox/commit/323b90356cfff8b74f8cee0f62df83a2a0fd9aa6))
+
 ## [2.85.0](https://github.com/dryvist/ansible-proxmox/compare/v2.84.0...v2.85.0) (2026-12-24)
 
 
