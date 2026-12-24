@@ -5,6 +5,9 @@
 - name: Verify OpenTofu inventory contracts
   import_playbook: verify_inventory_tofu.yml
 
+- name: Verify short snapshot retention
+  import_playbook: verify_inventory_snapshots.yml
+
 - name: Verify generated syncoid inventory contracts
   import_playbook: verify_inventory_syncoid.yml
 
