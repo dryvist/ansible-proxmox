@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.87.1](https://github.com/dryvist/ansible-proxmox/compare/v2.87.0...v2.87.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **inventory:** start the stop-mode backup job after the node job ([#1668](https://github.com/dryvist/ansible-proxmox/issues/1668)) ([544a424](https://github.com/dryvist/ansible-proxmox/commit/544a424160e060ecd819d81b01d61b384e08f7ac))
+* **sanoid:** keep no snapshots of the atop dataset ([#1666](https://github.com/dryvist/ansible-proxmox/issues/1666)) ([cc00171](https://github.com/dryvist/ansible-proxmox/commit/cc00171d67fa66f68aa06f3d242ff3f7acad9ab1))
+* **syncoid:** pull only datasets of guests on the source node ([#1667](https://github.com/dryvist/ansible-proxmox/issues/1667)) ([3b80e34](https://github.com/dryvist/ansible-proxmox/commit/3b80e342ca3424164655dc170fe6830b5b3a10ef))
+
 ## [2.87.0](https://github.com/dryvist/ansible-proxmox/compare/v2.86.0...v2.87.0) (2026-12-24)
 
 
