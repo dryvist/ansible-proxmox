@@ -92,6 +92,11 @@ syncoid_jobs:
   - name: rpool-data
     source: "root@pve-r710:rpool/data"
     target: "bulk/replica/pve-r710/rpool/data"
+    # Leaves out datasets of guests that do not run on the source node: they
+    # share no snapshot with this pull, and one failed dataset fails the job.
+    options: >-
+      --recursive --no-sync-snap --quiet
+      --exclude=^rpool/data/subvol-100050- --exclude=^rpool/data/subvol-517000-
   - name: backups
     source: "root@pve-r710:bulk/backups"
     target: "bulk/replica/pve-r710/backups"
