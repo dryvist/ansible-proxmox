@@ -113,7 +113,7 @@ pve_backup_jobs_default_pbs_change_detection_mode: metadata
 # than a day, so a daily job stops waiting before its own next start.
 pve_backup_jobs_default_lockwait: 1200
 # A job in stop mode switches its guests off, so it waits only this long. A
-# start at 06:23 UTC then happens before 11:00 UTC or not at all.
+# start at 06:05 UTC then happens before 11:00 UTC or not at all.
 pve_backup_jobs_default_lockwait_stop: 270
 # Retention belongs to PBS. A datastore prune job removes snapshots for every
 # writer at once. vzdump pruning would apply per job and see only the snapshots

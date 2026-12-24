@@ -157,8 +157,8 @@ pve_backup_jobs_jobs:
     exclude_tags:
       - media
       - backup-stop-mode
-  # Backs up the backup-stop-mode tagged guests in stop mode, before the longer
-  # node job: one node runs one backup job at a time.
+  # Backs up the backup-stop-mode tagged guests in stop mode, two hours after the
+  # longer node job starts: one node runs one backup job at a time.
   - id: guests-pve-r540-stop
     tags: [backup-stop-mode]
     # Rebuilt from code.
@@ -166,7 +166,9 @@ pve_backup_jobs_jobs:
     node: pve-r540
     storage: guests
     # Not on Saturday: the weekly guest updates need the guests running.
-    schedule: "sun..fri 06:23"
+    schedule: "sun..fri 08:37"
+    # It starts before 11:00 UTC or not at all, so no guest stops in the day.
+    lockwait: 140
     enabled: true
     mode: stop
     pbs_change_detection_mode: metadata
