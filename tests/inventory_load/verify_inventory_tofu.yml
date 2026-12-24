@@ -267,6 +267,7 @@
             'bulk/replica/' ~ inventory_primary_node ~ '/rpool/data',
             'bulk/replica/' ~ inventory_primary_node ~ '/backups',
             'bulk/replica/' ~ inventory_primary_node ~ '/databases']
+          - "'--recursive' in hostvars[storage_source_host].syncoid_jobs[0].options.split()"
           - hostvars[storage_source_host].sanoid_replica_retention_enabled | bool
         fail_msg: >-
           The storage source must pull the selected primary node datasets into its own replica
