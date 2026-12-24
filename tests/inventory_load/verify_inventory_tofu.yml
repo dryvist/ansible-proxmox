@@ -242,6 +242,7 @@
           # churn: no snapshots at the source, and the pve-w1700 replica pull
           # excludes it from the transfer, so neither copy carries it.
           - hostvars[storage_source_host].sanoid_datasets['bulk/photos/immich-cache'].use_template == 'scratch'
+          - hostvars[storage_source_host].sanoid_datasets['rpool/data/vm-515100-disk-0'].daily == 0
           - "'bulk/object/subvol-902000-disk-1' in hostvars[storage_source_host].sanoid_datasets"
           - hostvars[storage_source_host].sanoid_datasets['bulk'].recursive == 'yes'
           - hostvars[storage_source_host].sanoid_datasets['rpool/data'].use_template == 'rpool_guest'
