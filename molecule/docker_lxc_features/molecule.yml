@@ -2,7 +2,7 @@
 platforms:
   - name: proxmox-docker-lxc-features-test
     # renovate: datasource=docker depName=mirror.gcr.io/library/debian
-    image: "${MOLECULE_IMAGE:-mirror.gcr.io/library/debian:stable-slim@sha256:cca278b81870b7181a348383880667206bd348c46de2d4aca3db9eb0ca94f873}"
+    image: "${MOLECULE_IMAGE:-mirror.gcr.io/library/debian:stable-slim@sha256:09afc6087a444deec19abd798c3329eb75ced50e45e37455e4fe638ef4bc84db}"
     pre_build_image: true
     privileged: true
     tmpfs:
