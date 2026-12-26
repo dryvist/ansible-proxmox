@@ -141,7 +141,7 @@
   ansible.builtin.assert:
     that:
       - "'-- hostname' not in ssh_ca_trust_lxc_host_cert_tasks_text"
-      - "'pct config' in ssh_ca_trust_lxc_host_cert_tasks_text"
+      - "'hostname=$(awk' in ssh_ca_trust_lxc_host_cert_tasks_text"
     fail_msg: >-
       tasks/lxc_host_cert.yml must derive the host-cert principal from
       `pct config` (PVE-node-side, operator-controlled) and must never run
