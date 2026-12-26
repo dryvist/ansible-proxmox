@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.87.2](https://github.com/dryvist/ansible-proxmox/compare/v2.87.1...v2.87.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **backup:** let a names job follow its guests across nodes ([#1672](https://github.com/dryvist/ansible-proxmox/issues/1672)) ([2187b27](https://github.com/dryvist/ansible-proxmox/commit/2187b2711d8a9eaf41fbf02226a1dea174647195))
+
 ## [2.87.1](https://github.com/dryvist/ansible-proxmox/compare/v2.87.0...v2.87.1) (2026-12-24)
 
 
