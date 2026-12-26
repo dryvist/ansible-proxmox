@@ -37,6 +37,17 @@
           - "'[template_rpool_guest]' in sanoid_conf_text"
           - "'[template_scratch]' in sanoid_conf_text"
           - "'[template_replica_lean]' in sanoid_conf_text"
+          - >-
+            sanoid_conf_block['[template_replica_week]'] == [
+              'autoprune = yes',
+              'autosnap = no',
+              'daily = 7',
+              'frequently = 0',
+              'hourly = 1',
+              'monthly = 0',
+              'weekly = 0',
+              'yearly = 0'
+            ]
           - sanoid_templates.critical.hourly == 36
           - sanoid_templates.critical.daily == 30
           - sanoid_templates.critical.weekly == 8
@@ -103,6 +114,7 @@
           - "'[bulk/replica/source/recursive]' in sanoid_conf_text"
           - sanoid_conf_block['[bulk/replica/source/recursive]'] == ['recursive = yes', 'use_template = replica_slow']
           - sanoid_conf_block['[bulk/replica/source/nonrecursive]'] == ['use_template = replica_fast']
+          - sanoid_conf_block['[bulk/object/test-data]'] == ['recursive = yes', 'use_template = replica_week']
           - >-
             sanoid_conf_block['[bulk/replica/source/lean]']
             == ['recursive = yes', 'use_template = replica_lean']
@@ -121,7 +133,12 @@
           - (sanoid_role_tasks | first)['ansible.builtin.include_role'].tasks_from == 'pvesr_guests.yml'
           - "'sanoid' in (sanoid_role_tasks | first).tags"
           - "'sanoid' in (sanoid_role_tasks | first)['ansible.builtin.include_role'].apply.tags"
-          - syncoid_pvesr_tasks | map('dict2items') | flatten(levels=1) | selectattr('key', 'equalto', 'ansible.builtin.set_fact') | map(attribute='value') | selectattr('syncoid_pvesr_guest_ids', 'defined') | list | length == 1
+          - >-
+            syncoid_pvesr_tasks | map('dict2items') | flatten(levels=1)
+            | selectattr('key', 'equalto', 'ansible.builtin.set_fact')
+            | map(attribute='value')
+            | selectattr('syncoid_pvesr_guest_ids', 'defined')
+            | list | length == 1
         fail_msg: >-
           roles/sanoid/tasks/main.yml must start by including syncoid's pvesr_guests.yml
           (tagged and applied sanoid), and that file must set syncoid_pvesr_guest_ids;

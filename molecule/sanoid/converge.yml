@@ -38,6 +38,9 @@
       - name: replica-lean
         sanoid_replica_class: lean
         target: bulk/replica/source/lean
+      - name: object-store
+        sanoid_replica_class: week
+        target: bulk/object/test-data
 
   roles:
     - role: sanoid

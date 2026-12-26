@@ -96,7 +96,7 @@
   when: apps_storage_inventory_load_enabled | bool
   no_log: true
 
-- name: Read app inventory object {{ apps_storage_key_index + 1 }}
+- name: Read app inventory object
   ansible.builtin.include_tasks: load_apps_storage_object.yml
   loop: "{{ apps_storage_inventory_keys_effective | default([]) }}"
   loop_control:

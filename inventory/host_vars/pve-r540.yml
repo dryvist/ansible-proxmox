@@ -42,20 +42,6 @@ sanoid_timer_enabled: true
 # - rpool/data/vm-110130-disk-*, rpool/data/subvol-407000-disk-0: guests that
 #   rewrite much of their disk. Seven dailies and the hourlies; no weeklies or
 #   monthlies.
-# - the object store's data volume: `critical` for the same reason, and because
-#   it holds the remote state, the desired-state object, the published inventory
-#   and the bucket other backups are written into. Its dataset path is derived
-#   from the published inventory rather than written out, so a renumbered VMID
-#   or a relocated guest flows through with no edit here.
-#
-# Built as an expression because one key is derived; same idiom as the splunk
-# and postgres datasets on the always-on node.
-object_store_vmid: >-
-  {{ ((containers_from_tofu | default({}))['s3'] | default({})).vmid
-     | mandatory('containers_from_tofu is unset, so the object-store VMID
-       cannot be resolved. Run playbooks/load_tofu.yml — it targets localhost,
-       so any --limit must include localhost. Refusing to guess a VMID.') }}
-
 sanoid_datasets_node: >-
   {{ {
        'bulk/appdata': {'use_template': 'critical', 'recursive': 'yes'},
@@ -79,8 +65,7 @@ sanoid_datasets_node: >-
        'rpool/data/vm-110130-disk-1': {'use_template': 'rpool_guest', 'weekly': 0, 'monthly': 0},
        'rpool/data/subvol-407000-disk-0': {'use_template': 'rpool_guest', 'weekly': 0, 'monthly': 0},
        'bulk/music': {'use_template': 'critical', 'recursive': 'yes'},
-       'bulk/jdrive': {'use_template': 'critical', 'recursive': 'yes'},
-       'bulk/object/subvol-' ~ object_store_vmid ~ '-disk-1': {'use_template': 'critical'}
+       'bulk/jdrive': {'use_template': 'critical', 'recursive': 'yes'}
      } }}
 
 # This node pulls selected primary datasets from the other server. Keep the
@@ -88,7 +73,20 @@ sanoid_datasets_node: >-
 syncoid_enabled: true
 syncoid_trigger: cron
 syncoid_cron_hour: "*/4"
-syncoid_jobs:
+syncoid_extra_schedules:
+  hourly:
+    hour: "*"
+    minute: "37"
+syncoid_jobs: >-
+  {{ syncoid_jobs_unconditional
+     + ([] if object_store_is_local else syncoid_object_store_system_jobs) }}
+syncoid_jobs_unconditional:
+  - name: object-store
+    schedule: hourly
+    sanoid_replica_class: week
+    options: "--recursive --no-sync-snap --quiet --no-rollback"
+    source: "root@{{ proxmox_node_names.storage }}:rpool/nvme/data/subvol-202000-disk-2"
+    target: "bulk/object/subvol-202000-disk-1"
   - name: rpool-data
     source: "root@pve-r710:rpool/data"
     target: "bulk/replica/pve-r710/rpool/data"
@@ -103,6 +101,12 @@ syncoid_jobs:
   - name: databases
     source: "root@pve-r710:bulk/databases"
     target: "bulk/replica/pve-r710/databases"
+syncoid_object_store_system_jobs:
+  - name: object-store-system
+    schedule: hourly
+    sanoid_replica_class: week
+    source: "root@{{ object_store_node }}:{{ object_store_root }}/subvol-{{ object_store_vmid }}-disk-0"
+    target: "bulk/replica/{{ object_store_node }}/subvol-{{ object_store_vmid }}-disk-0"
 
 # Prune received autosnap snapshots on replica targets, matching the retention
 # policy already enabled on the other server.

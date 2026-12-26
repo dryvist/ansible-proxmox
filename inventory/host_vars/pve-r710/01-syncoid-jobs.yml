@@ -30,24 +30,6 @@ syncoid_pinned_jobs:
     target: >-
       {{ 'bulk/replica/' ~ splunk_node ~ '/' ~
          splunk_protected_disks_by_interface['virtio1'].path }}
-  # Object storage IS replicated: it owns no redundancy of its own. It runs as
-  # a single server process over one directory on one guest — no erasure set,
-  # no second instance — and it is the highest-consequence dataset on the
-  # estate: remote state, the desired-state object, the published inventory, and
-  # the bucket other backups are written INTO. A backup target with no copy of
-  # its own is the one that turns a disk failure into an unrecoverable one.
-  # When upstream distributed mode is production-ready and deployed as an
-  # erasure set, revisit this, but delete the job only in the same change that
-  # proves the replacement exists.
-  # Node and VMID come from the published inventory, like the splunk jobs
-  # above: this guest has already moved once, and a pull job naming a node it
-  # no longer runs on fails every cycle while the replica it left behind ages.
-  - name: "object-store"
-    schedule: hourly
-    # Seven dailies, no monthly: this replica is the guest's only second copy.
-    sanoid_replica_class: week
-    source: "root@{{ object_store_node }}:bulk/object/subvol-{{ object_store_vmid }}-disk-1"
-    target: "bulk/replica/{{ object_store_node }}/subvol-{{ object_store_vmid }}-disk-1"
   # The app state replicates to pve-w1700 (its 01-syncoid-jobs.yml), never here; a
   # test enforces this. The database archive needs no pull: this node writes its
   # own nightly dumps of the same databases (postgres_standby_jobs in 00-core.yml).
