@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.88.1](https://github.com/dryvist/ansible-proxmox/compare/v2.88.0...v2.88.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **pve_backup_jobs:** let a tags job omit the node ([#1684](https://github.com/dryvist/ansible-proxmox/issues/1684)) ([c57144a](https://github.com/dryvist/ansible-proxmox/commit/c57144a421a4c531e78423f44bdeba1f05e4a33d))
+
+
+### Performance
+
+* **ssh_ca_trust:** ask each container only once ([#1685](https://github.com/dryvist/ansible-proxmox/issues/1685)) ([8132975](https://github.com/dryvist/ansible-proxmox/commit/813297521115b0a2e9e28160002a5f73093552a4))
+
 ## [2.88.0](https://github.com/dryvist/ansible-proxmox/compare/v2.87.4...v2.88.0) (2026-12-26)
 
 
