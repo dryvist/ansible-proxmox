@@ -1,0 +1,47 @@
+---
+# Removing a job stops the pull, not the storage. Every leaf dataset under
+# syncoid_replica_root therefore belongs to a job target, to
+# syncoid_retired_replica_datasets or to syncoid_kept_replica_datasets; any
+# other fails the converge by name.
+- name: Read the datasets under the replica root
+  ansible.builtin.command:
+    argv: [zfs, list, -H, -r, -o, name, -t, "filesystem,volume", "{{ syncoid_replica_root }}"]
+  register: syncoid_replica_datasets
+  changed_when: false
+  check_mode: false
+  when:
+    - syncoid_enabled
+    - syncoid_jobs | length > 0
+    - ansible_virtualization_type != 'docker'
+  tags:
+    - syncoid
+
+- name: Require a declaration for every replica dataset
+  ansible.builtin.assert:
+    that: syncoid_undeclared_replicas | length == 0
+    fail_msg: >-
+      No job, retirement or keep entry names these replica datasets:
+      {{ syncoid_undeclared_replicas | join(', ') }}
+    quiet: true
+  vars:
+    syncoid_declared_replicas: >-
+      {{ (syncoid_jobs | map(attribute='target') | list)
+         + syncoid_retired_replica_datasets + syncoid_kept_replica_datasets }}
+    syncoid_undeclared_replicas: >-
+      {%- set found = [] -%}
+      {%- set names = syncoid_replica_datasets.stdout_lines -%}
+      {%- for name in names if name != syncoid_replica_root -%}
+        {%- set ns = namespace(claimed=false) -%}
+        {%- for declared in syncoid_declared_replicas -%}
+          {%- if (name ~ '/').startswith(declared ~ '/') -%}{%- set ns.claimed = true -%}{%- endif -%}
+        {%- endfor -%}
+        {%- for other in names if other.startswith(name ~ '/') -%}{%- set ns.claimed = true -%}{%- endfor -%}
+        {%- if not ns.claimed -%}{%- set _ = found.append(name) -%}{%- endif -%}
+      {%- endfor -%}
+      {{ found }}
+  when:
+    - syncoid_enabled
+    - syncoid_jobs | length > 0
+    - ansible_virtualization_type != 'docker'
+  tags:
+    - syncoid

@@ -43,30 +43,18 @@ def _host_vars_files(directory):
 
 
 def _declared_jobs(data):
-    """Every syncoid job dict a host_vars file declares (pinned or final)."""
-    jobs = []
-    for key in ("syncoid_pinned_jobs", "syncoid_jobs"):
-        value = data.get(key)
-        if isinstance(value, list):
-            jobs.extend(item for item in value if isinstance(item, dict))
-    return jobs
+    """Every syncoid job dict a host_vars file declares."""
+    return data.get("syncoid_jobs") or []
 
 
 def _photos_references(data):
-    """Job fields and templated job lists that name photos, as strings."""
+    """Job fields that name photos, as strings."""
     found = []
     for job in _declared_jobs(data):
         for field in ("name", "source", "target"):
             value = str(job.get(field, ""))
             if PHOTOS in value:
                 found.append(f"job field {field}={value!r}")
-    # r710 builds syncoid_jobs from a template over the pinned list; a photos
-    # reference injected there is caught by scanning the raw template text.
-    # Comments are not part of a parsed value, so only real references match.
-    for key in ("syncoid_pinned_jobs", "syncoid_jobs"):
-        value = data.get(key)
-        if isinstance(value, str) and PHOTOS in value:
-            found.append(f"{key} template names photos")
     return found
 
 

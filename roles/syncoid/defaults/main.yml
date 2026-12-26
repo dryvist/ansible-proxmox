@@ -71,9 +71,6 @@ syncoid_default_options: "--recursive --no-sync-snap --quiet"
 #       target: "tank/replica/node-a/splunk-hot"
 #       schedule: hourly   # optional; must name a key in syncoid_extra_schedules
 syncoid_jobs: []
-# syncoid_pvesr_guest_ids has no default here: the role sets it at runtime from
-# the cluster replication list (`pvesh get /cluster/replication`) before
-# syncoid_jobs is evaluated.
 
 # Weekly restore check of a replica (default: the object-store replica).
 #
@@ -129,6 +126,12 @@ syncoid_restore_check_wants: "{{ syncoid_enabled | bool
 # `zfs destroy -r` removes the dataset and its own snapshots and children,
 # never a parent.
 syncoid_retired_replica_datasets: []
+
+# Every leaf dataset under this root needs a job target, a retirement entry above
+# or a keep entry below; the converge fails naming any other.
+syncoid_replica_root: bulk/replica
+# Replicas without a job that stay, each with everything under it.
+syncoid_kept_replica_datasets: []
 
 # Non-autosnap snapshots on replica datasets to destroy, as literal
 # `bulk/replica/<dataset>@<snapshot>` names. autosnap_ names are refused (sanoid

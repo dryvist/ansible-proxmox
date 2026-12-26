@@ -6,7 +6,7 @@
 # loaded host_vars/<host>.yml, so nothing changed name, value or precedence.
 
 
-syncoid_pinned_jobs:
+syncoid_jobs:
   - name: "splunk-{{ splunk_vmid }}-disk0"
     sanoid_replica_class: lean
     source: >-
@@ -66,160 +66,96 @@ syncoid_pinned_jobs:
     sanoid_replica_class: slow
     source: "root@{{ proxmox_node_names.storage }}:bulk/jdrive"
     target: "bulk/replica/{{ proxmox_node_names.storage }}/jdrive"
-  # Guest service-state volumes on the bulk node. These were replicated until
-  # 2026-07-25 and then silently stopped: the guests were REBUILT with new
-  # dataset suffixes (disk-0 became disk-1, and so on) and the job list still
-  # named the old ones. Nothing failed loudly, because a job that is simply
-  # absent produces no error — the copies left behind just aged in place while
-  # their fresh local autosnaps made them look current.
-  #
-  # Stale replicas whose source no longer exists are destroyed, not kept.
-  #
-  # Media guests are NOT here on purpose: their rootfs is re-acquirable and
-  # their state already rides along in the appdata job above.
-  - name: "ct-110021-disk1"  # openbao-21
-    source: "root@pve-r540:bulk/subvol-110021-disk-1"
-    target: "bulk/replica/pve-r540/subvol-110021-disk-1"
-  - name: "ct-405000-disk2"  # langfuse rootfs
-    source: "root@pve-r540:bulk/subvol-405000-disk-2"
-    target: "bulk/replica/pve-r540/subvol-405000-disk-2"
-  - name: "ct-405000-disk3"  # langfuse /opt/langfuse
-    sanoid_replica_class: lean
-    source: "root@pve-r540:bulk/subvol-405000-disk-3"
-    target: "bulk/replica/pve-r540/subvol-405000-disk-3"
-  - name: "ct-514000-disk2"  # qdrant rootfs
-    source: "root@pve-r540:bulk/subvol-514000-disk-2"
-    target: "bulk/replica/pve-r540/subvol-514000-disk-2"
+  # Guest disks on the storage node that the nightly guest backup does not hold.
+  # The other guests are in that backup, copied by their application, or
+  # rebuilt from code.
   - name: "ct-514000-disk3"  # qdrant data
     source: "root@pve-r540:bulk/subvol-514000-disk-3"
     target: "bulk/replica/pve-r540/subvol-514000-disk-3"
-  - name: "ct-515010-disk2"  # llamaindex rootfs
-    source: "root@pve-r540:bulk/subvol-515010-disk-2"
-    target: "bulk/replica/pve-r540/subvol-515010-disk-2"
   - name: "ct-515010-disk3"  # llamaindex data
     source: "root@pve-r540:bulk/subvol-515010-disk-3"
     target: "bulk/replica/pve-r540/subvol-515010-disk-3"
-  - name: "ct-518010-disk1"  # 518010
-    source: "root@pve-r540:bulk/subvol-518010-disk-1"
-    target: "bulk/replica/pve-r540/subvol-518010-disk-1"
-  - name: "ct-519010-disk2"  # postgres-ai-2 rootfs
-    source: "root@pve-r540:bulk/subvol-519010-disk-2"
-    target: "bulk/replica/pve-r540/subvol-519010-disk-2"
-  - name: "ct-519010-disk3"  # postgres-ai-2 data
-    source: "root@pve-r540:bulk/subvol-519010-disk-3"
-    target: "bulk/replica/pve-r540/subvol-519010-disk-3"
-  - name: "ct-5310010-disk1"  # technitium-dns-2
-    source: "root@pve-r540:bulk/subvol-5310010-disk-1"
-    target: "bulk/replica/pve-r540/subvol-5310010-disk-1"
 
-# Root-pool guest-disk pulls, generated from the published inventory. The
-# recursive rpool/data peer pull that used to sit in the pinned list above
-# carried these, but it also swept in guests that pvesr already replicates
-# and the ephemeral agent-sandbox guests. One job per guest disk replaces it:
-#
-# - the guest runs on the storage node (proxmox_node_names.storage);
-# - the disk's datastore resolves through the storage node's
-#   pve_dataset_root_by_storage to the node's root pool (rpool/data) — disks
-#   on any other storage stay out, covered by their own jobs or policies;
-# - the guest has no existing pvesr replication job in the cluster
-#   (syncoid_pvesr_guest_ids); a guest is skipped only while a pvesr job for it
-#   exists, so a declared ha_replication_target without a job still gets the
-#   syncoid pull;
-# - the guest is not tagged agent-sandbox (see
-#   syncoid_retired_replica_datasets below);
-# - the guest is not tagged shared-media-data; its rootfs is re-acquirable and
-#   its state already rides along in the appdata job.
-#
-# Each job is non-recursive per disk (options drops --recursive), stays in the
-# default schedule, and uses the slow replica retention template. A container
-# has exactly one rootfs, so its dataset is 'subvol-<vmid>-disk-0' (the same
-# derivation the sanoid per-node expressions use); a VM's disk names come from
-# the published per-disk `path`, never by counting.
-#
-# Built as JSON and decoded: a folded scalar whose template opens with
-# {% set %} renders as TEXT (see load_tofu.yml's NAS note), so the structure
-# goes through | to_json / | from_json. Like the object-store expressions in
-# the pinned list, every input resolves from the published inventory and the
-# expression fails loudly when load_tofu.yml has not run — a guessed dataset
-# path would render jobs whose source does not exist while the run reports
-# success.
-syncoid_rootpool_jobs_json: >-
-  {%- set jobs = [] -%}
-  {%- set storage_node = proxmox_node_names.storage -%}
-  {%- set dataset_roots = hostvars[storage_node].pve_dataset_root_by_storage -%}
-  {%- set pvesr_guest_ids = (syncoid_pvesr_guest_ids | mandatory(
-        'syncoid_pvesr_guest_ids is unset, so the storage-node root-pool guest
-        disk jobs cannot be computed. The list comes from the syncoid role\'s
-        cluster replication read (`pvesh get /cluster/replication`); the jobs
-        cannot be computed without it.')) | map('int') | list -%}
-  {%- for ct_entry in (containers_from_tofu | mandatory(
-        'containers_from_tofu is unset, so the storage-node root-pool guest
-        disk jobs cannot be listed. Run playbooks/load_tofu.yml — it targets
-        localhost, so any --limit must include localhost. Refusing to guess
-        dataset paths.')) | dict2items -%}
-    {%- set ct = ct_entry.value -%}
-    {%- if ct.node | default('') == storage_node
-          and 'agent-sandbox' not in (ct.tags | default([]))
-          and 'shared-media-data' not in (ct.tags | default([]))
-          and (ct.vmid | int) not in pvesr_guest_ids -%}
-      {%- set datastore = ct.datastore | mandatory(
-            'container ' ~ ct_entry.key ~ ' publishes no .datastore, so its
-            root-pool dataset path cannot be resolved. The published
-            inventory predates that field; apply tofu-proxmox first.') -%}
-      {%- if dataset_roots[datastore] | default('') == 'rpool/data' -%}
-        {%- set _ = jobs.append({
-              'name': 'rootpool-' ~ ct.vmid ~ '-disk-0',
-              'source': 'root@' ~ storage_node ~ ':rpool/data/subvol-' ~ ct.vmid ~ '-disk-0',
-              'target': 'bulk/replica/' ~ storage_node ~ '/rpool/data/subvol-' ~ ct.vmid ~ '-disk-0',
-              'options': '--no-sync-snap --quiet',
-              'sanoid_replica_class': 'slow'}) -%}
-      {%- endif -%}
-    {%- endif -%}
-  {%- endfor -%}
-  {%- for vm_entry in (vms_from_tofu | mandatory(
-        'vms_from_tofu is unset, so the storage-node root-pool guest disk
-        jobs cannot be listed. Run playbooks/load_tofu.yml (see
-        containers_from_tofu above). Refusing to guess dataset paths.')) | dict2items -%}
-    {%- set vm = vm_entry.value -%}
-    {%- if vm.node | default('') == storage_node
-          and 'agent-sandbox' not in (vm.tags | default([]))
-          and 'shared-media-data' not in (vm.tags | default([]))
-          and (vm.vmid | int) not in pvesr_guest_ids -%}
-      {%- for disk in vm.disks | mandatory(
-            'VM ' ~ vm_entry.key ~ ' publishes no .disks, so its dataset paths
-            cannot be resolved. The published inventory predates that field;
-            apply tofu-proxmox first.') -%}
-        {%- set datastore = disk.datastore | mandatory(
-              'VM ' ~ vm_entry.key ~ ' has a disk publishing no .datastore, so
-              its root-pool dataset path cannot be resolved. The published
-              inventory predates that field; apply tofu-proxmox first.') -%}
-        {%- set path = disk.path | mandatory(
-              'VM ' ~ vm_entry.key ~ ' has a disk publishing no .path, so its
-              dataset path cannot be resolved. Proxmox, not this repo,
-              assigns each volume name; never derive it by counting.') -%}
-        {%- if dataset_roots[datastore] | default('') == 'rpool/data' -%}
-          {%- set _ = jobs.append({
-                'name': 'rootpool-' ~ vm.vmid ~ '-' ~ (path | regex_replace('^.*-(?P<disk>disk-[0-9]+)$', '\g<disk>')),
-                'source': 'root@' ~ storage_node ~ ':rpool/data/' ~ path,
-                'target': 'bulk/replica/' ~ storage_node ~ '/rpool/data/' ~ path,
-                'options': '--no-sync-snap --quiet',
-                'sanoid_replica_class': 'slow'}) -%}
-        {%- endif -%}
-      {%- endfor -%}
-    {%- endif -%}
-  {%- endfor -%}
-  {{ jobs | to_json }}
-
-syncoid_jobs: "{{ syncoid_pinned_jobs + (syncoid_rootpool_jobs_json | from_json) }}"
-
-# Retired replicas: datasets stranded under bulk/replica/ by the recursive
-# peer rpool/data pull that used to sit in syncoid_jobs above. Removing a job
-# stops the pull, not the storage, so these two (an ephemeral sandbox guest's
-# disks, tagged agent-sandbox in the published inventory) are declared here
-# for the syncoid role to destroy once: every entry must be a literal path —
-# the role refuses wildcards, snapshot markers, '..' and whitespace — and a
-# path that is already gone is skipped, so the converge after a destroy is a
-# clean no-op. Dropping an entry once it reports absent is the cleanup.
+# Replicas without a job, destroyed by the syncoid role. A path that is absent
+# is skipped; drop an entry once a converge reports it absent. A clone stands
+# before the template it depends on, a child before its parent.
 syncoid_retired_replica_datasets:
-  - "bulk/replica/pve-r540/rpool/data/vm-515100-disk-0"
-  - "bulk/replica/pve-r540/rpool/data/vm-515100-disk-1"
+  - "bulk/replica/pve-r540/appdata/ai-trader"
+  - "bulk/replica/pve-r540/appdata/audiobookshelf"
+  - "bulk/replica/pve-r540/appdata/immich"
+  - "bulk/replica/pve-r540/appdata/lidarr"
+  - "bulk/replica/pve-r540/appdata/plex"
+  - "bulk/replica/pve-r540/appdata/prowlarr"
+  - "bulk/replica/pve-r540/appdata/qbittorrent"
+  - "bulk/replica/pve-r540/appdata/radarr"
+  - "bulk/replica/pve-r540/appdata/seerr"
+  - "bulk/replica/pve-r540/appdata/sonarr"
+  - "bulk/replica/pve-r540/appdata/sortarr"
+  - "bulk/replica/pve-r540/appdata/twenty"
+  - "bulk/replica/pve-r540/databases"
+  - "bulk/replica/pve-r540/rpool/data/subvol-102-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/subvol-110140-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/subvol-170-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/subvol-427000-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/subvol-504010-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/subvol-505060-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/subvol-509002-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/subvol-509002-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/subvol-509012-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/subvol-509012-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/subvol-509022-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/subvol-509022-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/subvol-515070-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/subvol-602000-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/subvol-602000-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/subvol-725140-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/subvol-725140-disk-2"
+  - "bulk/replica/pve-r540/rpool/data/subvol-736030-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/subvol-736040-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/vm-110130-cloudinit"
+  - "bulk/replica/pve-r540/rpool/data/vm-110130-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/vm-110130-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/vm-515100-cloudinit"
+  - "bulk/replica/pve-r540/rpool/data/vm-515110-cloudinit"
+  - "bulk/replica/pve-r540/rpool/data/vm-515110-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/vm-515110-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/vm-915100-cloudinit"
+  - "bulk/replica/pve-r540/rpool/data/vm-995110-cloudinit"
+  - "bulk/replica/pve-r540/rpool/data/vm-995110-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/vm-995110-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/vm-995110-disk-2"
+  - "bulk/replica/pve-r540/rpool/data/vm-995111-cloudinit"
+  - "bulk/replica/pve-r540/rpool/data/vm-995111-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/vm-995111-disk-2"
+  - "bulk/replica/pve-r540/rpool/data/vm-995112-cloudinit"
+  - "bulk/replica/pve-r540/rpool/data/vm-995112-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/vm-995112-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/vm-995112-disk-2"
+  - "bulk/replica/pve-r540/subvol-110021-disk-1"
+  - "bulk/replica/pve-r540/subvol-512010-disk-1"
+  - "bulk/replica/pve-r540/subvol-514000-disk-2"
+  - "bulk/replica/pve-r540/subvol-515010-disk-2"
+  - "bulk/replica/pve-r540/subvol-518010-disk-1"
+  - "bulk/replica/pve-r540/subvol-519010-disk-2"
+  - "bulk/replica/pve-r540/subvol-519010-disk-3"
+  - "bulk/replica/pve-r540/subvol-5310010-disk-1"
+  - "bulk/replica/pve-r540/appdata"
+  - "bulk/replica/pve-r540/rpool/data/base-9210-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/base-9210-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/base-9210-disk-2"
+  - "bulk/replica/pve-r540/rpool/data/base-9211-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/base-9211-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/base-9211-disk-2"
+  - "bulk/replica/pve-r540/rpool/data/base-9212-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/base-9212-disk-1"
+  - "bulk/replica/pve-r540/rpool/data/base-9212-disk-2"
+
+# Replicas without a job that stay: personal files, a volume whose guest is
+# gone, and trace stores, which are kept for auditing.
+syncoid_kept_replica_datasets:
+  - "bulk/replica/pve-r540/subvol-405000-disk-2"
+  - "bulk/replica/pve-r540/subvol-405000-disk-3"
+  - "bulk/replica/pve-r540/rpool/data/subvol-407000-disk-0"
+  - "bulk/replica/pve-r540/rpool/data/nas"
+  - "bulk/replica/pve-r540/rpool/data/subvol-110041-disk-0"
+  - "bulk/replica/pve-r540/photos"
