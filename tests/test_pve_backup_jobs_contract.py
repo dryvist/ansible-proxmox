@@ -151,6 +151,7 @@ def test_each_job_selects_one_scope_on_one_node():
         "guests-pve-r710": "06:31",
         "guests-pve-r710-docker-host": "14:23",
         "guests-following": "05:17",
+        "guests-following-voter": "05:17",
         "guests-pve-w1700": "05:17",
         "guests-pve-w5900": "06:01",
         "guests-pve-w5900-stop": "sun..fri 06:05",

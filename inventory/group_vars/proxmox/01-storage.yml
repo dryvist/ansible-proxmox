@@ -193,6 +193,8 @@ pve_backup_jobs_jobs:
     storage: guests
     schedule: "05:17"
     enabled: true
+  # The one cluster member that cannot be tagged on its own stays selected by name.
+  - {id: guests-following-voter, names: [openbao-30], storage: guests, schedule: "05:17", enabled: true}
   # The backup server guest on this node is excluded by the role.
   - {id: guests-pve-w1700, all: true, node: pve-w1700, storage: guests, schedule: "05:17", enabled: false}
   # FUSE guests back up in stop mode: a snapshot-mode filesystem freeze can
