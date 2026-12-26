@@ -42,14 +42,19 @@
     ssh_ca_trust_lxc_running: "{{ ssh_ca_trust_lxc_running_raw.stdout_lines }}"
     ssh_ca_trust_lxc_stopped: "{{ ssh_ca_trust_lxc_stopped_raw.stdout_lines }}"
 
-# Node-side NixOS detection: `pct config` reads /etc/pve/lxc/<ctid>.conf on
-# this node — asking the guest would need the very PATH its `pct exec` lacks.
+# Node-side NixOS detection from the container's config file on this node:
+# asking the guest would need the very PATH its `pct exec` lacks, and starting
+# `pct config` takes seconds per container on a busy node. A section header
+# starts a snapshot's copy of the config.
 # Drives the PATH-providing exec form and the no-drop-in rules here and in
 # tasks/lxc_host_cert.yml.
 - name: Read each running container's ostype from its pct config
-  ansible.builtin.shell:
-    executable: /bin/bash
-    cmd: "set -o pipefail; pct config {{ item }} | awk -F': ' '$1==\"ostype\"{print tolower($2)}'"
+  ansible.builtin.command:
+    argv:
+      - awk
+      - "-F: "
+      - '/^\[/{exit} $1=="ostype"{print tolower($2); exit}'
+      - "/etc/pve/lxc/{{ item }}.conf"
   register: ssh_ca_trust_lxc_ostype_raw
   changed_when: false
   # Read-only; a check run needs the real value to preview the trust rollout.

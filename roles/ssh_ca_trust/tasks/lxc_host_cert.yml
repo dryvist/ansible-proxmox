@@ -15,7 +15,7 @@
 # the controller/PVE node controls, never from inside the guest — otherwise
 # a compromised container could report an arbitrary hostname (e.g. another
 # guest's fqdn) and get a CA-signed host cert every other guest trusts under
-# that identity. `pct config` reads the container's config as stored in
+# that identity. The name comes from the container's config file,
 # /etc/pve/lxc/<ctid>.conf on the PVE node — a guest cannot rewrite that file
 # from inside its own namespace, unlike asking the guest's own OS to
 # report its hostname, which it fully controls. Only the
@@ -38,33 +38,28 @@
       {% else %}
       gx=(pct exec {{ item }} --)
       {% endif %}
-      pubkey=$("${gx[@]}" cat /etc/ssh/ssh_host_ed25519_key.pub)
-      pubkey=${pubkey%%$'\n'*}
-      printf 'PUBKEY=%s\n' "$pubkey"
-      if [ -z "$pubkey" ]; then exit 0; fi
-      hostname=$(pct config {{ item }} | awk -F': ' '$1=="hostname"{print $2}')
-      hostname="${hostname:-CT{{ item }}}"
-      if "${gx[@]}" test -f {{ ssh_ca_trust_host_cert_path }}; then
-        probe=$("${gx[@]}" ssh-keygen -Lf {{ ssh_ca_trust_host_cert_path }})
-        present=1
-      else
-        probe=""
-        present=0
-      fi
-      # Snapshot the same fingerprint "Push CA trust into running containers"
-      # (lxc.yml) uses for its own reload decision, but taken NOW — before
-      # any signing or cert install touches the guest. A renewal-only run
+      hostname=$(awk -F': ' '/^\[/{exit} $1=="hostname"{print $2; exit}' /etc/pve/lxc/{{ item }}.conf)
+      # PREFP snapshots the same fingerprint "Push CA trust into running
+      # containers" (lxc.yml) uses for its own reload decision, but taken NOW —
+      # before any signing or cert install touches the guest. A renewal-only run
       # (dropin/CA/principals unchanged) still changes this file's bytes, so
       # comparing against this pre-signing snapshot (not one taken after the
       # cert is already installed) is what lets that task detect a cert-only
       # change and reload sshd for it.
-      certfp_before=$("${gx[@]}" sh -c \
-        'cat {{ fp_files }} 2>/dev/null | md5sum' \
-        2>/dev/null || echo absent)
-      printf 'HOSTNAME=%s\n' "$hostname"
-      printf 'PRESENT=%s\n' "$present"
-      printf 'PROBE_B64=%s\n' "$(printf '%s' "$probe" | base64 | tr -d '\n')"
-      printf 'PREFP=%s\n' "$certfp_before"
+      # One pct exec asks everything: starting pct takes seconds on a busy node.
+      # The filter keeps a guest from supplying its own HOSTNAME.
+      guest=$("${gx[@]}" sh -c '
+        key=$(head -n 1 /etc/ssh/ssh_host_ed25519_key.pub)
+        printf "PUBKEY=%s\n" "$key"
+        [ -n "$key" ] || exit 0
+        if [ -f {{ ssh_ca_trust_host_cert_path }} ]; then
+          printf "PRESENT=1\nPROBE_B64=%s\n" "$(ssh-keygen -Lf {{ ssh_ca_trust_host_cert_path }} | base64 | tr -d "\n")"
+        else
+          printf "PRESENT=0\nPROBE_B64=\n"
+        fi
+        printf "PREFP=%s\n" "$(cat {{ fp_files }} 2>/dev/null | md5sum)"
+      ' | grep -E '^(PUBKEY|PRESENT|PROBE_B64|PREFP)=')
+      printf 'HOSTNAME=%s\n%s\n' "${hostname:-CT{{ item }}}" "$guest"
       LXC_EXEC
   loop: "{{ ssh_ca_trust_lxc_running }}"
   register: ssh_ca_trust_lxc_host_cert_probe

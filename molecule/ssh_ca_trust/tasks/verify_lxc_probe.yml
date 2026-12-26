@@ -1,0 +1,36 @@
+---
+- name: Give the Debian container a host public key
+  ansible.builtin.copy:
+    dest: "{{ ssh_ca_trust_pct_stub_dir }}/root/402/guest/etc/ssh/ssh_host_ed25519_key.pub"
+    mode: "0644"
+    content: "ssh-ed25519 fixture-key root@debian-ct\n"
+
+- name: Clear the stubbed pct command log
+  ansible.builtin.copy:
+    dest: "{{ ssh_ca_trust_pct_stub_dir }}/commands.log"
+    content: ""
+    mode: "0644"
+
+- name: Probe the containers; signing has no CA here and stops the block
+  block:
+    - name: Run the role's host certificate steps against the stub
+      ansible.builtin.include_role:
+        name: ssh_ca_trust
+        tasks_from: lxc_host_cert.yml
+  rescue:
+    - name: Fetch the pct calls of the probe
+      ansible.builtin.slurp:
+        src: "{{ ssh_ca_trust_pct_stub_dir }}/commands.log"
+      register: ssh_ca_trust_probe_log
+
+- name: Assert one pct exec per container answers the whole probe
+  vars:
+    ssh_ca_trust_probes: "{{ ssh_ca_trust_lxc_host_cert_probe.results | items2dict(key_name='item', value_name='stdout_lines') }}"
+    ssh_ca_trust_probe_calls: "{{ (ssh_ca_trust_probe_log.content | b64decode).splitlines() }}"
+  ansible.builtin.assert:
+    that:
+      - ssh_ca_trust_probe_calls | select('match', '^pct exec 402 ') | length == 1
+      - ssh_ca_trust_probes['402'][:4] == ['HOSTNAME=debian-ct', 'PUBKEY=ssh-ed25519 fixture-key root@debian-ct', 'PRESENT=0', 'PROBE_B64=']
+      - ssh_ca_trust_probes['402'][4] is match('PREFP=[0-9a-f]{32}')
+      - ssh_ca_trust_probes['401'] == ['HOSTNAME=nixos-ct', 'PUBKEY=']
+      - (ssh_ca_trust_lxc_host_cert_probe.results | selectattr('item', 'equalto', '400') | first).rc == 124
