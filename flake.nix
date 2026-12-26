@@ -12,7 +12,8 @@
   description = "Proxmox VE host configuration via Ansible.";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-26.05-darwin";
+    pins.url = "github:jpe-nix/jpe-nix-inputs-pins?ref=v0";
+    nixpkgs.follows = "pins/nixpkgs";
     flake-parts.url = "github:hercules-ci/flake-parts";
     nix-devenv = {
       url = "github:dryvist/nix-devenv?ref=v0";
