@@ -138,9 +138,10 @@ you enable any job. Without it, snapshots accumulate.
 
 An all or pool job names exactly one node (`node`, PVE format `pve-node`). An
 all-node job backs up every guest on that node; a pool job backs up guests in
-that pool on that node. A job that names two nodes matches nothing. A names job
-may omit `node`: PVE then backs each guest up on whichever node hosts it, so the
-job follows a guest that moves.
+that pool on that node. A job that names two nodes matches nothing. A names or
+tags job may omit `node`: PVE then backs each guest up on whichever node hosts
+it, so the job follows a guest that moves. Such a job is refused when it selects
+the PBS guest.
 
 Validation refuses a node list, and an all or pool job with no node. The PBS guest is the
 one whose published `fqdn` matches `pve_backup_jobs_pbs_server`
