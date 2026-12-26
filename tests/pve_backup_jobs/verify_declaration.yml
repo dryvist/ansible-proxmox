@@ -436,11 +436,11 @@
             (pve_backup_jobs_refusals | default([]) | sort)
             == [
               'both', 'change-detection',
-              'default-change-detection', 'duplicate', 'exclude-name',
+              'default-change-detection', 'duplicate', 'empty-mount-selection', 'exclude-name',
               'lockwait', 'names-tags', 'neither', 'node', 'node-list', 'pbs-followed',
               'pbs-selected', 'pbs-unresolved', 'storage', 'tags-all', 'tags-names', 'tags-pool',
-              'tags-selection-shape', 'tags-shape', 'vmid'
+              'tags-selection-shape', 'tags-shape', 'unmatched-tag', 'vmid'
             ]
         fail_msg: "Unexpected declaration refusals: {{ pve_backup_jobs_refusals | default([]) | sort }}"
-        success_msg: "PASS: all twenty declaration refusals fired"
+        success_msg: "PASS: all twenty-two declaration refusals fired"
         quiet: false
