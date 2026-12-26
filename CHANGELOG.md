@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.87.3](https://github.com/dryvist/ansible-proxmox/compare/v2.87.2...v2.87.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **backup:** name a guest by its inventory key in the backup jobs ([#1675](https://github.com/dryvist/ansible-proxmox/issues/1675)) ([9c75dcb](https://github.com/dryvist/ansible-proxmox/commit/9c75dcb7356985b6f3924eb402ac633305a1a558))
+
 ## [2.87.2](https://github.com/dryvist/ansible-proxmox/compare/v2.87.1...v2.87.2) (2026-12-26)
 
 
