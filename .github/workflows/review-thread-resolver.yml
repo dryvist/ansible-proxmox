@@ -1,3 +1,4 @@
+---
 # Review Thread Resolver caller.
 #
 # Instantly resolves stale/failed bot review threads (gemini, Copilot) on PR
