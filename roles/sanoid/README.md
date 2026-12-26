@@ -53,7 +53,8 @@ remains at 36 hourly, 30 daily, 8 weekly, and 6 monthly snapshots, so bulk
 datasets assigned to `critical` are unchanged.
 
 With `sanoid_replica_retention_enabled`, the role derives stanzas for
-`syncoid_jobs` targets, including descendants of recursive targets. Jobs may
+`syncoid_jobs` targets under `bulk/replica/`, `backup/replica/`, or
+`bulk/object/`, including descendants of recursive targets. Jobs may
 set `sanoid_replica_class`; other jobs use the group default. The `slow` class
 keeps 1 hourly, 14 daily and 3 monthly snapshots, while `fast` keeps 1 hourly,
 7 daily and 1 monthly snapshot. The `week` class keeps 1 hourly and 7 daily

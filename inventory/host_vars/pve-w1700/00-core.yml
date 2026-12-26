@@ -65,9 +65,12 @@ sanoid_datasets_json: >-
       guest volume, so there is no published VMID to resolve. -#}
   {{ ns.sep }}{{ 'rpool/data/nas' | to_json }}:
   {{- {'use_template': 'critical', 'hourly': 0} | to_json }}
+  {%- set ns.sep = ',' -%}
+  {{ ns.sep }}{{ 'rpool/nvme/data/subvol-202000-disk-2' | to_json }}:
+  {{- {'use_template': 'critical'} | to_json }}
   }
 sanoid_datasets: >-
-  {{ sanoid_splunk_datasets | combine(sanoid_object_store_datasets, sanoid_datasets_json | from_json)
+  {{ sanoid_splunk_datasets | combine(sanoid_datasets_json | from_json)
      | combine({'backup/replica': {'use_template': 'replica_' ~ sanoid_replica_default_class,
                                    'recursive': 'yes'}}) }}
 # Cross-node ZFS replication (PULL model, layer 2): this always-on node is the

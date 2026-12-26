@@ -70,7 +70,6 @@
     "s3": {
       "ansible_connection": "community.proxmox.proxmox_pct_remote",
       "hostname": "s3",
-      "datastore": "local-zfs",
       "ip": "192.168.0.20",
       "node": "pve-w1700",
       "pool_id": "infrastructure",

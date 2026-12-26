@@ -153,7 +153,7 @@ sanoid_datasets_json: >-
     {%- endif -%}
   {%- endfor -%}
   }
-sanoid_datasets: "{{ sanoid_splunk_datasets | combine(sanoid_object_store_datasets, sanoid_datasets_json | from_json) }}"
+sanoid_datasets: "{{ sanoid_splunk_datasets | combine(sanoid_datasets_json | from_json) }}"
 # Splunk's protected datasets (sanoid_splunk_datasets) are included while the
 # published inventory places Splunk on this node. Any syncoid pull job belongs
 # in another node's host_vars naming this node as the source, never here -- see

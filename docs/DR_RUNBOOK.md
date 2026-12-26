@@ -35,7 +35,7 @@ wake, or sleep step anywhere in this procedure.
 | -------------------------------------------------- | ----------------------- | -------------------- | ------------------------------------------------- |
 | `bulk/replica/<source-node>/vm-<id>-disk-0`        | SIEM VM OS disk         | P0                   | Whole-disk zvol                                   |
 | `bulk/replica/<source-node>/vm-<id>-disk-2`        | SIEM VM `/opt/splunk`   | P0 config / P3 index | Config **and** indexes share this disk — see note |
-| `bulk/replica/<source-node>/subvol-<id>-disk-1`    | object-storage (RustFS) | P0                   | The app-tarball store; carries a 900G reservation |
+| `bulk/object/subvol-<id>-disk-1`                   | object-storage (RustFS) | P0                   | The app-tarball store                             |
 
 The storage node's app state replicates to the backup node's own pool instead.
 The database archive has no replica: the storage node and the primary each write
@@ -48,11 +48,7 @@ their own nightly dumps to `bulk/databases`.
 Replica capacity is bounded per namespace, not per pool: the replica
 namespace and the source `bulk/backups` namespace carry quotas, so each
 namespace's consumption stops at its own ceiling — a quota caps a dataset
-tree, not the pool itself. Freeing space for the object-store replica's
-reservation: run the retired-replica destroy first with `--tags syncoid`
-(the backup-dr leg) — site.yml converges zfs_pools before backup-dr, and
-zfs_pools warns and skips a reservation that does not fit yet, so the next
-converge after the destroy applies it.
+tree, not the pool itself.
 
 **Not replicated to `proxmox-3`** (by design — see
 [`DATA_PROTECTION_STANDARD.md`](DATA_PROTECTION_STANDARD.md) for the full

@@ -5,22 +5,46 @@
   become: false
   gather_facts: false
 
+  vars:
+    object_store_jobs: >-
+      {{ syncoid_jobs | default([])
+         | selectattr('name', 'equalto', 'object-store') | list }}
+    object_store_job: "{{ object_store_jobs | first | default({}) }}"
+    object_store_source_snapshot_hosts: >-
+      {{ groups['proxmox'] | map('extract', hostvars)
+         | selectattr('sanoid_datasets', 'defined')
+         | selectattr(
+             'sanoid_datasets.rpool/nvme/data/subvol-202000-disk-2', 'defined'
+           ) | list }}
+
   tasks:
-    # syncoid runs with --no-sync-snap, so a pull whose source has no snapshot
-    # policy on the node that holds it never sends anything.
-    - name: Assert every pulled disk of the object store is snapshotted where it runs
+    - name: Assert the source dataset has a Sanoid snapshot policy
       ansible.builtin.assert:
         that:
-          - syncoid_object_store_jobs | difference(syncoid_jobs) | length == 0
+          - object_store_source_snapshot_hosts | length == 1
           - >-
-            syncoid_object_store_jobs | map(attribute='source')
-            | map('regex_replace', '^root@' ~ object_store_node ~ ':', '')
-            | difference(hostvars[object_store_node].sanoid_datasets.keys()) | length == 0
-      when: syncoid_object_store_jobs is defined
+            object_store_source_snapshot_hosts[0].sanoid_datasets[
+              'rpool/nvme/data/subvol-202000-disk-2'
+            ].use_template == 'critical'
+      run_once: true
 
-    - name: Assert a node that runs the object store does not pull it from itself
+    - name: Assert the object store pull uses its snapshotted source and existing target
       ansible.builtin.assert:
-        that: syncoid_jobs | intersect(syncoid_object_store_jobs) | length == 0
-      vars:
-        object_store_node: "{{ inventory_hostname }}"
-      when: syncoid_object_store_jobs is defined
+        that:
+          - object_store_jobs | length == 1
+          - >-
+            object_store_job.source
+            == ('root@' ~ proxmox_node_names.storage
+                ~ ':rpool/nvme/data/subvol-202000-disk-2')
+          - object_store_job.target == 'bulk/object/subvol-202000-disk-1'
+          - object_store_job.schedule == 'hourly'
+          - object_store_job.sanoid_replica_class == 'week'
+          - "'--no-rollback' in object_store_job.options.split()"
+          - >-
+            object_store_job.options.split()
+            | intersect(['--force-delete', '--force', '-F']) | length == 0
+          - >-
+            'reservation' not in (
+              zfs_pools_vm_disk_properties | default({})
+            ).get('bulk/object/subvol-202000-disk-1', {})
+      when: object_store_jobs | length > 0

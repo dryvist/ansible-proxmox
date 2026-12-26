@@ -77,21 +77,13 @@ syncoid_extra_schedules:
   hourly:
     hour: "*"
     minute: "37"
-syncoid_jobs: "{{ syncoid_peer_jobs + ([] if object_store_is_local else syncoid_object_store_jobs) }}"
-# The object store runs as one server over one directory, so this pull is its
-# only second copy: system disk and data, hourly, from whichever other node runs it.
-syncoid_object_store_jobs:
-  - name: object-store-system
-    schedule: hourly
-    sanoid_replica_class: week
-    source: "root@{{ object_store_node }}:{{ object_store_root }}/subvol-{{ object_store_vmid }}-disk-0"
-    target: "bulk/replica/{{ object_store_node }}/subvol-{{ object_store_vmid }}-disk-0"
+syncoid_jobs:
   - name: object-store
     schedule: hourly
     sanoid_replica_class: week
-    source: "root@{{ object_store_node }}:{{ object_store_root }}/subvol-{{ object_store_vmid }}-disk-1"
-    target: "bulk/replica/{{ object_store_node }}/subvol-{{ object_store_vmid }}-disk-1"
-syncoid_peer_jobs:
+    options: "--recursive --no-sync-snap --quiet --no-rollback"
+    source: "root@{{ proxmox_node_names.storage }}:rpool/nvme/data/subvol-202000-disk-2"
+    target: "bulk/object/subvol-202000-disk-1"
   - name: rpool-data
     source: "root@pve-r710:rpool/data"
     target: "bulk/replica/pve-r710/rpool/data"

@@ -40,8 +40,8 @@
   ansible.builtin.assert:
     that:
       - sanoid_replica_job_targets | length > 0
-      - sanoid_replica_job_targets | select('match', '^(bulk|backup)/replica/') | length == sanoid_replica_job_targets | length
-    fail_msg: "Replica retention requires non-empty syncoid targets under bulk/replica/ or backup/replica/."
+      - sanoid_replica_job_targets | select('match', '^(bulk|backup)/replica/|^bulk/object/') | length == sanoid_replica_job_targets | length
+    fail_msg: "Replica retention requires non-empty syncoid targets under bulk/replica/, backup/replica/, or bulk/object/."
   vars:
     sanoid_replica_job_targets: "{{ syncoid_jobs | default([]) | map(attribute='target') | list }}"
   when: sanoid_replica_retention_enabled
