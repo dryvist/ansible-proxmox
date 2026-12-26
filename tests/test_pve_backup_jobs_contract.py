@@ -227,10 +227,33 @@ def test_stop_mode_tag_split():
         assert job.get("tags") == ["backup-stop-mode"], job["id"]
 
 
-def test_r710_job_is_disabled_and_excludes_the_old_backup_vm():
+def test_r710_job_selects_its_private_data_tag_and_stops_none():
     job = next(job for job in JOBS if job["id"] == "guests-pve-r710")
-    assert job["enabled"] is False
-    assert job["exclude_names"] == ["pbs"]
+    assert job["enabled"] is True
+    assert "all" not in job
+    assert job.get("mode", DEFAULTS["pve_backup_jobs_default_mode"]) == "snapshot"
+    assert job["tags"] == ["backup-data-r710"]
+    assert "names" not in job
+
+
+def test_data_backup_tags_resolve_from_invented_fixture_guests():
+    placement = json.loads((ROOT / "tests/guest_placement/tofu_fixture.json").read_text())
+    guests = [guest for section in placement.values() for guest in section.values()]
+
+    r710_job = next(job for job in JOBS if job["id"] == "guests-pve-r710")
+    r710_guests = [guest for guest in guests if set(guest.get("tags", [])) & set(r710_job["tags"])]
+    assert len(r710_guests) == 2
+    assert all(guest["node"] == "fixture-node-r710" for guest in r710_guests)
+    assert all("backup-stop-mode" not in guest.get("tags", []) for guest in r710_guests)
+
+    following_job = next(job for job in JOBS if job["id"] == "guests-following")
+    following_guests = [guest for guest in guests if set(guest.get("tags", [])) & set(following_job["tags"])]
+    assert len(following_guests) == 3
+    assert {guest["node"] for guest in following_guests} == {"fixture-node-a", "fixture-node-b"}
+    assert "node" not in following_job
+
+    mount_guests = [guest for guest in guests if "backup-data-mounts" in guest.get("tags", [])]
+    assert len(mount_guests) == 3
 
 
 def test_name_scoped_jobs_run_on_the_node_of_their_guests():
@@ -247,7 +270,7 @@ def test_runner_guest_has_its_own_enabled_snapshot_job():
     assert job["enabled"] is True
     assert job.get("mode", DEFAULTS["pve_backup_jobs_default_mode"]) == "snapshot"
     node_job = next(job for job in JOBS if job["id"] == "guests-pve-r710")
-    assert node_job["enabled"] is False
+    assert node_job["tags"] == ["backup-data-r710"]
 
 
 def test_only_one_node_uses_metadata_change_detection():

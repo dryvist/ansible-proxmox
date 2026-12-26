@@ -84,6 +84,36 @@
    "node": "pve-r710",
    "vmid": 517010
   },
+  "fixture-r710-data-01": {
+   "node": "fixture-node-r710",
+   "vmid": 9401,
+   "tags": ["backup-data-r710", "backup-data-mounts"]
+  },
+  "fixture-r710-data-02": {
+   "node": "fixture-node-r710",
+   "vmid": 9402,
+   "tags": ["backup-data-r710", "backup-data-mounts"]
+  },
+  "fixture-following-data-01": {
+   "node": "fixture-node-a",
+   "vmid": 9403,
+   "tags": ["backup-data-following", "backup-data-mounts"]
+  },
+  "fixture-following-data-02": {
+   "node": "fixture-node-b",
+   "vmid": 9404,
+   "tags": ["backup-data-following"]
+  },
+  "fixture-following-data-03": {
+   "node": "fixture-node-b",
+   "vmid": 9405,
+   "tags": ["backup-data-following"]
+  },
+  "fixture-r710-fuse-01": {
+   "node": "fixture-node-r710",
+   "vmid": 9406,
+   "tags": ["backup-stop-mode"]
+  },
   "hermes-ui": {
    "node": "pve-r710",
    "vmid": 505050

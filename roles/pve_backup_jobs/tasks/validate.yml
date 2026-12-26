@@ -179,6 +179,43 @@
   tags:
     - pve_backup_jobs
 
+- name: Assert every tag selection resolves to a guest with a positive VMID
+  ansible.builtin.assert:
+    that:
+      - >-
+        item.tags is not defined
+        or (
+          query('ansible.builtin.subelements',
+                pve_backup_jobs_tofu_guest_map.values() | list,
+                'tags', {'skip_missing': true})
+          | selectattr('1', 'in', item.tags)
+          | map('first')
+          | selectattr('vmid', 'defined')
+          | map(attribute='vmid') | map('int') | select('gt', 0) | list | length
+        ) > 0
+    fail_msg: >-
+      Backup job '{{ item.id | default('<no id>') }}' has tags that must match
+      at least one guest in tofu_data with a positive VMID.
+    quiet: true
+  loop: "{{ pve_backup_jobs_jobs }}"
+  loop_control:
+    label: "{{ item.id | default('<no id>') }}"
+  tags:
+    - pve_backup_jobs
+
+- name: Assert the data-mount backup selection resolves when enabled
+  ansible.builtin.assert:
+    that:
+      - >-
+        not (pve_backup_jobs_manage_mount_flags | default(false) | bool)
+        or (pve_backup_jobs_mount_flag_guests | default([]) | length) > 0
+    fail_msg: >-
+      pve_backup_jobs: the data-mount backup tag must match at least one
+      container in the published inventory when mount flags are enabled.
+    quiet: true
+  tags:
+    - pve_backup_jobs
+
 - name: Assert every named guest selection resolves to one desired-state VMID
   ansible.builtin.assert:
     that:
@@ -228,13 +265,16 @@
 
 - name: Assert each job runs on one node and never selects the backup server
   # vzdump matches one node name per job, so a list would select nothing. Only a
-  # names job may omit the node; PVE then backs each guest up on whichever node
-  # hosts it. A job on the backup node needs the backup server guest resolved,
-  # because the reconcile excludes it from pool and all jobs; a names job there,
-  # or with no node, must not select it.
+  # names or tags job may omit the node; PVE then backs each guest up on
+  # whichever node hosts it. A job on the backup node needs the backup server
+  # guest resolved, because the reconcile excludes it from pool, all and tags
+  # jobs; a names job there, or a names or tags job with no node, must not
+  # select it.
   ansible.builtin.assert:
     that:
-      - item.node | default('') | length > 0 or item.names is defined
+      - >-
+        item.node | default('') | length > 0
+        or item.names is defined or item.tags is defined
       - item.node | default('') | regex_search(',') is none
       - >-
         item.node | default('') not in [pve_backup_jobs_pbs_node, '']
@@ -243,11 +283,19 @@
                 (item.names | default([])
                  | map('extract', pve_backup_jobs_tofu_guest_map)
                  | map(attribute='vmid') | map('int') | list))
+      - >-
+        item.node | default('') | length > 0 or item.tags is not defined
+        or (pve_backup_jobs_pbs_guest_vmid | int) not in
+           (query('ansible.builtin.subelements',
+                  pve_backup_jobs_tofu_guest_map.values() | list,
+                  'tags', {'skip_missing': true})
+            | selectattr('1', 'in', item.tags)
+            | map('first') | map(attribute='vmid') | map('int') | list)
     fail_msg: >-
       Backup job '{{ item.id | default('<no id>') }}' must set node to exactly one
-      node name; only a names job may omit it. On pve_backup_jobs_pbs_node, or with
-      no node, the backup server guest must resolve from
-      pve_backup_jobs_pbs_server, and a names job must not select it.
+      node name; only a names or tags job may omit it. On
+      pve_backup_jobs_pbs_node, or with no node, the backup server guest must
+      resolve from pve_backup_jobs_pbs_server, and the job must not select it.
     quiet: true
   loop: "{{ pve_backup_jobs_jobs }}"
   loop_control:

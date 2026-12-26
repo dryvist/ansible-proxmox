@@ -1,22 +1,40 @@
 ---
 collections:
-  - name: ansible.posix
+  # Every collection, dependencies included, comes from its own repository, so
+  # an install needs no Galaxy server.
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
     version: "2.2.2"
-  - name: community.general
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
     version: "14.1.0"
   # RustFS inventory resolver fetches the published inventory natively.
-  - name: amazon.aws
+  - name: https://github.com/ansible-collections/amazon.aws.git
+    type: git
     version: "12.2.0"
-  - name: community.hashi_vault
+  - name: https://github.com/ansible-collections/community.hashi_vault.git
+    type: git
     version: "7.1.0"
   # proxmox_cluster (pve_cluster role) — wraps pvecm create/join via the PVE API.
   # Ceiling at <2.0.0: validate_certs default flips to true at 2.0.0; opt in
   # deliberately rather than inherit the change silently.
-  - name: community.proxmox
+  - name: https://github.com/ansible-collections/community.proxmox.git
+    type: git
     version: "2.1.0"
   # Molecule's docker driver; listed here so the Galaxy cache carries it.
-  - name: community.docker
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
     version: "5.4.2"
+  # Dependencies of community.docker and of ansible-nautobot.
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: "1.1.5"
+  - name: https://github.com/ansible-collections/ansible.utils.git
+    type: git
+    version: v6.1.1
+  - name: https://github.com/nautobot/nautobot-ansible.git
+    type: git
+    version: v6.3.1
 
   # Shared homelab roles (cribl_edge, cribl_packs, inventory_resolve). A
   # collection, not `roles:`

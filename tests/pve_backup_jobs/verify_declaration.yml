@@ -13,9 +13,11 @@
     pve_backup_jobs_tofu_guest_map:
       fixture-splunk:
         vmid: 4244
+        tags: [backup-stop-mode]
       fixture-pbs:
         vmid: 4242
         fqdn: fixture-pbs-server
+        tags: [fixture-pbs-tag]
 
   tasks:
     - name: Accept a pool-scoped declaration
@@ -82,6 +84,27 @@
             storage: fixture-backup-store
             schedule: "02:30"
 
+    - name: Refuse a tag selection with no matching guest
+      ansible.builtin.include_tasks: assert_declaration_refusal.yml
+      vars:
+        pve_backup_jobs_refusal_id: unmatched-tag
+        pve_backup_jobs_refusal_expected_error: fixture-unmatched-tag
+        pve_backup_jobs_refusal_jobs:
+          - id: fixture-unmatched-tag
+            tags: [fixture-unpublished-tag]
+            node: fixture-node-a
+            storage: fixture-backup-store
+            schedule: "02:30"
+
+    - name: Refuse an empty data-mount selection
+      ansible.builtin.include_tasks: assert_declaration_refusal.yml
+      vars:
+        pve_backup_jobs_refusal_id: empty-mount-selection
+        pve_backup_jobs_refusal_expected_error: data-mount backup tag must match
+        pve_backup_jobs_refusal_jobs: []
+        pve_backup_jobs_manage_mount_flags: true
+        pve_backup_jobs_mount_flag_guests: []
+
     - name: Accept a declared change detection mode
       ansible.builtin.include_role:
         name: pve_backup_jobs
@@ -108,7 +131,7 @@
             schedule: "02:30"
             exclude_names: [fixture-pbs]
 
-    - name: Accept a names job with no node
+    - name: Accept names and tags jobs with no node
       ansible.builtin.include_role:
         name: pve_backup_jobs
         tasks_from: validate.yml
@@ -116,6 +139,11 @@
         pve_backup_jobs_jobs:
           - id: fixture-follows-guest
             names: [fixture-splunk]
+            storage: fixture-backup-store
+            schedule: "02:30"
+
+          - id: fixture-follows-tag
+            tags: [backup-stop-mode]
             storage: fixture-backup-store
             schedule: "02:30"
 
@@ -127,6 +155,17 @@
         pve_backup_jobs_refusal_jobs:
           - id: fixture-follows-pbs
             names: [fixture-pbs]
+            storage: fixture-backup-store
+            schedule: "02:30"
+
+    - name: Refuse a tags job with no node that selects the backup server
+      ansible.builtin.include_tasks: assert_declaration_refusal.yml
+      vars:
+        pve_backup_jobs_refusal_id: pbs-tag-followed
+        pve_backup_jobs_refusal_expected_error: fixture-tag-follows-pbs
+        pve_backup_jobs_refusal_jobs:
+          - id: fixture-tag-follows-pbs
+            tags: [fixture-pbs-tag]
             storage: fixture-backup-store
             schedule: "02:30"
 
@@ -414,11 +453,11 @@
             (pve_backup_jobs_refusals | default([]) | sort)
             == [
               'both', 'change-detection',
-              'default-change-detection', 'duplicate', 'exclude-name',
+              'default-change-detection', 'duplicate', 'empty-mount-selection', 'exclude-name',
               'lockwait', 'names-tags', 'neither', 'node', 'node-list', 'pbs-followed',
-              'pbs-selected', 'pbs-unresolved', 'storage', 'tags-all', 'tags-names', 'tags-pool',
-              'tags-selection-shape', 'tags-shape', 'vmid'
+              'pbs-selected', 'pbs-tag-followed', 'pbs-unresolved','storage', 'tags-all', 'tags-names', 'tags-pool',
+              'tags-selection-shape', 'tags-shape', 'unmatched-tag', 'vmid'
             ]
         fail_msg: "Unexpected declaration refusals: {{ pve_backup_jobs_refusals | default([]) | sort }}"
-        success_msg: "PASS: all twenty declaration refusals fired"
+        success_msg: "PASS: all twenty-three declaration refusals fired"
         quiet: false

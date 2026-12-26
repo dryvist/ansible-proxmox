@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.88.0](https://github.com/dryvist/ansible-proxmox/compare/v2.87.4...v2.88.0) (2026-12-26)
+
+
+### Features
+
+* **pve_backup_jobs:** back up the guests that hold their own data ([#1681](https://github.com/dryvist/ansible-proxmox/issues/1681)) ([dcfe6fb](https://github.com/dryvist/ansible-proxmox/commit/dcfe6fb9f8ed710562bd2051d1a7b447fc347382))
+
 ## [2.87.4](https://github.com/dryvist/ansible-proxmox/compare/v2.87.3...v2.87.4) (2026-12-26)
 
 
