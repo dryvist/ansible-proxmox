@@ -227,10 +227,15 @@ def test_stop_mode_tag_split():
         assert job.get("tags") == ["backup-stop-mode"], job["id"]
 
 
-def test_r710_job_is_disabled_and_excludes_the_old_backup_vm():
+def test_r710_job_names_its_data_guests_and_stops_none():
     job = next(job for job in JOBS if job["id"] == "guests-pve-r710")
-    assert job["enabled"] is False
-    assert job["exclude_names"] == ["pbs"]
+    assert job["enabled"] is True
+    assert "all" not in job
+    assert job.get("mode", DEFAULTS["pve_backup_jobs_default_mode"]) == "snapshot"
+    # A named guest with data keeps its data volume in the archive.
+    assert {name for name in job["names"] if name != "leantime"} <= set(
+        INVENTORY["pve_backup_jobs_mount_flag_guests"]
+    )
 
 
 def test_name_scoped_jobs_run_on_the_node_of_their_guests():
@@ -247,7 +252,7 @@ def test_runner_guest_has_its_own_enabled_snapshot_job():
     assert job["enabled"] is True
     assert job.get("mode", DEFAULTS["pve_backup_jobs_default_mode"]) == "snapshot"
     node_job = next(job for job in JOBS if job["id"] == "guests-pve-r710")
-    assert node_job["enabled"] is False
+    assert "docker-host" not in node_job["names"]
 
 
 def test_only_one_node_uses_metadata_change_detection():

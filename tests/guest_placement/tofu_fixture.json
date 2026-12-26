@@ -84,6 +84,30 @@
    "node": "pve-r710",
    "vmid": 517010
   },
+  "hermes-j-vizzy": {
+   "node": "pve-r710",
+   "vmid": 517040
+  },
+  "hermes-jarvis": {
+   "node": "pve-r710",
+   "vmid": 517050
+  },
+  "hermes-pepper": {
+   "node": "pve-r710",
+   "vmid": 517030
+  },
+  "hermes-private": {
+   "node": "pve-r710",
+   "vmid": 517020
+  },
+  "homebox": {
+   "node": "pve-r710",
+   "vmid": 606000
+  },
+  "leantime": {
+   "node": "pve-r710",
+   "vmid": 606010
+  },
   "hermes-ui": {
    "node": "pve-r710",
    "vmid": 505050
