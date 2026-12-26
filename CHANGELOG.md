@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.89.0](https://github.com/dryvist/ansible-proxmox/compare/v2.88.1...v2.89.0) (2026-12-26)
+
+
+### Features
+
+* **nix:** take the release from the shared pins ([#1688](https://github.com/dryvist/ansible-proxmox/issues/1688)) ([89cf1b0](https://github.com/dryvist/ansible-proxmox/commit/89cf1b0795faae50e83ba776c3095e0070da17b6))
+
 ## [2.88.1](https://github.com/dryvist/ansible-proxmox/compare/v2.88.0...v2.88.1) (2026-12-26)
 
 
