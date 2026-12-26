@@ -108,25 +108,13 @@ pve_backup_jobs_config_host: "{{ proxmox_node_names.primary }}"
 pve_backup_jobs_pbs_node: pve-w1700
 pve_backup_jobs_pbs_guest_key: pbs
 pve_backup_jobs_pbs_server: "{{ hostvars['localhost'].tofu_data.containers[pve_backup_jobs_pbs_guest_key].fqdn }}"
-# Guests whose data mounts join the guest backup. Every other guest stays on the
-# role's exclude list, so large or re-acquirable disks are never flagged.
+# Include only privately tagged data mounts; untagged bulk mounts stay excluded.
 pve_backup_jobs_manage_mount_flags: true
-pve_backup_jobs_mount_flag_guests:
-  - authelia
-  - dify
-  - hermes-agent
-  - hermes-donna
-  - hermes-j-vizzy
-  - hermes-jarvis
-  - hermes-pepper
-  - hermes-private
-  - homebox
-  - langflow
-  - langgraph
-  - nautobot
-  - qdrant
-  - vikunja
-  - zammad
+pve_backup_jobs_mount_flag_guests: >-
+  {{ (containers_from_tofu | default({}) | dict2items)
+     | selectattr('value.tags', 'defined')
+     | selectattr('value.tags', 'contains', 'backup-data-mounts')
+     | map(attribute='key') | list }}
 pve_backup_jobs_mount_flag_exclude_vmids: >-
   {{ pve_backup_jobs_local_vmids | map('int')
      | difference(pve_backup_jobs_mount_flag_guests
@@ -189,10 +177,9 @@ pve_backup_jobs_jobs:
   # Alone and after the node job has finished, so a backup that never finishes
   # holds no other guest.
   - {id: guests-pve-r540-s3, names: [s3], node: pve-r540, storage: guests, schedule: "14:17", enabled: false, pbs_change_detection_mode: metadata}
-  # Guests with their own data, by name. FUSE guests are not listed: they need
-  # stop mode, and this job stops no guest.
+  # Private tags select guests with their own data; FUSE guests stay in stop mode.
   - id: guests-pve-r710
-    names: [hermes-donna, hermes-j-vizzy, hermes-jarvis, hermes-pepper, hermes-private, homebox, leantime]
+    tags: [backup-data-r710]
     node: pve-r710
     storage: guests
     schedule: "06:31"
@@ -200,9 +187,9 @@ pve_backup_jobs_jobs:
   # The Actions runner guest alone, in snapshot mode so its disks are all in the
   # archive.
   - {id: guests-pve-r710-docker-host, names: [docker-host], node: pve-r710, storage: guests, schedule: "14:23", enabled: true}
-  # Guests that move between nodes: no node, so the job follows them.
+  # Private tags select guests that may move between nodes, so the job follows them.
   - id: guests-following
-    names: [ansible, authelia, homarr, iac-platform, nautobot, openbao-30, vikunja, zammad]
+    tags: [backup-data-following]
     storage: guests
     schedule: "05:17"
     enabled: true

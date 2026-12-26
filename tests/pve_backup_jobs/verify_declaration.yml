@@ -13,6 +13,7 @@
     pve_backup_jobs_tofu_guest_map:
       fixture-splunk:
         vmid: 4244
+        tags: [backup-stop-mode]
       fixture-pbs:
         vmid: 4242
         fqdn: fixture-pbs-server
@@ -81,6 +82,27 @@
             node: fixture-node-a
             storage: fixture-backup-store
             schedule: "02:30"
+
+    - name: Refuse a tag selection with no matching guest
+      ansible.builtin.include_tasks: assert_declaration_refusal.yml
+      vars:
+        pve_backup_jobs_refusal_id: unmatched-tag
+        pve_backup_jobs_refusal_expected_error: fixture-unmatched-tag
+        pve_backup_jobs_refusal_jobs:
+          - id: fixture-unmatched-tag
+            tags: [fixture-unpublished-tag]
+            node: fixture-node-a
+            storage: fixture-backup-store
+            schedule: "02:30"
+
+    - name: Refuse an empty data-mount selection
+      ansible.builtin.include_tasks: assert_declaration_refusal.yml
+      vars:
+        pve_backup_jobs_refusal_id: empty-mount-selection
+        pve_backup_jobs_refusal_expected_error: data-mount backup tag must match
+        pve_backup_jobs_refusal_jobs: []
+        pve_backup_jobs_manage_mount_flags: true
+        pve_backup_jobs_mount_flag_guests: []
 
     - name: Accept a declared change detection mode
       ansible.builtin.include_role:
