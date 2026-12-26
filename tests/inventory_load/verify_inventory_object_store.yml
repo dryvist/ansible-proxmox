@@ -10,12 +10,23 @@
       {{ syncoid_jobs | default([])
          | selectattr('name', 'equalto', 'object-store') | list }}
     object_store_job: "{{ object_store_jobs | first | default({}) }}"
+    object_store_system_jobs: >-
+      {{ syncoid_jobs | default([])
+         | selectattr('name', 'equalto', 'object-store-system') | list }}
+    object_store_system_job: "{{ object_store_system_jobs | first | default({}) }}"
     object_store_source_snapshot_hosts: >-
       {{ groups['proxmox'] | map('extract', hostvars)
          | selectattr('sanoid_datasets', 'defined')
          | selectattr(
              'sanoid_datasets.rpool/nvme/data/subvol-202000-disk-2', 'defined'
            ) | list }}
+    object_store_system_source: >-
+      {{ object_store_root ~ '/subvol-' ~ object_store_vmid ~ '-disk-0' }}
+    object_store_system_snapshot_hosts: >-
+      {{ groups['proxmox'] | map('extract', hostvars)
+         | selectattr('sanoid_datasets', 'defined')
+         | selectattr('sanoid_datasets.' ~ object_store_system_source, 'defined')
+         | list }}
 
   tasks:
     - name: Assert the source dataset has a Sanoid snapshot policy
@@ -28,10 +39,24 @@
             ].use_template == 'critical'
       run_once: true
 
+    - name: Assert the system disk has a Sanoid policy on its published node
+      ansible.builtin.assert:
+        that:
+          - object_store_system_snapshot_hosts | length == 1
+          - object_store_system_snapshot_hosts[0].inventory_hostname == object_store_node
+          - >-
+            object_store_system_snapshot_hosts[0].sanoid_datasets[
+              object_store_system_source
+            ].use_template == 'critical'
+      run_once: true
+
     - name: Assert the object store pull uses its snapshotted source and existing target
       ansible.builtin.assert:
         that:
           - object_store_jobs | length == 1
+          - >-
+            syncoid_jobs_unconditional | selectattr('name', 'equalto', 'object-store')
+            | list | length == 1
           - >-
             object_store_job.source
             == ('root@' ~ proxmox_node_names.storage
@@ -47,4 +72,22 @@
             'reservation' not in (
               zfs_pools_vm_disk_properties | default({})
             ).get('bulk/object/subvol-202000-disk-1', {})
+          - >-
+            object_store_system_jobs | length
+            == (0 if object_store_is_local | bool else 1)
       when: object_store_jobs | length > 0
+
+    - name: Assert the remote system disk copy follows the published inventory
+      ansible.builtin.assert:
+        that:
+          - object_store_system_jobs | length == 1
+          - >-
+            object_store_system_job.source
+            == ('root@' ~ object_store_node ~ ':' ~ object_store_system_source)
+          - >-
+            object_store_system_job.target
+            == ('bulk/replica/' ~ object_store_node ~ '/subvol-'
+                ~ object_store_vmid ~ '-disk-0')
+          - object_store_system_job.schedule == 'hourly'
+          - object_store_system_job.sanoid_replica_class == 'week'
+      when: object_store_system_jobs | length > 0

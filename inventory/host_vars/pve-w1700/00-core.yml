@@ -70,7 +70,7 @@ sanoid_datasets_json: >-
   {{- {'use_template': 'critical'} | to_json }}
   }
 sanoid_datasets: >-
-  {{ sanoid_splunk_datasets | combine(sanoid_datasets_json | from_json)
+  {{ sanoid_splunk_datasets | combine(sanoid_object_store_datasets, sanoid_datasets_json | from_json)
      | combine({'backup/replica': {'use_template': 'replica_' ~ sanoid_replica_default_class,
                                    'recursive': 'yes'}}) }}
 # Cross-node ZFS replication (PULL model, layer 2): this always-on node is the

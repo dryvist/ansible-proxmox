@@ -34,6 +34,29 @@ pve_dataset_root_by_storage_json: >-
   }
 pve_dataset_root_by_storage: "{{ pve_dataset_root_by_storage_json | from_json }}"
 
+# Object store: node, VMID and dataset root come from the published inventory, so
+# its snapshots and its copy follow a move or a renumber with no edit.
+object_store_node: >-
+  {{ ((containers_from_tofu | default({}))['s3'] | default({})).node
+     | mandatory('containers_from_tofu is unset, so the object-store node
+       cannot be resolved. Run playbooks/load_tofu.yml; any --limit must
+       include localhost. Refusing to guess a node.') }}
+object_store_vmid: >-
+  {{ ((containers_from_tofu | default({}))['s3'] | default({})).vmid
+     | mandatory('containers_from_tofu is unset, so the object-store VMID
+       cannot be resolved. Run playbooks/load_tofu.yml; any --limit must
+       include localhost. Refusing to guess a VMID.') }}
+object_store_datastore: >-
+  {{ ((containers_from_tofu | default({}))['s3'] | default({})).datastore
+     | mandatory('the object-store container publishes no .datastore, so its
+       dataset root cannot be resolved. Apply tofu-proxmox first.') }}
+object_store_root: "{{ hostvars[object_store_node].pve_dataset_root_by_storage[object_store_datastore] }}"
+object_store_is_local: "{{ object_store_node == (proxmox_node_name | default(inventory_hostname)) }}"
+
+sanoid_object_store_datasets: >-
+  {{ {} if not object_store_is_local else
+     {pve_dataset_root_by_storage[object_store_datastore] ~ '/subvol-' ~ object_store_vmid ~ '-disk-0': {'use_template': 'critical'}} }}
+
 # Splunk protected-disk policy. It applies on whichever node the published
 # inventory places the Splunk VM, so it follows a move with no edit.
 #

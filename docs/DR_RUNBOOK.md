@@ -31,11 +31,12 @@ wake, or sleep step anywhere in this procedure.
 
 ## 2. What is on `proxmox-3` (and what is not)
 
-| Dataset (on the replica target)                    | Source                  | Class                | Notes                                             |
-| -------------------------------------------------- | ----------------------- | -------------------- | ------------------------------------------------- |
-| `bulk/replica/<source-node>/vm-<id>-disk-0`        | SIEM VM OS disk         | P0                   | Whole-disk zvol                                   |
-| `bulk/replica/<source-node>/vm-<id>-disk-2`        | SIEM VM `/opt/splunk`   | P0 config / P3 index | Config **and** indexes share this disk — see note |
-| `bulk/object/subvol-<id>-disk-1`                   | object-storage (RustFS) | P0                   | The app-tarball store                             |
+| Dataset (on the replica target)                 | Source                     | Class                | Notes                                             |
+| ----------------------------------------------- | -------------------------- | -------------------- | ------------------------------------------------- |
+| `bulk/replica/<source-node>/vm-<id>-disk-0`     | SIEM VM OS disk            | P0                   | Whole-disk zvol                                   |
+| `bulk/replica/<source-node>/vm-<id>-disk-2`     | SIEM VM `/opt/splunk`      | P0 config / P3 index | Config **and** indexes share this disk — see note |
+| `bulk/replica/<source-node>/subvol-<id>-disk-0` | object-storage system disk | P0                   | Guest OS disk                                     |
+| `bulk/object/subvol-<id>-disk-1`                | object-storage data disk   | P0                   | The app-tarball store                             |
 
 The storage node's app state replicates to the backup node's own pool instead.
 The database archive has no replica: the storage node and the primary each write
