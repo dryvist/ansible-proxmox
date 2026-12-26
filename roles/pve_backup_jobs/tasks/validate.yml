@@ -227,16 +227,17 @@
     - pve_backup_jobs
 
 - name: Assert each job runs on one node and never selects the backup server
-  # vzdump matches one node name per job, so a list would select nothing. A job
-  # with no node also covers the backup node's own guests. A job on the backup
-  # node needs the backup server guest resolved, because the reconcile excludes
-  # it from pool and all jobs; a names job must not select it.
+  # vzdump matches one node name per job, so a list would select nothing. Only a
+  # names job may omit the node; PVE then backs each guest up on whichever node
+  # hosts it. A job on the backup node needs the backup server guest resolved,
+  # because the reconcile excludes it from pool and all jobs; a names job there,
+  # or with no node, must not select it.
   ansible.builtin.assert:
     that:
-      - item.node | default('') | length > 0
+      - item.node | default('') | length > 0 or item.names is defined
       - item.node | default('') | regex_search(',') is none
       - >-
-        item.node | default('') != pve_backup_jobs_pbs_node
+        item.node | default('') not in [pve_backup_jobs_pbs_node, '']
         or (pve_backup_jobs_pbs_guest_vmid | int > 0
             and (pve_backup_jobs_pbs_guest_vmid | int) not in
                 (item.names | default([])
@@ -244,8 +245,9 @@
                  | map(attribute='vmid') | map('int') | list))
     fail_msg: >-
       Backup job '{{ item.id | default('<no id>') }}' must set node to exactly one
-      node name. On pve_backup_jobs_pbs_node the backup server guest must resolve
-      from pve_backup_jobs_pbs_server, and a names job must not select it.
+      node name; only a names job may omit it. On pve_backup_jobs_pbs_node, or with
+      no node, the backup server guest must resolve from
+      pve_backup_jobs_pbs_server, and a names job must not select it.
     quiet: true
   loop: "{{ pve_backup_jobs_jobs }}"
   loop_control:
