@@ -184,7 +184,7 @@ pve_backup_jobs_jobs:
   # archive; the node job above stays off.
   - {id: guests-pve-r710-docker-host, names: [docker-host], node: pve-r710, storage: guests, schedule: "14:23", enabled: true}
   # Guests that move between nodes: no node, so the job follows them.
-  - {id: guests-following, names: [ansible, homarr, iac-platform], storage: guests, schedule: "05:17", enabled: true}
+  - {id: guests-following, names: [ansible, homarr, iac-platform, openbao-30], storage: guests, schedule: "05:17", enabled: true}
   # The backup server guest on this node is excluded by the role.
   - {id: guests-pve-w1700, all: true, node: pve-w1700, storage: guests, schedule: "05:17", enabled: false}
   # FUSE guests back up in stop mode: a snapshot-mode filesystem freeze can

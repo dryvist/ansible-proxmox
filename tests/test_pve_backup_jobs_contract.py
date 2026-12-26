@@ -135,10 +135,10 @@ def test_retention_is_owned_by_pbs():
 
 def test_each_job_selects_one_scope_on_one_node():
     backup = INVENTORY["pve_backup_jobs_pbs_node"]
-    nodes = [job["node"] for job in JOBS]
+    nodes = [job["node"] for job in JOBS if "node" in job]
     assert all("," not in node for node in nodes)
     # The role excludes the backup server guest on its node; no job names it.
-    assert all("exclude_names" not in job for job in JOBS if job["node"] == backup)
+    assert all("exclude_names" not in job for job in JOBS if job.get("node") == backup)
     assert set(nodes) == {"pve-r540", "pve-r710", "pve-w1700", "pve-w5900"}
     assert len({job["id"] for job in JOBS}) == len(JOBS)
     assert all("pool" not in job for job in JOBS)
@@ -150,6 +150,7 @@ def test_each_job_selects_one_scope_on_one_node():
         "guests-pve-r540-s3": "14:17",
         "guests-pve-r710": "06:31",
         "guests-pve-r710-docker-host": "14:23",
+        "guests-following": "05:17",
         "guests-pve-w1700": "05:17",
         "guests-pve-w5900": "06:01",
         "guests-pve-w5900-stop": "sun..fri 06:05",
@@ -177,7 +178,7 @@ def test_r540_job_backs_up_its_data_guests():
     } & excluded
     data_guests = {
         "postgres-apps", "postgres-ai-2", "openbao-21", "openbao-02", "langfuse", "clickhouse",
-        "qdrant", "hindsight-2", "iac-platform", "technitium-dns-2", "llm-router-2",
+        "qdrant", "hindsight-2", "technitium-dns-2", "llm-router-2",
         "langflow-eval", "dify-eval",
     }
     assert not data_guests & excluded
@@ -235,7 +236,7 @@ def test_r710_job_is_disabled_and_excludes_the_old_backup_vm():
 def test_name_scoped_jobs_run_on_the_node_of_their_guests():
     placement = json.loads((ROOT / "tests/guest_placement/tofu_fixture.json").read_text())
     guests = {name: guest for section in placement.values() for name, guest in section.items()}
-    for job in (job for job in JOBS if "names" in job):
+    for job in (job for job in JOBS if "names" in job and "node" in job):
         assert all(guests[name]["node"] == job["node"] for name in job["names"]), job["id"]
 
 
@@ -252,7 +253,7 @@ def test_runner_guest_has_its_own_enabled_snapshot_job():
 def test_only_one_node_uses_metadata_change_detection():
     assert INVENTORY["pve_backup_jobs_default_pbs_change_detection_mode"] == "legacy"
     for job in JOBS:
-        expected = "metadata" if job["node"] == "pve-r540" else None
+        expected = "metadata" if job.get("node") == "pve-r540" else None
         assert job.get("pbs_change_detection_mode") == expected, job["id"]
 
 
@@ -274,7 +275,7 @@ def test_no_stop_job_starts_on_the_day_of_the_guest_updates():
 def test_weekly_guest_is_in_no_nightly_job():
     weekly = next(job for job in JOBS if job["id"] == "guests-pve-w5900-llm")
     assert weekly["mode"] == "stop"
-    nightly = [job for job in JOBS if job["node"] == weekly["node"] and job is not weekly]
+    nightly = [job for job in JOBS if job.get("node") == weekly["node"] and job is not weekly]
     assert all(set(weekly["names"]) <= set(job["exclude_names"]) for job in nightly)
 
 

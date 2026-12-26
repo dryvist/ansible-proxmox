@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.87.4](https://github.com/dryvist/ansible-proxmox/compare/v2.87.3...v2.87.4) (2026-12-26)
+
+
+### Bug Fixes
+
+* **backup:** add openbao-30 to the job that follows its guests ([#1678](https://github.com/dryvist/ansible-proxmox/issues/1678)) ([e360728](https://github.com/dryvist/ansible-proxmox/commit/e360728a6a0958c1755651549c37018401f53df5))
+
 ## [2.87.3](https://github.com/dryvist/ansible-proxmox/compare/v2.87.2...v2.87.3) (2026-12-26)
 
 
