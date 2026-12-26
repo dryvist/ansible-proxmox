@@ -52,9 +52,6 @@ ssh_ca_trust_host_admin_guest_tags:
   - llm-vllm
   - nvidia-gpu
 
-# Keep the boot kernel, its headers, and DKMS build on the same tested ABI.
-# renovate: ignore — hold the NVIDIA-tested kernel ABI until a later DKMS pair is validated.
-pve_upgrade_kernel_version: "7.0.14-8-pve"
 nvidia_driver_dkms_versions_to_remove:
   - "615.71.09"
 
@@ -70,14 +67,7 @@ nvidia_driver_gpu_burn_enabled: true
 nvidia_driver_gpu_burn_compute: "120"
 nvidia_driver_gpu_burn_cuda_path: /usr/local/cuda-13.2
 
-# 300 W (default) is the standard limit for serving and benchmarks. The max
-# profile raises it to the driver's 325 W ceiling as an optional escalation.
-nvidia_driver_power_limit_profile: default
-nvidia_driver_power_limit_profiles_w:
-  default: 300
-  max: 325
-nvidia_driver_power_limit_w: >-
-  {{ nvidia_driver_power_limit_profiles_w[nvidia_driver_power_limit_profile] }}
+# The guest that uses the card sets its power limit, so this node declares none.
 
 # Every core runs the performance governor.
 kernel_tuning_cpu_governor: performance

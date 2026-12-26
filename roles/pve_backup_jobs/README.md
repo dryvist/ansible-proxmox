@@ -65,15 +65,16 @@ remain refused.
 `exclude_tags` omits every guest whose published tofu tags include one of the
 listed tags. The match is exact. The matched guests resolve to current VMIDs and
 merge with the `exclude_names` VMIDs into one sorted, de-duplicated `exclude`
-list. `exclude_tags` needs a `pool` or `all` selection and cannot be combined
-with `names`. A tag that matches no guest is not an error.
+list. `exclude_tags` needs a `pool`, `all` or `tags` selection and cannot be
+combined with `names`. A tag that matches no guest is not an error.
 
 `tags` selects the guests a job covers by their published tofu tags: every
 guest whose tags include at least one of the listed tags is selected. The match
 is exact, and the selection resolves to current VMIDs at the same point `names`
 resolve, from the same published inventory, so a renumber never changes it.
-Validation makes `tags` exclusive with `pool`, `all` and `names`, and refuses it
-combined with `exclude_tags` or `exclude_names`. A tag that matches no guest is
+Validation makes `tags` exclusive with `pool`, `all` and `names`. With
+`exclude_tags` or `exclude_names`, the job selects the tagged guests without the
+excluded ones. A tag that matches no guest is
 not an error: like names that resolve to nothing, the job simply selects no
 guest.
 
@@ -90,6 +91,14 @@ and changes the job only when it differs from the declaration.
 
 It does not create the PBS prune job. Retention is PBS-side (see below), and
 that job lives on the PBS server.
+
+## Waiting for another job
+
+One node runs one backup job at a time. `lockwait` is the number of minutes a job
+waits for the one before it, then it fails and backs up nothing. Jobs that omit
+the field get `pve_backup_jobs_default_lockwait`, or in stop mode the shorter
+`pve_backup_jobs_default_lockwait_stop`, so that a late job does not switch
+guests off in the day.
 
 ## Backup target
 
@@ -127,11 +136,13 @@ you enable any job. Without it, snapshots accumulate.
 
 ## Node restriction
 
-Every job must name exactly one node (`node`, PVE format `pve-node`). An
+An all or pool job names exactly one node (`node`, PVE format `pve-node`). An
 all-node job backs up every guest on that node; a pool job backs up guests in
-that pool on that node. A job that names two nodes matches nothing.
+that pool on that node. A job that names two nodes matches nothing. A names job
+may omit `node`: PVE then backs each guest up on whichever node hosts it, so the
+job follows a guest that moves.
 
-Validation refuses a job that names no node or a list. The PBS guest is the
+Validation refuses a node list, and an all or pool job with no node. The PBS guest is the
 one whose published `fqdn` matches `pve_backup_jobs_pbs_server`
 (`pve_backup_jobs_pbs_guest_vmid`). A pool or all job on
 `pve_backup_jobs_pbs_node` excludes that guest by VMID automatically, so the

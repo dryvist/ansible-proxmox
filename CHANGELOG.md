@@ -5,6 +5,131 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.87.4](https://github.com/dryvist/ansible-proxmox/compare/v2.87.3...v2.87.4) (2026-12-26)
+
+
+### Bug Fixes
+
+* **backup:** add openbao-30 to the job that follows its guests ([#1678](https://github.com/dryvist/ansible-proxmox/issues/1678)) ([e360728](https://github.com/dryvist/ansible-proxmox/commit/e360728a6a0958c1755651549c37018401f53df5))
+
+## [2.87.3](https://github.com/dryvist/ansible-proxmox/compare/v2.87.2...v2.87.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **backup:** name a guest by its inventory key in the backup jobs ([#1675](https://github.com/dryvist/ansible-proxmox/issues/1675)) ([9c75dcb](https://github.com/dryvist/ansible-proxmox/commit/9c75dcb7356985b6f3924eb402ac633305a1a558))
+
+## [2.87.2](https://github.com/dryvist/ansible-proxmox/compare/v2.87.1...v2.87.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **backup:** let a names job follow its guests across nodes ([#1672](https://github.com/dryvist/ansible-proxmox/issues/1672)) ([2187b27](https://github.com/dryvist/ansible-proxmox/commit/2187b2711d8a9eaf41fbf02226a1dea174647195))
+
+## [2.87.1](https://github.com/dryvist/ansible-proxmox/compare/v2.87.0...v2.87.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **inventory:** start the stop-mode backup job after the node job ([#1668](https://github.com/dryvist/ansible-proxmox/issues/1668)) ([544a424](https://github.com/dryvist/ansible-proxmox/commit/544a424160e060ecd819d81b01d61b384e08f7ac))
+* **sanoid:** keep no snapshots of the atop dataset ([#1666](https://github.com/dryvist/ansible-proxmox/issues/1666)) ([cc00171](https://github.com/dryvist/ansible-proxmox/commit/cc00171d67fa66f68aa06f3d242ff3f7acad9ab1))
+* **syncoid:** pull only datasets of guests on the source node ([#1667](https://github.com/dryvist/ansible-proxmox/issues/1667)) ([3b80e34](https://github.com/dryvist/ansible-proxmox/commit/3b80e342ca3424164655dc170fe6830b5b3a10ef))
+
+## [2.87.0](https://github.com/dryvist/ansible-proxmox/compare/v2.86.0...v2.87.0) (2026-12-24)
+
+
+### Features
+
+* **sanoid:** shorten snapshot retention of high-churn guests ([#1663](https://github.com/dryvist/ansible-proxmox/issues/1663)) ([80ef7b7](https://github.com/dryvist/ansible-proxmox/commit/80ef7b7f68e91578a2a2f59899a7e59869755146))
+
+## [2.86.0](https://github.com/dryvist/ansible-proxmox/compare/v2.85.0...v2.86.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** call the shared agent workflows at v4 ([#1660](https://github.com/dryvist/ansible-proxmox/issues/1660)) ([323b903](https://github.com/dryvist/ansible-proxmox/commit/323b90356cfff8b74f8cee0f62df83a2a0fd9aa6))
+
+## [2.85.0](https://github.com/dryvist/ansible-proxmox/compare/v2.84.0...v2.85.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** remove the unused agent jobs ([#1657](https://github.com/dryvist/ansible-proxmox/issues/1657)) ([f5e0e86](https://github.com/dryvist/ansible-proxmox/commit/f5e0e86b885ea76d801c353b11c1ef4d6eaeeb7c))
+
+## [2.84.0](https://github.com/dryvist/ansible-proxmox/compare/v2.83.2...v2.84.0) (2026-12-23)
+
+
+### Features
+
+* **ssh_ca_trust:** offer only the strongest ciphers and MACs ([#1654](https://github.com/dryvist/ansible-proxmox/issues/1654)) ([9b8d1e9](https://github.com/dryvist/ansible-proxmox/commit/9b8d1e957e861d35609eceae56a2a05123a8da45))
+
+## [2.83.2](https://github.com/dryvist/ansible-proxmox/compare/v2.83.1...v2.83.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* compare text by real lines in ssh_ca_trust and pve_ha ([#1651](https://github.com/dryvist/ansible-proxmox/issues/1651)) ([9546379](https://github.com/dryvist/ansible-proxmox/commit/954637917c7f56768a5598aee6ea5bba05a84cac))
+
+## [2.83.1](https://github.com/dryvist/ansible-proxmox/compare/v2.83.0...v2.83.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ssh_ca_trust:** replace a host certificate that cannot be read ([#1648](https://github.com/dryvist/ansible-proxmox/issues/1648)) ([20afee3](https://github.com/dryvist/ansible-proxmox/commit/20afee329f266683704fcfd720798bbc3e6a5262))
+
+## [2.83.0](https://github.com/dryvist/ansible-proxmox/compare/v2.82.0...v2.83.0) (2026-12-23)
+
+
+### Features
+
+* **ssh_ca_trust:** use key and certificate sign-in only on nodes ([#1645](https://github.com/dryvist/ansible-proxmox/issues/1645)) ([832b306](https://github.com/dryvist/ansible-proxmox/commit/832b3066a2eb9f4e7e51c9467e537e6d7a90e122))
+
+## [2.82.0](https://github.com/dryvist/ansible-proxmox/compare/v2.81.2...v2.82.0) (2026-12-23)
+
+
+### Features
+
+* **pve_backup_jobs:** back up every guest that needs it, every night ([#1638](https://github.com/dryvist/ansible-proxmox/issues/1638)) ([8af1d1f](https://github.com/dryvist/ansible-proxmox/commit/8af1d1f4bd5e45e16edbcb1af52d46f24876fb81))
+
+
+### Bug Fixes
+
+* **crash_diagnostics:** apply only the role's own kernel settings ([#1639](https://github.com/dryvist/ansible-proxmox/issues/1639)) ([5e341c5](https://github.com/dryvist/ansible-proxmox/commit/5e341c5b7c60ed0887853c4965e37117e130a0d7))
+* **crash_diagnostics:** remove temporary mount points with rmdir ([#1637](https://github.com/dryvist/ansible-proxmox/issues/1637)) ([9419739](https://github.com/dryvist/ansible-proxmox/commit/9419739cfd3aca092a911c3039e6a6af021c5b65))
+* **inventory:** start no stop-mode backup on the day of the guest updates ([#1641](https://github.com/dryvist/ansible-proxmox/issues/1641)) ([e4ba913](https://github.com/dryvist/ansible-proxmox/commit/e4ba913aeabdd020fc35b53a501be8397b6ef5fd))
+* **kernel_tuning:** keep the bridge filter on when sysctl files load ([#1640](https://github.com/dryvist/ansible-proxmox/issues/1640)) ([7e1094c](https://github.com/dryvist/ansible-proxmox/commit/7e1094cad44e536a4d76cbf3e2e8d4ffd742fe71))
+* **pve_backup_jobs:** set the backup flag on protected containers ([#1642](https://github.com/dryvist/ansible-proxmox/issues/1642)) ([874cf94](https://github.com/dryvist/ansible-proxmox/commit/874cf94d31653eef03b1cac21e80d0b6ab270e63))
+
+## [2.81.2](https://github.com/dryvist/ansible-proxmox/compare/v2.81.1...v2.81.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **nvidia_driver:** follow the running kernel and leave the guest's power limit alone ([#1634](https://github.com/dryvist/ansible-proxmox/issues/1634)) ([fc17fc5](https://github.com/dryvist/ansible-proxmox/commit/fc17fc55c3fa5cdb6bb841b00bbfae5849141882))
+
+## [2.81.1](https://github.com/dryvist/ansible-proxmox/compare/v2.81.0...v2.81.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **crash_diagnostics:** use default boot ordering for the memory logger ([#1630](https://github.com/dryvist/ansible-proxmox/issues/1630)) ([6847c09](https://github.com/dryvist/ansible-proxmox/commit/6847c095cafab1fb4b5afe860a396abdfed79ba7))
+* **inventory:** one hung-task limit for all nodes, scrub window for one pool ([#1629](https://github.com/dryvist/ansible-proxmox/issues/1629)) ([3d3261c](https://github.com/dryvist/ansible-proxmox/commit/3d3261c6fff4d60675861bf3b9d5a22311dcd8c9))
+
+## [2.81.0](https://github.com/dryvist/ansible-proxmox/compare/v2.80.1...v2.81.0) (2026-12-23)
+
+
+### Features
+
+* **playbooks:** leave package sources and the GPU driver to upgrades ([#1621](https://github.com/dryvist/ansible-proxmox/issues/1621)) ([84b60c7](https://github.com/dryvist/ansible-proxmox/commit/84b60c7324ae1c8e12b3291740eefc7607d21681))
+
+## [2.80.1](https://github.com/dryvist/ansible-proxmox/compare/v2.80.0...v2.80.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **pve_backup_jobs:** start the stop-mode job before the node job ([#1622](https://github.com/dryvist/ansible-proxmox/issues/1622)) ([691d458](https://github.com/dryvist/ansible-proxmox/commit/691d458cbb51b4d2dabf6a3e9e3451f5f440f1f8))
+* **pve_notifications:** send the title separator as an encoded word ([#1623](https://github.com/dryvist/ansible-proxmox/issues/1623)) ([078075f](https://github.com/dryvist/ansible-proxmox/commit/078075f127fa72747e08aacc6bf6d23bcdfc3531))
+
 ## [2.80.0](https://github.com/dryvist/ansible-proxmox/compare/v2.79.2...v2.80.0) (2026-12-22)
 
 

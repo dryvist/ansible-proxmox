@@ -21,6 +21,7 @@ TASK_FILE = ROLE / "tasks/main.yml"
 LLM_ATTACH_FILE = REPO / "roles/llm_model_store_seed/tasks/attach_missing_mounts.yml"
 LLM_REMOVE_FILE = REPO / "roles/llm_model_store_seed/tasks/remove_duplicate_mounts.yml"
 MOUNT_ATTACH_FILE = REPO / "roles/lxc_storage_mount_sizes/tasks/attach_mount.yml"
+BACKUP_MOUNT_FLAGS_FILE = REPO / "roles/pve_backup_jobs/tasks/mount_flags.yml"
 
 FAKE_PCT = """#!/bin/sh
 echo "$*" >> "$LOG"
@@ -44,11 +45,14 @@ LLM_ATTACH = next(t for t in yaml.safe_load(LLM_ATTACH_FILE.read_text())
 SPEC = LLM_ATTACH["vars"]["pve_lxc_protected_pct_set_value"]
 HELPER_CALLS = [
     task
-    for task_file in (LLM_ATTACH_FILE, LLM_REMOVE_FILE, MOUNT_ATTACH_FILE)
+    for task_file in (LLM_ATTACH_FILE, LLM_REMOVE_FILE, MOUNT_ATTACH_FILE, BACKUP_MOUNT_FLAGS_FILE)
     for task in yaml.safe_load(task_file.read_text())
     if task.get("ansible.builtin.include_role", {}).get("name") == "pve_lxc_protected_pct_set"
 ]
-assert len(HELPER_CALLS) == 4, len(HELPER_CALLS)
+assert len(HELPER_CALLS) == 5, len(HELPER_CALLS)
+BACKUP_FLAG_CALL = next(call for call in HELPER_CALLS
+                        if call["vars"]["pve_lxc_protected_pct_set_option"] == "--{{ item.key }}")
+assert BACKUP_FLAG_CALL["vars"]["pve_lxc_protected_pct_set_value"].endswith(",backup=1")
 
 
 def render_spec(size, read_only=False):

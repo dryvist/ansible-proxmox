@@ -12,9 +12,6 @@ kernel_tuning_dirty_background_ratio: 5
 kernel_tuning_overcommit_memory: 0
 kernel_tuning_boot_params_enabled: false
 
-# Hung-task threshold; hung_task_panic stays enabled.
-crash_diagnostics_hung_task_timeout_secs: 600
-
 # Ulimits
 ulimits_nofile: 65536
 ulimits_nproc: 65536
@@ -36,8 +33,12 @@ sanoid_datasets_common:
   'bulk/databases': {'use_template': 'database', 'recursive': 'yes', 'hourly': 24}
   # bulk/backups holds its own history; a week of dailies keeps it inside its quota.
   'bulk/backups': {'use_template': 'critical', 'recursive': 'yes', 'hourly': 24, 'daily': 7, 'weekly': 4, 'monthly': 1}
+# atop rotates its own files, so its dataset keeps no snapshots.
 sanoid_datasets: >-
   {{ sanoid_datasets_common
+     | combine({'bulk/' ~ inventory_hostname ~ '/atop': {
+         'use_template': 'scratch', 'autoprune': 'yes', 'frequently': 0,
+         'hourly': 0, 'daily': 0, 'weekly': 0, 'monthly': 0, 'yearly': 0}})
      | combine(sanoid_datasets_node | default({}), recursive=True) }}
 
 # NTP — rack servers are clients of the cluster's existing NTP server

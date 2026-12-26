@@ -81,14 +81,11 @@ one host, `nvidia-uvm` moved 507 → 510 and the `nvidia-caps` nodes moved
 
 ## Kernel upgrades
 
-GPU hosts declare `pve_upgrade_kernel_version` in host_vars. The upgrade role
-keeps that exact kernel installed, and this role pins it with
-`proxmox-boot-tool` and installs only its matching
-`proxmox-headers-<version>` package. This keeps the selected boot kernel,
-DKMS build headers, and installed module on one ABI instead of following a
-rolling default-kernel header metapackage. Before an upgrade reboot, the
-upgrade role requires the kernel pin and an installed NVIDIA DKMS module for
-that exact kernel.
+The role never pins or selects a boot kernel. It installs the headers of the
+running kernel and requires an installed NVIDIA DKMS module for it. The role
+`jacobpevans.proxmox.upgrade` upgrades GPU nodes: it brings in the headers of a
+new kernel first and requires the module before the restart. The older
+`pve_upgrade` role refuses a node with the NVIDIA driver before any change.
 
 ## Version pin — and why the driver must not auto-upgrade
 
@@ -117,7 +114,8 @@ manual bump rather than an automated one.
 
 ## Optional GPU power limit
 
-`nvidia_driver_power_limit_w` is undefined (a no-op) by default. Set it on a
+`nvidia_driver_power_limit_w` is null by default: the role then sets no limit and
+leaves the live one alone, because a guest that uses the card may set it. Set it on a
 host whose card's factory power draw exceeds what the chassis or PSU should
 sustain continuously (e.g. a Max-Q card) and the role installs a
 `nvidia-power-limit.service` boot-time unit that runs `nvidia-smi -pm 1` and

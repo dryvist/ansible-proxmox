@@ -24,7 +24,10 @@ unless a group flips rollout on for that host class.
 3. Writes `/etc/ssh/trusted-user-ca-keys.pem` (multi-key: CA rotation appends
    the new issuer via `ssh_ca_trust_extra_ca_keys` first, drops the old after
    cert-TTL drain), the per-user `AuthorizedPrincipalsFile` map under
-   `/etc/ssh/principals/`, and a late-numbered `sshd_config.d` drop-in.
+   `/etc/ssh/principals/`, and a late-numbered `sshd_config.d` drop-in. The
+   drop-in also turns off sign-in by typed password over SSH
+   (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`); console
+   sign-in is not affected.
 4. Proves the **effective** config (`sshd -T`) resolves to the CA directives,
    and that a static root key still authenticates (human lockout guard).
 5. On opted-in PVE host groups, pushes the same client trust into every
@@ -90,3 +93,9 @@ before installation, and `sshd -T` must report the complete selected list.
 Check mode still queries support and checks the fallback, but cannot verify
 the unwritten list against the effective configuration. Disabling KEX
 management omits the directive from the shared drop-in.
+
+The drop-in also takes AES-128, AES-192, SHA-1, SHA-256 and UMAC out of
+OpenSSH's default ciphers and MACs. AES-256, ChaCha20 and SHA-512 remain, and
+a newer OpenSSH keeps its own additions. Root's client configuration names
+ChaCha20 first, because Proxmox uses it for migration and replication and names
+AES-CTR first itself.

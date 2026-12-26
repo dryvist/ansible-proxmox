@@ -154,7 +154,9 @@ pve_backup_jobs_jobs:
     storage: guests
     schedule: "06:33"
     enabled: true
+    pbs_change_detection_mode: metadata
     # Evaluation, sandbox, stopped and media guests stay out of the PBS quota.
+    # Guests that are rebuilt from code need no backup.
     # Media and backup-stop-mode guests are excluded by tag; the rest by name.
     # langflow-eval and dify-eval stay in until they are destroyed.
     exclude_names:
@@ -164,25 +166,58 @@ pve_backup_jobs_jobs:
       - win10-vdi
       - win11-vdi
       - win25-vdi
+      - agent-opencode-01
+      - ai-orchestrator
+      - ai-runner-pool-01
+      - apt-cache-10
+      - crawl4ai
+      - docker-host-540
+      - freellmapi
+      - immich-valkey
+      - llamaindex
+      - openproject
+      - pve-scripts-local
+      - splunk-sh
       # Its backup never finished and held the whole job; it gets a job of its own.
       - s3
+      # In guests-following, which backs them up on any node.
+      - ansible
+      - homarr
+      - iac-platform
     exclude_tags:
       - media
       - backup-stop-mode
-  # Backs up the backup-stop-mode tagged guests in stop mode, before the longer
-  # node job: one node runs one backup job at a time.
-  - {id: guests-pve-r540-stop, tags: [backup-stop-mode], node: pve-r540, storage: guests, schedule: "06:23", enabled: true, mode: stop}
+  # Backs up the backup-stop-mode tagged guests in stop mode, two hours after the
+  # longer node job starts: one node runs one backup job at a time.
+  - id: guests-pve-r540-stop
+    tags: [backup-stop-mode]
+    # Rebuilt from code.
+    exclude_names: [docker-504010, docling-serve]
+    node: pve-r540
+    storage: guests
+    # Not on Saturday: the weekly guest updates need the guests running.
+    schedule: "sun..fri 08:37"
+    # It starts before 11:00 UTC or not at all, so no guest stops in the day.
+    lockwait: 140
+    enabled: true
+    mode: stop
+    pbs_change_detection_mode: metadata
   # Alone and after the node job has finished, so a backup that never finishes
   # holds no other guest.
-  - {id: guests-pve-r540-s3, names: [s3], node: pve-r540, storage: guests, schedule: "14:17", enabled: false}
+  - {id: guests-pve-r540-s3, names: [s3], node: pve-r540, storage: guests, schedule: "14:17", enabled: false, pbs_change_detection_mode: metadata}
   - {id: guests-pve-r710, all: true, node: pve-r710, storage: guests, schedule: "06:31", enabled: false, exclude_names: [pbs]}
   # The Actions runner guest alone, in snapshot mode so its disks are all in the
   # archive; the node job above stays off.
   - {id: guests-pve-r710-docker-host, names: [docker-host], node: pve-r710, storage: guests, schedule: "14:23", enabled: true}
+  # Guests that move between nodes: no node, so the job follows them.
+  - {id: guests-following, names: [ansible, homarr, iac-platform, openbao-30], storage: guests, schedule: "05:17", enabled: true}
   # The backup server guest on this node is excluded by the role.
   - {id: guests-pve-w1700, all: true, node: pve-w1700, storage: guests, schedule: "05:17", enabled: false}
   # FUSE guests back up in stop mode: a snapshot-mode filesystem freeze can
   # deadlock with FUSE (Proxmox pct docs, feature fuse).
   - {id: guests-pve-w5900, all: true, node: pve-w5900, storage: guests, schedule: "06:01", enabled: true, exclude_names: [splunk, prometheus, llm-blackwell-7-96GB-medium], exclude_tags: [backup-stop-mode]}
-  # Backs up the backup-stop-mode tagged guests in stop mode.
-  - {id: guests-pve-w5900-stop, tags: [backup-stop-mode], node: pve-w5900, storage: guests, schedule: "06:05", enabled: true, mode: stop}
+  # Backs up the backup-stop-mode tagged guests in stop mode. Not on Saturday:
+  # the weekly guest updates need the guests running.
+  - {id: guests-pve-w5900-stop, tags: [backup-stop-mode], exclude_names: [llm-blackwell-7-96GB-medium], node: pve-w5900, storage: guests, schedule: "sun..fri 06:05", enabled: true, mode: stop}
+  # Rebuilt from code except for its benchmark results, so once a week is enough.
+  - {id: guests-pve-w5900-llm, names: [llm-blackwell-7-96GB-medium], node: pve-w5900, storage: guests, schedule: "sun 06:05", enabled: true, mode: stop}

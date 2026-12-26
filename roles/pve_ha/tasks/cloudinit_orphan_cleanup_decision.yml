@@ -51,9 +51,8 @@
                (pve_ha_cloudinit_cleanup_candidate.online_nodes | default([]))
             else ''),
            ('exact volid is attached in a VM config on this node'
-            if (pve_ha_cloudinit_cleanup_candidate.local_config_texts | default([])
-                | join('\n')
-                | regex_search(pve_ha_cloudinit_cleanup_attached_regex)) is not none
+            if pve_ha_cloudinit_cleanup_candidate.local_config_texts | default([])
+               | select('search', pve_ha_cloudinit_cleanup_attached_regex) | list | length > 0
             else ''),
            ('VM configuration has a lock'
             if (pve_ha_cloudinit_cleanup_candidate.owner_config_text | default('')

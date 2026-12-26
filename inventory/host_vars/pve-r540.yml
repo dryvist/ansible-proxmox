@@ -37,6 +37,11 @@ sanoid_timer_enabled: true
 # - rpool/data/vm-915100-disk-*: the CI runner host's disks. Every job rewrites
 #   them, so snapshots would pin the churn on the SSD pool: `scratch`. disk-0
 #   also prunes with zero retention, which removes every autosnap it carries.
+# - rpool/data/vm-515100-disk-*: the agent sandbox. Its disks are disposable and
+#   have no replica: no snapshots, zero retention.
+# - rpool/data/vm-110130-disk-*, rpool/data/subvol-407000-disk-0: guests that
+#   rewrite much of their disk. Seven dailies and the hourlies; no weeklies or
+#   monthlies.
 sanoid_datasets_node: >-
   {{ {
        'bulk/appdata': {'use_template': 'critical', 'recursive': 'yes'},
@@ -48,6 +53,17 @@ sanoid_datasets_node: >-
          'hourly': 0, 'daily': 0, 'weekly': 0, 'monthly': 0, 'yearly': 0
        },
        'rpool/data/vm-915100-disk-1': {'use_template': 'scratch'},
+       'rpool/data/vm-515100-disk-0': {
+         'use_template': 'scratch', 'autoprune': 'yes', 'frequently': 0,
+         'hourly': 0, 'daily': 0, 'weekly': 0, 'monthly': 0, 'yearly': 0
+       },
+       'rpool/data/vm-515100-disk-1': {
+         'use_template': 'scratch', 'autoprune': 'yes', 'frequently': 0,
+         'hourly': 0, 'daily': 0, 'weekly': 0, 'monthly': 0, 'yearly': 0
+       },
+       'rpool/data/vm-110130-disk-0': {'use_template': 'rpool_guest', 'weekly': 0, 'monthly': 0},
+       'rpool/data/vm-110130-disk-1': {'use_template': 'rpool_guest', 'weekly': 0, 'monthly': 0},
+       'rpool/data/subvol-407000-disk-0': {'use_template': 'rpool_guest', 'weekly': 0, 'monthly': 0},
        'bulk/music': {'use_template': 'critical', 'recursive': 'yes'},
        'bulk/jdrive': {'use_template': 'critical', 'recursive': 'yes'}
      } }}
@@ -79,6 +95,11 @@ syncoid_peer_jobs:
   - name: rpool-data
     source: "root@pve-r710:rpool/data"
     target: "bulk/replica/pve-r710/rpool/data"
+    # Leaves out datasets of guests that do not run on the source node: they
+    # share no snapshot with this pull, and one failed dataset fails the job.
+    options: >-
+      --recursive --no-sync-snap --quiet
+      --exclude=^rpool/data/subvol-100050- --exclude=^rpool/data/subvol-517000-
   - name: backups
     source: "root@pve-r710:bulk/backups"
     target: "bulk/replica/pve-r710/backups"
@@ -152,7 +173,7 @@ zfs_pools_vm_disk_properties_node:
 # Scrubs on this HDD pool progress only off-peak.
 # Operator decision 2026-10-11.
 zfs_scrub_window_enabled: true
-zfs_scrub_window_pools: [bulk, bulk-nobackup]
+zfs_scrub_window_pools: [bulk]
 
 # BMC address for the idrac_power role. This node has a BMC but carried no
 # address, so the role skipped it entirely -- including the chassis
