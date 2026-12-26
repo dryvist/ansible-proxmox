@@ -4,8 +4,8 @@
 # deployed), 402 (debian), and 403 (nixos, Nix side NOT deployed yet).
 #
 # The Docker container cannot run real pct, so this play emulates it: the
-# stub logs every argv (one line per call) and serves `pct list`/`pct config`
-# fixtures; guest writes are redirected into a per-container fixture root via
+# stub logs every argv (one line per call) and serves `pct list`;
+# the node's config files are fixtures; guest writes are redirected into a per-container fixture root via
 # PATH shims, so the container's real /etc/ssh is never touched and verify.yml's
 # "no CA trust file was ever written" checks stay valid. The log assertions
 # below pin the exact rendered commands:
@@ -77,7 +77,7 @@
         mode: "0755"
         content: |
           #!/bin/sh
-          # pct fixture: logs every argv, then emulates list/config/exec for
+          # pct fixture: logs every argv, then emulates list/exec for
           # CT 401 (nixos) and CT 402 (debian). The exec emulation only
           # accepts the exact current-system PATH prefix for a NixOS guest
           # and runs the remaining argv with the guest-bin shims first on
@@ -93,15 +93,6 @@
                   printf '%s\n' '401        running                 nixos-ct'
                   printf '%s\n' '402        running                 debian-ct'
                   printf '%s\n' '403        running                 nixos-undeployed'
-                  ;;
-              config)
-                  case "$ct" in
-                      400) printf '%s\n' 'arch: amd64' 'hostname: stuck-ct' 'ostype: debian' 'unprivileged: 1' ;;
-                      401) printf '%s\n' 'arch: amd64' 'hostname: nixos-ct' 'ostype: nixos' 'unprivileged: 1' ;;
-                      402) printf '%s\n' 'arch: amd64' 'hostname: debian-ct' 'ostype: debian' 'unprivileged: 1' ;;
-                      403) printf '%s\n' 'arch: amd64' 'hostname: nixos-undeployed' 'ostype: nixos' 'unprivileged: 1' ;;
-                      *) exit 2 ;;
-                  esac
                   ;;
               exec)
                   if [ "$ct" = "400" ]; then exec sleep 30; fi
@@ -132,6 +123,30 @@
               *) exit 2 ;;
           esac
 
+    - name: Create the node's container config directory
+      ansible.builtin.file:
+        path: /etc/pve/lxc
+        state: directory
+        mode: "0755"
+
+    - name: Write the node's container config files, each with a snapshot section
+      ansible.builtin.copy:
+        dest: "/etc/pve/lxc/{{ item.id }}.conf"
+        mode: "0644"
+        content: |
+          arch: amd64
+          hostname: {{ item.name }}
+          ostype: {{ item.os }}
+
+          [before]
+          hostname: snapshot-name
+          ostype: alpine
+      loop:
+        - {id: 400, name: stuck-ct, os: debian}
+        - {id: 401, name: nixos-ct, os: nixos}
+        - {id: 402, name: debian-ct, os: debian}
+        - {id: 403, name: nixos-undeployed, os: nixos}
+
     - name: Write the guest-path shim helper
       ansible.builtin.copy:
         dest: "{{ ssh_ca_trust_pct_stub_dir }}/bin/shim-lib.sh"
@@ -157,7 +172,7 @@
           #!/bin/sh
           . "$PCT_SHIM_LIB"
           exec /bin/{{ item }} "$@"
-      loop: [cat, tee, mkdir, chmod, mv, rm]
+      loop: [cat, head, tee, mkdir, chmod, mv, rm]
 
     - name: Write the sshd stub
       ansible.builtin.copy:
@@ -309,3 +324,6 @@
           - ssh_ca_trust_lxc_push.changed | bool
           - "ssh_ca_trust_lxc_ready == {'400': false, '401': true, '402': true, '403': false}"
         fail_msg: "{{ ssh_ca_trust_lxc_push.results | map(attribute='stdout', default='') | list }}"
+
+    - name: Verify the host certificate probe against the same stub
+      ansible.builtin.include_tasks: tasks/verify_lxc_probe.yml
