@@ -114,7 +114,6 @@ syncoid_retired_replica_datasets:
   - "bulk/replica/pve-r540/subvol-110021-disk-1"
   - "bulk/replica/pve-r540/subvol-512010-disk-1"
   - "bulk/replica/pve-r540/subvol-514000-disk-2"
-  - "bulk/replica/pve-r540/subvol-515010-disk-2"
   - "bulk/replica/pve-r540/subvol-518010-disk-1"
   - "bulk/replica/pve-r540/subvol-519010-disk-2"
   - "bulk/replica/pve-r540/subvol-519010-disk-3"
@@ -129,6 +128,7 @@ syncoid_retired_replica_datasets:
 # and small guest volumes.
 syncoid_kept_replica_datasets:
   - "bulk/replica/pve-r540/subvol-202000-disk-1"
+  - "bulk/replica/pve-r540/subvol-515010-disk-2"
   - "bulk/replica/pve-r540/rpool/data/subvol-170-disk-0"
   - "bulk/replica/pve-r540/rpool/data/subvol-509002-disk-0"
   - "bulk/replica/pve-r540/rpool/data/subvol-509002-disk-1"
