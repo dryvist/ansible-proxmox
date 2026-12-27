@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.89.1](https://github.com/dryvist/ansible-proxmox/compare/v2.89.0...v2.89.1) (2026-12-27)
+
+
+### Performance
+
+* **ci:** reuse verified checks on identical content ([#1691](https://github.com/dryvist/ansible-proxmox/issues/1691)) ([7d06127](https://github.com/dryvist/ansible-proxmox/commit/7d061270a68492a7501f1205bf223513fef111a7))
+
 ## [2.89.0](https://github.com/dryvist/ansible-proxmox/compare/v2.88.1...v2.89.0) (2026-12-26)
 
 
