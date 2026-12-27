@@ -285,6 +285,7 @@ jobs:
     name: Detect Changes
     uses: JacobPEvans/.github/.github/workflows/_ansible-changes.yml@v1
     with:
+      caller_tests: '{"molecule":"molecule"}'
       molecule: false
       molecule_contract_filters: *molecule_contract_filters
       molecule_scenario_filters: *molecule_scenario_filters
@@ -311,17 +312,16 @@ jobs:
     uses: ./.github/workflows/_static-contracts.yml
 
   molecule:
-    name: Molecule Test
+    name: &molecule_job Molecule Test
     needs: changes
     if: >-
       needs.changes.outputs.molecule == 'true' ||
       github.event_name == 'push'
     uses: JacobPEvans/.github/.github/workflows/_molecule.yml@v1
     with:
+      caller_job: *molecule_job
+      passed_jobs: ${{ needs.changes.outputs.passed_jobs }}
       scenarios: ${{ needs.changes.outputs.molecule_scenarios }}
-      full_suite: >-
-        ${{ github.event_name == 'push' &&
-        github.ref == 'refs/heads/main' }}
       scenario_discovery: directories
       scenario_name_profile: lower_underscore
       scenario_require_molecule_yml: true
@@ -356,7 +356,7 @@ jobs:
 
   gate:
     needs: [ci, changes, data-contract, role-contracts, static-contracts, molecule, agent-platform-conformance]
-    if: ${{ !cancelled() }}
+    if: ${{ always() }}
     permissions:
       actions: write
       contents: read
@@ -365,8 +365,4 @@ jobs:
     with:
       profile: docs
       caller_jobs: ${{ toJSON(needs) }}
-      # Shared path selection focuses pull requests and develop pushes.
-      # Workflow-only changes run their caller contract; the full matrix
-      # runs only after a merge to main.
-      caller_allowed_skips: >-
-        ${{ github.event_name == 'pull_request' && 'molecule,static-contracts' || '' }}
+      caller_allowed_skips: ${{ needs.changes.outputs.molecule == 'false' && github.event_name != 'push' && 'molecule' || '' }}
