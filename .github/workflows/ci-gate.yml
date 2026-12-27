@@ -321,6 +321,9 @@ jobs:
     with:
       caller_job: *molecule_job
       passed_jobs: ${{ needs.changes.outputs.passed_jobs }}
+      full_suite: >-
+        ${{ github.event_name == 'push' &&
+        github.ref == 'refs/heads/main' }}
       scenarios: ${{ needs.changes.outputs.molecule_scenarios }}
       scenario_discovery: directories
       scenario_name_profile: lower_underscore
@@ -356,7 +359,7 @@ jobs:
 
   gate:
     needs: [ci, changes, data-contract, role-contracts, static-contracts, molecule, agent-platform-conformance]
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     permissions:
       actions: write
       contents: read
@@ -365,4 +368,8 @@ jobs:
     with:
       profile: docs
       caller_jobs: ${{ toJSON(needs) }}
-      caller_allowed_skips: ${{ needs.changes.outputs.molecule == 'false' && github.event_name != 'push' && 'molecule' || '' }}
+      # Shared path selection focuses pull requests and develop pushes.
+      # Workflow-only changes run their caller contract; the full matrix
+      # runs only after a merge to main.
+      caller_allowed_skips: >-
+        ${{ github.event_name == 'pull_request' && 'molecule,static-contracts' || '' }}
