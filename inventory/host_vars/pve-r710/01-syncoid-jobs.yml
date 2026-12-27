@@ -124,10 +124,11 @@ syncoid_retired_replica_datasets:
   - "bulk/replica/pve-r540/rpool/data/base-9211-disk-1"
   - "bulk/replica/pve-r540/rpool/data/base-9211-disk-2"
 
-# Replicas without a job that stay: personal files, a volume whose guest is
+# Replicas without a job that stay: the object store, personal files, a volume whose guest is
 # gone, trace stores, which are kept for auditing, templates with their clones,
 # and small guest volumes.
 syncoid_kept_replica_datasets:
+  - "bulk/replica/pve-r540/subvol-202000-disk-1"
   - "bulk/replica/pve-r540/rpool/data/subvol-170-disk-0"
   - "bulk/replica/pve-r540/rpool/data/subvol-509002-disk-0"
   - "bulk/replica/pve-r540/rpool/data/subvol-509002-disk-1"
