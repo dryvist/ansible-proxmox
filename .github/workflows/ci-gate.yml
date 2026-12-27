@@ -285,6 +285,7 @@ jobs:
     name: Detect Changes
     uses: JacobPEvans/.github/.github/workflows/_ansible-changes.yml@v1
     with:
+      caller_tests: '{"molecule":"molecule"}'
       molecule: false
       molecule_contract_filters: *molecule_contract_filters
       molecule_scenario_filters: *molecule_scenario_filters
@@ -311,17 +312,19 @@ jobs:
     uses: ./.github/workflows/_static-contracts.yml
 
   molecule:
-    name: Molecule Test
+    name: &molecule_job Molecule Test
     needs: changes
     if: >-
       needs.changes.outputs.molecule == 'true' ||
       github.event_name == 'push'
     uses: JacobPEvans/.github/.github/workflows/_molecule.yml@v1
     with:
-      scenarios: ${{ needs.changes.outputs.molecule_scenarios }}
+      caller_job: *molecule_job
+      passed_jobs: ${{ needs.changes.outputs.passed_jobs }}
       full_suite: >-
         ${{ github.event_name == 'push' &&
         github.ref == 'refs/heads/main' }}
+      scenarios: ${{ needs.changes.outputs.molecule_scenarios }}
       scenario_discovery: directories
       scenario_name_profile: lower_underscore
       scenario_require_molecule_yml: true
