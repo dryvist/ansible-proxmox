@@ -269,12 +269,6 @@ jobs:
         zfs_pools:
           - 'roles/zfs_pools/**'
           - 'molecule/zfs_pools/**'
-        zfs_replication:
-          - 'roles/node_auto_poweroff/**'
-          - 'roles/sanoid/**'
-          - 'roles/syncoid/**'
-          - 'roles/zfs_replication/**'
-          - 'molecule/zfs_replication/**'
       # Opt in to the shared Renovate-annotation gate: a git-type SHA pin in
       # requirements.yml (e.g. the homelab-contracts collection) without its
       # `# renovate:` annotation is otherwise invisible to Renovate and to
