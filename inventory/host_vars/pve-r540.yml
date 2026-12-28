@@ -103,6 +103,38 @@ syncoid_jobs:
   - name: databases
     source: "root@pve-r710:bulk/databases"
     target: "bulk/replica/pve-r710/databases"
+  # One job for each entry of splunk_protected_disk_interfaces. The read cap keeps
+  # room for the searches on the source node.
+  - name: splunk-scsi0
+    sanoid_replica_class: lean
+    source: "{{ splunk_dataset_source }}/{{ splunk_protected_disks_by_interface['scsi0'].path }}"
+    target: "bulk/replica/{{ splunk_node }}/{{ splunk_protected_disks_by_interface['scsi0'].path }}"
+    options: "--no-sync-snap --quiet --source-bwlimit=30m"
+  - name: splunk-virtio1
+    sanoid_replica_class: lean
+    source: "{{ splunk_dataset_source }}/{{ splunk_protected_disks_by_interface['virtio1'].path }}"
+    target: "bulk/replica/{{ splunk_node }}/{{ splunk_protected_disks_by_interface['virtio1'].path }}"
+    options: "--no-sync-snap --quiet --source-bwlimit=30m"
+  - name: splunk-virtio2
+    sanoid_replica_class: lean
+    source: "{{ splunk_dataset_source }}/{{ splunk_protected_disks_by_interface['virtio2'].path }}"
+    target: "bulk/replica/{{ splunk_node }}/{{ splunk_protected_disks_by_interface['virtio2'].path }}"
+    options: "--no-sync-snap --quiet --source-bwlimit=30m"
+  - name: splunk-virtio3
+    sanoid_replica_class: lean
+    source: "{{ splunk_dataset_source }}/{{ splunk_protected_disks_by_interface['virtio3'].path }}"
+    target: "bulk/replica/{{ splunk_node }}/{{ splunk_protected_disks_by_interface['virtio3'].path }}"
+    options: "--no-sync-snap --quiet --source-bwlimit=30m"
+
+# Node, storage and volume names come from the published inventory, so the jobs follow a move.
+splunk_node: >-
+  {{ ((splunk_vm_from_tofu | default({})).splunk | default({})).node
+     | mandatory('splunk_vm_from_tofu is unset, so the Splunk node cannot be
+       resolved. Run playbooks/load_tofu.yml — it targets localhost, so any
+       --limit must include localhost. Refusing to guess a node.') }}
+splunk_dataset_source: >-
+  root@{{ splunk_node }}:{{ hostvars[splunk_node].pve_dataset_root_by_storage[
+    splunk_protected_disks_by_interface['scsi0'].datastore] }}
 
 # Prune received autosnap snapshots on replica targets, matching the retention
 # policy already enabled on the other server.
@@ -135,27 +167,6 @@ postgres_standby_jobs: >-
         'archive_dir': '/bulk/databases/postgres-ai'}
      ] }}
 
-# docker-540 (VMID 915100, the second GitHub Actions CI runner host — see
-# ansible-proxmox-apps inventory/host_vars/docker-host-540.yml) carries its
-# Docker + containerd data on this zvol. `sync=standard` (the pool default)
-# means every build-user creation during a Nix install does a synchronous
-# write through this node's HDD RAIDZ1 pool (`bulk`): 32 users took 2m39s in
-# a live microbenchmark on the unmodified disk. CI scratch on an ephemeral
-# runner disk is disposable — losing in-flight writes on an unclean power
-# loss costs nothing a fresh job wouldn't already redo — so fsync can be
-# skipped entirely. With sync=disabled the same microbenchmark took ~3.3s
-# (~48x) and a full Nix install was 18-28s (was consistently near the 16min
-# CI timeout); 6 concurrent installs on this host completed in ~65-69s with
-# no OOM or swap. Measured 2026-10-02, Vikunja #3731.
-#
-# vmid 915100 and the zvol name (bulk/vm-915100-disk-1) are hardcoded rather
-# than derived from vms_from_tofu: that dict's per-VM disk list exists to
-# avoid counting/guessing a volume name, but reading it generically here
-# would mean matching on datastore + slot, which this repo has no existing
-# helper for. Hardcoded and comment-pinned to the VM's description (`qm
-# config 915100`) until a guest's data disk is a first-class citizen of the
-# tofu contract. ponytail: literal vmid, re-derive from vms_from_tofu if a
-# second guest ever needs the same override.
 # bulk/appdata is declared in the tofu node_storage contract (quota and
 # properties), so it is not repeated here.
 zfs_pools_vm_disk_properties_node:
@@ -164,8 +175,6 @@ zfs_pools_vm_disk_properties_node:
     quota: "1.35T"
   bulk/replica:
     quota: "2T"
-  bulk/vm-915100-disk-1:
-    sync: disabled
 
 # Scrubs on this HDD pool progress only off-peak.
 # Operator decision 2026-10-11.

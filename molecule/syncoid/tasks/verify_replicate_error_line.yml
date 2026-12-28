@@ -146,7 +146,8 @@
         that:
           # Any failed job makes the wrapper exit non-zero (unchanged contract).
           - syncoid_replicate_run.stdout_lines[0] == 'rc=1'
-          - syslog_lines | length == 3
+          - syslog_lines | length == 4
+          - syslog_lines[0] == '-t syncoid-replicate -p daemon.info -- declared=node-a-nas,node-a-splunk-hot'
           - failed_lines | length == 1
           # The queued line must carry the LAST non-empty stderr line, sanitized:
           # the first stderr line ("source behind target") is not it, the BEL is

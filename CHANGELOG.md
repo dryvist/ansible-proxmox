@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.90.0](https://github.com/dryvist/ansible-proxmox/compare/v2.89.1...v2.90.0) (2026-12-28)
+
+
+### Features
+
+* **syncoid:** replicate the Splunk index disks and the Langfuse data ([#1698](https://github.com/dryvist/ansible-proxmox/issues/1698)) ([bbbcdc3](https://github.com/dryvist/ansible-proxmox/commit/bbbcdc30aad189d955a38890283abd8c6ea00d09))
+
+
+### Bug Fixes
+
+* **load_tofu:** accept an app inventory without storage datasets ([#1700](https://github.com/dryvist/ansible-proxmox/issues/1700)) ([ca279f3](https://github.com/dryvist/ansible-proxmox/commit/ca279f3fd030ed6b9bd71840a6e07e42fcf22951))
+
 ## [2.89.1](https://github.com/dryvist/ansible-proxmox/compare/v2.89.0...v2.89.1) (2026-12-27)
 
 

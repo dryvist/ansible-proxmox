@@ -10,7 +10,9 @@
       "ansible_connection": "ssh",
       "disks": [
         { "interface": "scsi0", "datastore": "local-zfs", "path": "vm-90200-disk-0" },
-        { "interface": "virtio1", "datastore": "local-zfs", "path": "vm-90200-disk-1" }
+        { "interface": "virtio1", "datastore": "local-zfs", "path": "vm-90200-disk-1" },
+        { "interface": "virtio2", "datastore": "local-zfs", "path": "vm-90200-disk-2" },
+        { "interface": "virtio3", "datastore": "local-zfs", "path": "vm-90200-disk-3" }
       ],
       "hostname": "splunk-aio",
       "ip": "192.168.0.200",

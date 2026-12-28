@@ -115,7 +115,12 @@ if [ "$ran" -eq 0 ]; then
 fi
 
 # Ping before any syslog write, so a blocked syslog socket cannot delay the healthcheck.
-drain_job_logs() { local i; for i in "${!job_msg[@]}"; do slog "${job_prio[$i]}" "${job_msg[$i]}"; done; }
+# The declared list lets the log platform name a job that never reports.
+drain_job_logs() {
+  local i
+  slog daemon.info "declared={{ syncoid_jobs | map(attribute='name') | join(',') }}"
+  for i in "${!job_msg[@]}"; do slog "${job_prio[$i]}" "${job_msg[$i]}"; done
+}
 if [ -n "$failed" ]; then
   echo "=== $(date +%H:%M:%S) FAILED jobs:$failed ===" >>"$log"
   ping_hc "${HC}/fail"
