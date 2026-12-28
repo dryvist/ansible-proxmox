@@ -85,6 +85,8 @@ syncoid_jobs_unconditional:
     schedule: hourly
     sanoid_replica_class: week
     options: "--recursive --no-sync-snap --quiet --no-rollback"
+    # The target dataset has its own disk number. Under another name the whole volume
+    # would transfer again.
     source: "root@{{ object_store_node }}:{{ object_store_root }}/subvol-{{ object_store_vmid }}-disk-2"
     target: "bulk/object/subvol-{{ object_store_vmid }}-disk-1"
   - name: rpool-data
