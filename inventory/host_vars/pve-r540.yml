@@ -85,8 +85,8 @@ syncoid_jobs_unconditional:
     schedule: hourly
     sanoid_replica_class: week
     options: "--recursive --no-sync-snap --quiet --no-rollback"
-    source: "root@{{ proxmox_node_names.storage }}:rpool/nvme/data/subvol-202000-disk-2"
-    target: "bulk/object/subvol-202000-disk-1"
+    source: "root@{{ object_store_node }}:{{ object_store_root }}/subvol-{{ object_store_vmid }}-disk-2"
+    target: "bulk/object/subvol-{{ object_store_vmid }}-disk-1"
   - name: rpool-data
     source: "root@pve-r710:rpool/data"
     target: "bulk/replica/pve-r710/rpool/data"

@@ -18,8 +18,11 @@
       {{ groups['proxmox'] | map('extract', hostvars)
          | selectattr('sanoid_datasets', 'defined')
          | selectattr(
-             'sanoid_datasets.rpool/nvme/data/subvol-202000-disk-2', 'defined'
+             'sanoid_datasets.' ~ object_store_data_source, 'defined'
            ) | list }}
+    object_store_data_source: >-
+      {{ object_store_root ~ '/subvol-' ~ object_store_vmid ~ '-disk-2' }}
+    object_store_data_target: "{{ 'bulk/object/subvol-' ~ object_store_vmid ~ '-disk-1' }}"
     object_store_system_source: >-
       {{ object_store_root ~ '/subvol-' ~ object_store_vmid ~ '-disk-0' }}
     object_store_system_snapshot_hosts: >-
@@ -35,7 +38,7 @@
           - object_store_source_snapshot_hosts | length == 1
           - >-
             object_store_source_snapshot_hosts[0].sanoid_datasets[
-              'rpool/nvme/data/subvol-202000-disk-2'
+              object_store_data_source
             ].use_template == 'critical'
       run_once: true
 
@@ -59,9 +62,8 @@
             | list | length == 1
           - >-
             object_store_job.source
-            == ('root@' ~ proxmox_node_names.storage
-                ~ ':rpool/nvme/data/subvol-202000-disk-2')
-          - object_store_job.target == 'bulk/object/subvol-202000-disk-1'
+            == ('root@' ~ object_store_node ~ ':' ~ object_store_data_source)
+          - object_store_job.target == object_store_data_target
           - object_store_job.schedule == 'hourly'
           - object_store_job.sanoid_replica_class == 'week'
           - "'--no-rollback' in object_store_job.options.split()"
@@ -71,7 +73,7 @@
           - >-
             'reservation' not in (
               zfs_pools_vm_disk_properties | default({})
-            ).get('bulk/object/subvol-202000-disk-1', {})
+            ).get(object_store_data_target, {})
           - >-
             object_store_system_jobs | length
             == (0 if object_store_is_local | bool else 1)

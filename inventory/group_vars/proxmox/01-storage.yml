@@ -55,7 +55,8 @@ object_store_is_local: "{{ object_store_node == (proxmox_node_name | default(inv
 
 sanoid_object_store_datasets: >-
   {{ {} if not object_store_is_local else
-     {pve_dataset_root_by_storage[object_store_datastore] ~ '/subvol-' ~ object_store_vmid ~ '-disk-0': {'use_template': 'critical'}} }}
+     {pve_dataset_root_by_storage[object_store_datastore] ~ '/subvol-' ~ object_store_vmid ~ '-disk-0': {'use_template': 'critical'},
+      pve_dataset_root_by_storage[object_store_datastore] ~ '/subvol-' ~ object_store_vmid ~ '-disk-2': {'use_template': 'critical'}} }}
 
 # Splunk protected-disk policy. It applies on whichever node the published
 # inventory places the Splunk VM, so it follows a move with no edit.
