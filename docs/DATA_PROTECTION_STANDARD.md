@@ -109,8 +109,10 @@ Every protection mechanism appends one line per run to
 ts host mechanism job class outcome age_seconds
 ```
 
-Three rules are binding, each written because something already broke this way:
+Four rules are binding, each written because something already broke this way:
 
+- **The age of a replica** is the age of the newest snapshot GUID that the live volume and the
+  replica share. A newer snapshot that only the replica has does not make it fresher.
 - **`age_seconds=-1` means NEVER.** Never emit `0` for "unknown" or leave the
   field blank — a parser reading `-` as `0` sees "just synced," which hides
   the exact failure worth catching. The `pvesr` `postgres-apps` job had never
