@@ -39,9 +39,3 @@ syncoid_jobs:
     # --recursive stays its own word: the sanoid role splits options to decide
     # whether the target gets recursive pruning.
     options: "--recursive --no-sync-snap --quiet --source-bwlimit=30m --exclude=^bulk/photos/immich-cache"
-  # Langfuse's databases. The guest backup holds only the system disk of this guest.
-  - name: "ct-405000-disk3"
-    sanoid_replica_class: lean
-    source: "root@{{ proxmox_node_names.storage }}:bulk/subvol-405000-disk-3"
-    target: "backup/replica/{{ proxmox_node_names.storage }}/subvol-405000-disk-3"
-    options: "--no-sync-snap --quiet --source-bwlimit=30m"
