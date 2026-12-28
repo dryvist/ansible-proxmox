@@ -8,6 +8,7 @@
             tank:
               datasets: {}
     apps_storage_inventory_objects:
+      - containers: {}
       - storage_datasets:
           # Listed child-first to prove parents are created before children.
           sample-app/persistent-child:
