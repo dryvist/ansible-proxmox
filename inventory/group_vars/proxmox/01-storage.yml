@@ -38,7 +38,9 @@ pve_dataset_root_by_storage: "{{ pve_dataset_root_by_storage_json | from_json }}
 # inventory places the Splunk VM, so it follows a move with no edit.
 #
 # Opt-in by INTERFACE, with no exclusion list: a disk is protected only by being
-# named here. Each named disk gets local snapshots, and the storage node pulls it.
+# named here, so the hot/warm and cold index tiers (virtio2, virtio3) stay out
+# of every snapshot and replication policy as a stated decision -- Splunk owns
+# index durability through its own bucket archival.
 #
 # Volume names and the datastore come from the published `disks` list, which
 # carries the name Proxmox assigned. They are never built by counting: indices
@@ -53,8 +55,6 @@ pve_dataset_root_by_storage: "{{ pve_dataset_root_by_storage_json | from_json }}
 splunk_protected_disk_interfaces:
   - scsi0 # OS disk
   - virtio1 # configuration + logs
-  - virtio2 # hot and warm buckets
-  - virtio3 # cold buckets and the frozen archive
 
 splunk_protected_disks_json: >-
   {%- set splunk = (splunk_vm_from_tofu | default({}, true)).splunk | default({}, true) -%}

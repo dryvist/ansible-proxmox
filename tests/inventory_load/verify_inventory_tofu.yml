@@ -147,15 +147,8 @@
           - hostvars[inventory_primary_node].sanoid_replica_templates.replica_lean.yearly == 0
           - hostvars[inventory_primary_node].sanoid_datasets['bulk/replica'].use_template == 'replica_fast'
           - hostvars[inventory_primary_node].sanoid_rpool_guest_monthly | int == 1
-          # The high-churn Splunk and Langfuse replicas take the lean class, while the
-          # other jobs keep theirs: fast stays the default for everything else.
-          - >-
-            (hostvars['pve-w1700'].syncoid_jobs
-            | selectattr('name', 'eq', 'ct-405000-disk3') | first
-            ).sanoid_replica_class == 'lean'
         fail_msg: >-
-          Replica retention defaults, the lean template, or the job class
-          overrides did not reach the inventory.
+          Replica retention defaults or the lean template did not reach the inventory.
 
     # The app state has exactly one pull host; a second one silently forks the
     # backup story. The database archive has none: each side dumps on its own.
@@ -245,26 +238,24 @@
           - hostvars[storage_source_host].syncoid_enabled | bool
           - hostvars[storage_source_host].syncoid_trigger == 'cron'
           - hostvars[storage_source_host].syncoid_cron_hour == '*/4'
-          - hostvars[storage_source_host].syncoid_jobs[:3] | map(attribute='source') | list == [
+          - hostvars[storage_source_host].syncoid_jobs | map(attribute='source') | list == [
             'root@' ~ inventory_primary_node ~ ':rpool/data',
             'root@' ~ inventory_primary_node ~ ':bulk/backups',
             'root@' ~ inventory_primary_node ~ ':bulk/databases']
-          - hostvars[storage_source_host].syncoid_jobs[:3] | map(attribute='target') | list == [
+          - hostvars[storage_source_host].syncoid_jobs | map(attribute='target') | list == [
             'bulk/replica/' ~ inventory_primary_node ~ '/rpool/data',
             'bulk/replica/' ~ inventory_primary_node ~ '/backups',
             'bulk/replica/' ~ inventory_primary_node ~ '/databases']
-          # Every Splunk disk has a snapshot policy at its source and one lean pull job.
-          - splunk_jobs | map(attribute='name') | list
-            == hostvars[storage_source_host].splunk_protected_disk_interfaces | map('regex_replace', '^', 'splunk-') | list
-          - splunk_jobs | map(attribute='sanoid_replica_class') | unique == ['lean']
-          - hostvars['pve-w1700'].sanoid_splunk_datasets | length == splunk_jobs | length
+          # The index tiers have no snapshot policy, and no node pulls a Splunk disk.
+          - hostvars['pve-w1700'].sanoid_splunk_datasets | list == ['rpool/data/vm-90200-disk-0', 'rpool/data/vm-90200-disk-1']
+          - >-
+            groups['proxmox'] | map('extract', hostvars) | selectattr('syncoid_jobs', 'defined')
+            | map(attribute='syncoid_jobs') | flatten | map(attribute='source') | select('search', 'vm-90200-') | list == []
           - "'--recursive' in hostvars[storage_source_host].syncoid_jobs[0].options.split()"
           - hostvars[storage_source_host].sanoid_replica_retention_enabled | bool
         fail_msg: >-
-          The storage source must pull the selected primary node datasets and every
-          Splunk disk into its own replica tree every four hours.
-      vars:
-        splunk_jobs: "{{ hostvars[storage_source_host].syncoid_jobs[3:] }}"
+          The storage source must pull exactly the selected primary node datasets into its
+          own replica tree every four hours, and no Splunk disk.
 
     - name: Assert the primary node snapshots every source dataset in the reverse pull
       ansible.builtin.assert:

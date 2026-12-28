@@ -8,7 +8,6 @@
 
   vars:
     media_primary_node: "{{ hostvars['localhost'].tofu_data.proxmox_node }}"
-    media_splunk_node: "{{ hostvars['localhost'].tofu_data.splunk_vm.splunk.node }}"
     # Matches the media-pool dataset and its children, with an optional
     # user@host: prefix, and the /bulk/data mount path. /bulk/databases does not
     # match.
@@ -36,15 +35,13 @@
       ansible.builtin.set_fact:
         media_no_backup_live_endpoints: "{{ groups['proxmox'] | map('extract', hostvars) | map(attribute='media_no_backup_host_endpoints') | list | flatten }}"
 
-    # The collected endpoints include one plain job and the jobs derived from
-    # another host, one for each Splunk disk.
-    - name: Assert the collected endpoints include a plain job and a derived job
+    # The collected endpoints include one job of the storage node and one job of
+    # another host.
+    - name: Assert the collected endpoints cover more than one host
       ansible.builtin.assert:
         that:
           - "'root@' ~ media_primary_node ~ ':bulk/databases' in media_no_backup_live_endpoints"
-          - >-
-            media_no_backup_live_endpoints
-            | select('match', '^root@' ~ media_splunk_node ~ ':rpool/data/vm-90200-disk-[0-3]$') | length == 4
+          - media_no_backup_live_endpoints | select('match', '^root@[^:]+:bulk/photos$') | length == 1
         fail_msg: >-
           The collected syncoid endpoints do not cover every Proxmox host, so the
           media-pool check would pass without reading them.
