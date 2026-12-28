@@ -65,7 +65,7 @@
             == ('root@' ~ object_store_node ~ ':' ~ object_store_data_source)
           - object_store_job.target == object_store_data_target
           - object_store_job.schedule == 'hourly'
-          - object_store_job.sanoid_replica_class == 'week'
+          - object_store_job.sanoid_replica_class == 'critical'
           - "'--no-rollback' in object_store_job.options.split()"
           - >-
             object_store_job.options.split()

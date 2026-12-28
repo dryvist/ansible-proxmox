@@ -83,7 +83,7 @@ syncoid_jobs: >-
 syncoid_jobs_unconditional:
   - name: object-store
     schedule: hourly
-    sanoid_replica_class: week
+    sanoid_replica_class: critical
     options: "--recursive --no-sync-snap --quiet --no-rollback"
     # The target dataset has its own disk number. Under another name the whole volume
     # would transfer again.

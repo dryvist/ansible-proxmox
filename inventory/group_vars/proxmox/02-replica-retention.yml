@@ -42,3 +42,13 @@ sanoid_replica_templates:
     weekly: 0
     monthly: 0
     yearly: 0
+  # Same counts as the critical template.
+  replica_critical:
+    autosnap: "no"
+    autoprune: "yes"
+    frequently: 0
+    hourly: 36
+    daily: 30
+    weekly: 8
+    monthly: 6
+    yearly: 0
