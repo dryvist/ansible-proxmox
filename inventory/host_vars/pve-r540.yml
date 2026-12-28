@@ -127,7 +127,11 @@ syncoid_jobs:
     options: "--no-sync-snap --quiet --source-bwlimit=30m"
 
 # Node, storage and volume names come from the published inventory, so the jobs follow a move.
-splunk_node: "{{ splunk_vm_from_tofu.splunk.node }}"
+splunk_node: >-
+  {{ ((splunk_vm_from_tofu | default({})).splunk | default({})).node
+     | mandatory('splunk_vm_from_tofu is unset, so the Splunk node cannot be
+       resolved. Run playbooks/load_tofu.yml — it targets localhost, so any
+       --limit must include localhost. Refusing to guess a node.') }}
 splunk_dataset_source: >-
   root@{{ splunk_node }}:{{ hostvars[splunk_node].pve_dataset_root_by_storage[
     splunk_protected_disks_by_interface['scsi0'].datastore] }}
