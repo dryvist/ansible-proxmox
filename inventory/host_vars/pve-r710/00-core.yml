@@ -43,9 +43,8 @@ pve_r710_bulk_replica_quota: "1862G"
 
 # Ad-hoc ZFS properties for datasets this node's tofu contract has no slot for,
 # reconciled by zfs_pools with zfs get/set. Built as an expression because the
-# object-store key is derived — it is the same path the object-store syncoid
-# job pulls into (see 01-syncoid-jobs.yml), so a relocation or VMID renumber
-# flows through with no edit; dict keys are never templated in place. The
+# object-store key is derived, so a relocation or VMID renumber flows through
+# with no edit; dict keys are never templated in place. The
 # expression resolves containers_from_tofu, so like the syncoid jobs it fails
 # loudly instead of guessing when load_tofu has not run. The replica leaf is
 # created by the first pull, so the reservation lands from the converge after
@@ -60,17 +59,6 @@ zfs_pools_vm_disk_properties_node: >-
        'bulk/subvol-5310030-disk-0': {'reservation': '4G'}
      } }}
 
-# The Splunk configuration disk is ~4 GB of text that changes whenever anything
-# is reconfigured, and its incrementals are kilobytes — so a 4 h RPO on it buys
-# nothing and costs a day's worth of config edits in a restore. It gets its own
-# hourly group. The index tiers are NOT here and never will be: they live on a
-# separate pool with no snapshots at all, because Splunk archives its own
-# buckets. Offset off the hour so it does not collide with the */4 run.
-syncoid_extra_schedules:
-  hourly:
-    hour: "*"
-    minute: "37"
-
 # Per-minute healthchecks liveness ping stays off pending its own follow-up
 # (unrelated to the always-on change above).
 proxmox_monitoring_enable_healthchecks: false
@@ -81,16 +69,10 @@ proxmox_monitoring_zfs_capacity_minute: "11-59/15"
 # node pulls selected peer and workstation datasets into bulk/replica/<node>.
 # Its own primary datasets are also snapshotted below for the reverse pull. A
 # replica lives on a pool other than its source; a sibling dataset is not a copy.
-# The source NODE NAME is derived from tofu
-# (splunk_vm_from_tofu, injected by load_tofu) — never hard-coded — so this
-# follows the VM if it is ever defined on a different node. bulk is pve-r710's own
-# local raidz2 pool; the bulk/replica/<node> parent is created by zfs_pools from
-# the terraform-proxmox node_storage declaration, and syncoid creates the
-# per-disk leaves.
+# bulk is pve-r710's own local raidz2 pool; the bulk/replica/<node> parent is
+# created by zfs_pools from the terraform-proxmox node_storage declaration, and
+# syncoid creates the per-disk leaves.
 #
-# The Splunk jobs select scsi0 (OS) and virtio1 (configuration + logs) from the
-# published disk interfaces. The index tiers on virtio2 and virtio3 stay out of
-# snapshots and replication because Splunk owns their bucket archival.
 # These vars are only rendered when the syncoid role runs, which can happen
 # without load_tofu.yml if an operator scopes a run with --limit excluding
 # localhost (--limit filters hosts, not tags, so `tags: always` on the localhost
@@ -101,30 +83,19 @@ proxmox_monitoring_zfs_capacity_minute: "11-59/15"
 # replica the whole protection scheme depends on is never created — while the
 # run itself reports success. Guessing the node is the same class of error.
 # Resolve each once, and fail loudly with the remedy when unresolved.
-splunk_vmid: >-
-  {{ ((splunk_vm_from_tofu | default({})).splunk | default({})).vmid
-     | mandatory('splunk_vm_from_tofu is unset, so the Splunk VMID cannot be
-       resolved. Run playbooks/load_tofu.yml — it targets localhost, so any
-       --limit must include localhost. Refusing to guess a VMID.') }}
-splunk_node: >-
-  {{ ((splunk_vm_from_tofu | default({})).splunk | default({})).node
-     | mandatory('splunk_vm_from_tofu is unset, so the Splunk node cannot be
-       resolved. Run playbooks/load_tofu.yml (see splunk_vmid above).
-       Refusing to guess a node.') }}
-
-# Object store: the pull below needs both the node it currently runs on and its
-# VMID. Both are published in the inventory, and this guest has already been
+#
+# Object store: the reservation above needs the node it runs on and its VMID. Both are published in the inventory, and this guest has already been
 # relocated once, so neither is written out here.
 object_store_node: >-
   {{ ((containers_from_tofu | default({}))['s3'] | default({})).node
      | mandatory('containers_from_tofu is unset, so the object-store node
-       cannot be resolved. Run playbooks/load_tofu.yml (see splunk_vmid above).
-       Refusing to guess a node.') }}
+       cannot be resolved. Run playbooks/load_tofu.yml — it targets localhost,
+       so any --limit must include localhost. Refusing to guess a node.') }}
 
 object_store_vmid: >-
   {{ ((containers_from_tofu | default({}))['s3'] | default({})).vmid
      | mandatory('containers_from_tofu is unset, so the object-store VMID
-       cannot be resolved. Run playbooks/load_tofu.yml (see splunk_vmid above).
+       cannot be resolved. Run playbooks/load_tofu.yml (see object_store_node above).
        Refusing to guess a VMID.') }}
 
 # Node-specific Layer-1 protection (local ZFS snapshots via sanoid) for

@@ -103,6 +103,34 @@ syncoid_jobs:
   - name: databases
     source: "root@pve-r710:bulk/databases"
     target: "bulk/replica/pve-r710/databases"
+  # One job for each entry of splunk_protected_disk_interfaces. The read cap keeps
+  # room for the searches on the source node.
+  - name: splunk-scsi0
+    sanoid_replica_class: lean
+    source: "{{ splunk_dataset_source }}/{{ splunk_protected_disks_by_interface['scsi0'].path }}"
+    target: "bulk/replica/{{ splunk_node }}/{{ splunk_protected_disks_by_interface['scsi0'].path }}"
+    options: "--no-sync-snap --quiet --source-bwlimit=30m"
+  - name: splunk-virtio1
+    sanoid_replica_class: lean
+    source: "{{ splunk_dataset_source }}/{{ splunk_protected_disks_by_interface['virtio1'].path }}"
+    target: "bulk/replica/{{ splunk_node }}/{{ splunk_protected_disks_by_interface['virtio1'].path }}"
+    options: "--no-sync-snap --quiet --source-bwlimit=30m"
+  - name: splunk-virtio2
+    sanoid_replica_class: lean
+    source: "{{ splunk_dataset_source }}/{{ splunk_protected_disks_by_interface['virtio2'].path }}"
+    target: "bulk/replica/{{ splunk_node }}/{{ splunk_protected_disks_by_interface['virtio2'].path }}"
+    options: "--no-sync-snap --quiet --source-bwlimit=30m"
+  - name: splunk-virtio3
+    sanoid_replica_class: lean
+    source: "{{ splunk_dataset_source }}/{{ splunk_protected_disks_by_interface['virtio3'].path }}"
+    target: "bulk/replica/{{ splunk_node }}/{{ splunk_protected_disks_by_interface['virtio3'].path }}"
+    options: "--no-sync-snap --quiet --source-bwlimit=30m"
+
+# Node, storage and volume names come from the published inventory, so the jobs follow a move.
+splunk_node: "{{ splunk_vm_from_tofu.splunk.node }}"
+splunk_dataset_source: >-
+  root@{{ splunk_node }}:{{ hostvars[splunk_node].pve_dataset_root_by_storage[
+    splunk_protected_disks_by_interface['scsi0'].datastore] }}
 
 # Prune received autosnap snapshots on replica targets, matching the retention
 # policy already enabled on the other server.
