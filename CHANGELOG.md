@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.90.1](https://github.com/dryvist/ansible-proxmox/compare/v2.90.0...v2.90.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **syncoid:** keep the Splunk and Langfuse data out of replication ([#1702](https://github.com/dryvist/ansible-proxmox/issues/1702)) ([5208a52](https://github.com/dryvist/ansible-proxmox/commit/5208a5263d3f1ca41592f6371d6fcb456b1b93a5))
+
 ## [2.90.0](https://github.com/dryvist/ansible-proxmox/compare/v2.89.1...v2.90.0) (2026-12-28)
 
 
