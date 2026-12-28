@@ -6,7 +6,7 @@
       - item.storage_datasets is not defined
         or item.storage_datasets is sequence
         or item.storage_datasets is mapping
-      - item.storage_datasets is not string
+      - item.storage_datasets | default([]) is not string
     fail_msg: "An app inventory object must contain a storage_datasets list or map."
     quiet: true
   loop: "{{ apps_storage_inventory_objects | default([]) }}"
