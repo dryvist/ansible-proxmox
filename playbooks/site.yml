@@ -71,17 +71,6 @@
       tags:
         - ulimits
 
-    - role: proxmox_monitoring
-      tags:
-        - monitoring
-      vars:
-        proxmox_monitoring_healthchecks_ping_url: "https://hc-ping.com/{{ lookup('env', 'HEALTHCHECK_PING_KEY') }}/proxmox"
-        # The capacity monitor installs only when it has somewhere to report.
-        # Left unset the role skips it silently, so the alarm reads as deployed
-        # and fires never. Its own check, separate from the node liveness ping
-        # above, so a filling pool and a dead node stay distinguishable.
-        proxmox_monitoring_zfs_capacity_deadman_url: "https://hc-ping.com/{{ lookup('env', 'HEALTHCHECK_PING_KEY') }}/zfs-capacity"
-
     - role: crash_diagnostics
       tags:
         - crash_diagnostics
@@ -97,60 +86,16 @@
         - monitoring
 
     # Reset a wedged node instead of leaving it dark. Runs after
-    # crash_diagnostics so a panic is still captured before the reset, and
-    # before the syslog forwarder so the arming itself is logged off-box.
+    # crash_diagnostics so a panic is still captured before the reset.
     - role: node_watchdog
       tags:
         - node_watchdog
         - watchdog
 
-    # Ship every node's journal/syslog to the central pipeline (HAProxy syslog
-    # VIP -> Cribl Edge -> Splunk os index). Target CNAME comes from
-    # PROXMOX_SUBDOMAIN; the port default mirrors terraform-proxmox
-    # pipeline_constants.syslog_ports.linux (see the role defaults).
-    - role: pve_syslog_forwarder
-      tags:
-        - pve_syslog_forwarder
-        - syslog
-
-    # Structured hypervisor health telemetry (stall detection, clocksource,
-    # replication, HA state, memory pressure, guest drift) as one key=value line
-    # per node per minute. Ordered AFTER the forwarder so the rsyslog rule that
-    # routes this tag exists before the timer starts emitting — otherwise the
-    # first samples fall through to the host-syslog rule and land in the shared
-    # OS index, which is precisely the split this avoids.
-    - role: pve_health_telemetry
-      tags:
-        - pve_health_telemetry
-        - syslog
-        - monitoring
-
-    # Immediate ntfy hub alert on a specific, already-proven-real ZFS fault
-    # signature on one host's watched pool. Deliberately
-    # separate from pve_health_telemetry's journal->syslog path above: that
-    # pipe is the general-purpose one, and this one exists because a log
-    # nobody reads is not a control for a fault this severe. Disabled
-    # everywhere by default; opts in per-host via zfs_fault_alert_enabled.
-    - role: zfs_fault_alert
-      tags:
-        - zfs_fault_alert
-        - monitoring
-
-    # Prometheus node_exporter (pinned version, systemd) on :9100, bound to the
-    # node's management IP so host metrics stay on the management VLAN.
-    - role: pve_node_exporter
-      tags:
-        - pve_node_exporter
-        - node_exporter
-
     - role: fan_control
       when: fan_control | default(false) | bool
       tags:
         - fan_control
-
-    - role: pve_textfile_collectors
-      tags:
-        - pve_textfile_collectors
 
     - role: lxc_features
       tags:

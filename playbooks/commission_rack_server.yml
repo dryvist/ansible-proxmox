@@ -63,18 +63,6 @@
         - nas_storage
       when: rack_server_enable_nas_storage | default(false)
 
-    - role: proxmox_monitoring
-      tags:
-        - monitoring
-      vars:
-        # Per-host healthchecks ping URL — uses inventory_hostname so each
-        # rack server pings its own check (unlike site.yml which uses the
-        # fixed `/proxmox` slug for the legacy single node). Empty env var
-        # disables the ping entirely.
-        proxmox_monitoring_healthchecks_ping_url: >-
-          {{ lookup('env', 'HEALTHCHECK_PING_KEY') |
-             ternary('https://hc-ping.com/' ~ lookup('env', 'HEALTHCHECK_PING_KEY') ~ '/' ~ inventory_hostname, '') }}
-
     # crash_diagnostics intentionally NOT applied during commissioning.
     # Apply it from site.yml only after the cluster is healthy with the new
     # node — it makes intentional changes that need a quiet baseline first.

@@ -165,35 +165,11 @@ jobs:
       - name: Verify BMC console user privilege and password contract
         run: python3 -m pytest -q tests/test_bmc_console_user_contract.py
 
-      # The capacity monitor alerts on a band CHANGE, so the band state write is
-      # what decides whether a filling pool keeps reporting. Molecule cannot
-      # cover it: the case under test is a DOWN notification endpoint, which a
-      # container scenario cannot present. The test extracts the template from
-      # the role rather than copying it, so role drift fails here.
-      - name: Verify the ZFS capacity monitor band-state contract
-        run: |
-          python3 tests/zfs_capacity_monitor/test_dropped_alert.py
-          python3 tests/zfs_capacity_monitor/test_transport_contract.py
-
-      # The ntfy hub fan-out is the only alert path left for this fault
-      # signature; molecule never executes the script, only deploys it.
-      - name: Verify the zfs_fault_alert ntfy transport contract
-        run: python3 tests/zfs_fault_alert/test_transport_contract.py
-
       # pve_notifications' whole task block (including the ntfy URL) is
       # skipped under molecule's Docker scenario, so the apex-vs-ingress
       # distinction is pinned here instead.
       - name: Verify pve_notifications builds its ntfy URL from the ingress subdomain
         run: python3 tests/pve_notifications/test_contract.py
-
-      # Backup identity: every other signal a backup job produces asserts only
-      # that it RAN, so a guest id recycled onto a different guest keeps every
-      # check green. Molecule cannot present a plausible archive history on real
-      # storage, so the template is rendered against the role's own defaults and
-      # driven over fixture dump directories. Includes the false-green guard:
-      # with no identity map, the field must report UNKNOWN rather than 0.
-      - name: Verify backup identity assertion contract
-        run: python3 tests/pve_backup_identity/test_identity_assert.py
 
       # Placement drift is silent: the guest is fine, the node is fine, and
       # only the pairing is wrong. Two guests failed every converge because of

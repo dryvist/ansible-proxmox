@@ -163,5 +163,4 @@ sanoid_datasets: "{{ sanoid_splunk_datasets | combine(sanoid_datasets_json | fro
 # corruption+hang events while SMART reads PASSED -- SMART is not a valid
 # instrument for this failure mode. Wire the specific fault signature
 # straight to Zammad rather than relying on the journal->syslog path alone.
-# See roles/zfs_fault_alert/README.md.
 zfs_fault_alert_enabled: true

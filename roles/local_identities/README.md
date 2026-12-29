@@ -27,7 +27,7 @@ ansible-playbook playbooks/site.yml --limit pve-r540,localhost --tags local_iden
 The estate administers every Proxmox host as `root` today. That is not
 removed here — this role is **additive**: it creates `jevans` and `admin` as
 better paths, but root access (both the OpenBao CA `ansible` principal and
-the static break-glass key managed by `root_authorized_keys`) stays intact.
+the static break-glass key) stays intact.
 Retiring direct root login is a deliberate, separate, later step once every
 consumer — humans, Ansible, Terrakube — is confirmed working over the new
 accounts.
