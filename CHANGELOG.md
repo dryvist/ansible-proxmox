@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.90.2](https://github.com/dryvist/ansible-proxmox/compare/v2.90.1...v2.90.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **sanoid:** keep the longer retention of two datasets on one node ([#1694](https://github.com/dryvist/ansible-proxmox/issues/1694)) ([eaac55c](https://github.com/dryvist/ansible-proxmox/commit/eaac55c862d3138440e7166cf62c3232d28c1954))
+
 ## [2.90.1](https://github.com/dryvist/ansible-proxmox/compare/v2.90.0...v2.90.1) (2026-12-28)
 
 
