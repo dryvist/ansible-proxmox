@@ -6,10 +6,10 @@
 #            static declared key AND the OpenBao SSH CA principal), so a
 #            person never needs to authenticate directly as root.
 #   admin  — break-glass only. Created and sudo-capable, but carries NO
-#            static authorized_key by default (root_authorized_keys already
-#            owns the "must survive a CA outage" static break-glass key on
-#            root; `admin` is the CA-cert-only complement for routine
-#            break-glass work that does not need root itself).
+#            static authorized_key by default (root holds the static
+#            break-glass key that must survive a CA outage; `admin` is the
+#            CA-cert-only complement for routine break-glass work that does
+#            not need root itself).
 #   host-admin — opt-in administrative access tier, CA-certificate-only.
 #
 # Neither account is exclusive of `root` -- root access is not removed here.

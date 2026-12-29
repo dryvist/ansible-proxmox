@@ -248,9 +248,6 @@ jobs:
         pve_mssql_dump_retention:
           - 'roles/pve_mssql_dump_retention/**'
           - 'molecule/pve_mssql_dump_retention/**'
-        root_authorized_keys:
-          - 'roles/root_authorized_keys/**'
-          - 'molecule/root_authorized_keys/**'
         sanoid:
           - 'roles/sanoid/**'
           - 'molecule/sanoid/**'
