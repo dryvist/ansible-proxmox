@@ -262,7 +262,8 @@
         that:
           - hostvars[inventory_primary_node].sanoid_datasets['rpool/data'].use_template == 'rpool_guest'
           - hostvars[inventory_primary_node].sanoid_datasets['rpool/data'].recursive == 'yes'
-          - "'bulk/backups' in hostvars[inventory_primary_node].sanoid_datasets"
+          - hostvars[inventory_primary_node].sanoid_datasets['bulk/backups'].monthly == 3
+          - hostvars[inventory_primary_node].sanoid_datasets['bulk/replica/pve-r540/photos'].use_template == 'replica_slow'
           - "'bulk/databases' in hostvars[inventory_primary_node].sanoid_datasets"
         fail_msg: >-
           Every primary-node source dataset in the reverse pull needs a sanoid
