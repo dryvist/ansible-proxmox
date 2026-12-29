@@ -8,7 +8,7 @@
 #
 # The guest never holds an OpenBao token: the sign call runs on the
 # CONTROLLER (delegate_to: localhost) with the same BAO_ADDR/BAO_TOKEN the
-# role already uses elsewhere (roles/nas_storage, roles/zfs_fault_alert).
+# role already uses elsewhere (roles/nas_storage).
 
 - name: Assert the OpenBao token resolved for host-cert signing
   ansible.builtin.assert:

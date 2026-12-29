@@ -164,10 +164,6 @@ class CiScopeContract(unittest.TestCase):
             "tests/test_syncoid_aborted_receives.py",
             "tests/pve_bulk_data_compare/__init__.py",
             "tests/pve_notifications/__init__.py",
-            "tests/zfs_capacity_monitor/__init__.py",
-            "tests/zfs_fault_alert/__init__.py",
-            "roles/pve_syslog_forwarder/templates/10-forward-cribl.conf.j2",
-            "tests/pve_syslog_forwarder/verify_task_logs.yml",
         ]
 
         for changed_path in covered_paths:
